@@ -11920,7 +11920,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var CONFIG = require_ota();
-      var VERSION = true ? "20261127.0808" : "0";
+      var VERSION = true ? "20261128.1954" : "0";
       var URL_OTA = "" ? "" : CONFIG.url;
       var CANAL = "produccion" ? "produccion" : CONFIG.canal;
       var CLAVE = "cxobra.ota";
@@ -12081,11 +12081,16 @@ globalThis.CX_VARIANTE="cxobra";
           return { estado: "fallo", error: String(err && err.message || err) };
         }
       }
+      function queHacerZonaSegura({ medida, guardada, yaRecargada, vertical }) {
+        if (!vertical) return "nada";
+        if (medida > 0) return "guardar";
+        return guardada > 0 && !yaRecargada ? "recargar" : "nada";
+      }
       function info() {
         const e = leer();
         return { version: VERSION, runtime: CONFIG.runtime, canal: CANAL, url: URL_OTA, lista: e.lista ? e.lista.version : null, rotas: e.rotas || [] };
       }
-      module.exports = { VERSION, CONFIG, masNueva, hayQueBajar, alAbrir, alArrancar, aplicarLista, arrancoBien, buscar, info };
+      module.exports = { VERSION, CONFIG, masNueva, hayQueBajar, alAbrir, alArrancar, aplicarLista, arrancoBien, buscar, info, queHacerZonaSegura };
     }
   });
 
@@ -34207,6 +34212,11 @@ ${obsO}` : obsO).slice(0, 4e3);
         /* 18-nov (planificación concreta editable a mano): los capítulos del plan en orden y la gente de un día concreto de una tarea. */
         ["planesConcretos", "capitulos", "TEXT"],
         ["planConcretoTareas", "personasDia", "TEXT"],
+        /* 28-nov: el borrador que monta Iarvis (1) solo lo ven quien lo pidió y los jefes hasta darlo por válido. */
+        ["planesConcretos", "privado", "INTEGER"],
+        /* 27-nov (JC: «poder marcar algo como ya terminado»): cuándo y quién marcó hecha la tarea o el hito. */
+        ["planConcretoTareas", "hechaEn", "TEXT"],
+        ["planConcretoTareas", "hechaPor", "TEXT"],
         /* 13-nov (licencias por unidad de negocio): de qué unidad es cada persona; sin ella, ve todo lo de su rol. */
         ["personas", "unidadNegocioId", "TEXT"],
         /* 19-nov (lo que saca Iarvis, con el formato de quien lo pide): la marca de la licencia (JSON: empresa, logo PNG
@@ -155500,7 +155510,7 @@ ${reglas}`;
           titulo: "RD 1027/2007, Reglamento de Instalaciones T\xE9rmicas en los Edificios (RITE), texto consolidado",
           url: "https://www.boe.es/buscar/act.php?id=BOE-A-2007-15820",
           version: "texto consolidado (\xFAlt. actualizaci\xF3n publicada el 02-08-2022; \xFAlt. modificaci\xF3n RD 390/2021, sobre la de RD 178/2021)",
-          verificado: "2026-10-28",
+          verificado: "2026-11-27",
           citas: "Art. 22 (control de la instalaci\xF3n terminada), art. 23 (certificado de la instalaci\xF3n), art. 24 (puesta en servicio); IT 2 (pruebas)"
         },
         {
@@ -155509,7 +155519,7 @@ ${reglas}`;
           titulo: "RITE, texto original con la IT 2 (pruebas de puesta en servicio)",
           url: "https://www.boe.es/buscar/doc.php?id=BOE-A-2007-15820",
           version: "BOE 207, 29-08-2007 (texto original; sin referencias posteriores nuevas desde el RDL 14/2022)",
-          verificado: "2026-10-28",
+          verificado: "2026-11-27",
           citas: "IT 2.2 (pruebas de equipos, estanquidad de redes de agua y frigor\xEDficas, libre dilataci\xF3n, conductos, chimeneas, pruebas finales), IT 2.3 (ajuste y equilibrado), IT 2.4 (eficiencia energ\xE9tica)"
         },
         {
@@ -165305,7 +165315,13 @@ ${offsets.find((o) => o.n === nX).off}
       function textoHtml(html) {
         return String(html).replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
       }
-      var METODO = "v2";
+      var METODO = "v3";
+      function cuerpoDocumento(html) {
+        const s = String(html);
+        const i = s.search(/<div[^>]*\bid="contenido"/i);
+        const j = s.search(/<div[^>]*\bid="pie"/i);
+        return i >= 0 && j > i ? s.slice(i, j) : s;
+      }
       var esTexto = (tipo, bytes) => {
         if (bytes.length >= 4 && (bytes.subarray(0, 4).toString("latin1") === "PK" || bytes.subarray(0, 4).toString("latin1") === "%PDF")) return false;
         return /^\s*text\//i.test(tipo) || /[/+]x?html/i.test(tipo);
@@ -165318,7 +165334,7 @@ ${offsets.find((o) => o.n === nX).off}
         return { ...huellaDe(bytes, tipo), tipo };
       }
       function huellaDe(bytes, tipo = "") {
-        const base = esTexto(tipo, bytes) ? Buffer.from(textoHtml(bytes.toString("utf8")), "utf8") : bytes;
+        const base = esTexto(tipo, bytes) ? Buffer.from(textoHtml(cuerpoDocumento(bytes.toString("utf8"))), "utf8") : bytes;
         return { hash: crypto2.createHash("sha256").update(base).digest("hex"), bytes: bytes.length, metodo: METODO };
       }
       function avisar(f, motivo) {
@@ -165458,7 +165474,7 @@ Estado: ${ESTADO}`);
         });
       }
       if (__require.main === module) cli(process.argv[2]);
-      module.exports = { cli, textoHtml, huella, huellaDe, esTexto, METODO, comprobar, aVigilar, territoriosSinFuentes, vale, UBICACIONES };
+      module.exports = { cli, textoHtml, cuerpoDocumento, huella, huellaDe, esTexto, METODO, comprobar, aVigilar, territoriosSinFuentes, vale, UBICACIONES };
     }
   });
 
@@ -188408,7 +188424,26 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           return (capa === "difusores" || capa === "rejillas") && s >= 0 && suyas.has(mat.sis[s]);
         });
       }
-      module.exports = { tieneBocasDelModelo, dibujoDeRejas, AK_REJA, crearLectorClasificacion, juntarClasificaciones, redesDeMaquina, redesDeMarca, circuitoDeTipoDeRed, extremosLibres, encajePorGuid, puntosDeRejas, seccionDe, areaDe, distanciaAPoligono, TIPO_REJA };
+      var matLeidos = /* @__PURE__ */ new WeakMap();
+      function piezasDeRedes({ plano, redes = [] } = {}) {
+        let mat = plano && typeof plano === "object" ? matLeidos.get(plano) : null;
+        if (!mat) {
+          mat = materialesDe(plano);
+          if (mat && plano && typeof plano === "object") matLeidos.set(plano, mat);
+        }
+        if (!mat || !mat.sis || !mat.si || !mat.it) return { piezas: 0, bocas: 0 };
+        const suyas = new Set(redes.map((r) => r.red));
+        let piezas = 0, bocas = 0;
+        mat.it.forEach((v, i) => {
+          const s = mat.si[i];
+          if (!(s >= 0) || !suyas.has(mat.sis[s])) return;
+          piezas += 1;
+          const capa = mat.capas[v[0]];
+          if (capa === "difusores" || capa === "rejillas") bocas += 1;
+        });
+        return { piezas, bocas };
+      }
+      module.exports = { piezasDeRedes, tieneBocasDelModelo, dibujoDeRejas, AK_REJA, crearLectorClasificacion, juntarClasificaciones, redesDeMaquina, redesDeMarca, circuitoDeTipoDeRed, extremosLibres, encajePorGuid, puntosDeRejas, seccionDe, areaDe, distanciaAPoligono, TIPO_REJA };
     }
   });
 
@@ -188443,12 +188478,16 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
       }
       async function prepararRejas(args = {}) {
         const prep = await prepararRejasDelModelo(args);
-        if (!prep || !prep.ok || !(prep.plantas || []).some((pl) => (pl.puntos || []).some((p) => DIFC.esFicticia(p)))) return prep;
-        const plantas = prep.plantas.map((pl) => {
+        if (!prep || !prep.ok) return prep;
+        let plantas = (prep.plantas || []).map((pl) => {
           const puntos = (pl.puntos || []).filter((p) => !DIFC.esFicticia(p));
           return { ...pl, puntos, ficticias: 0 };
         }).filter((pl) => pl.puntos.length);
         const reales = tieneBocasRealesGuardadas(args.repo, args.ses, args.equipoId);
+        if (reales) {
+          const suyos = new Set(args.repo.listar("planosDifusores", args.ses, { condicion: "equipoId = ?", params: [args.equipoId] }).map((pl) => pl.nombre));
+          plantas = plantas.filter((pl) => suyos.has(pl.nombre));
+        }
         return { ...prep, plantas, sinFicticias: true, ...reales ? { conBocasDelModelo: true, conBocasReales: true } : {} };
       }
       function tieneBocasRealesGuardadas(repo, ses, equipoId) {
@@ -188479,23 +188518,11 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
         const rd = RF.redesDeMaquina(clasif, fila.guid);
         if (!rd.ok) return porMarca(rd.motivo);
         if (!rd.redes.length) return { ok: false, codigo: rd.codigo, motivo: `El modelo no tiene conductos de impulsi\xF3n ni de retorno con el c\xF3digo ${rd.codigo}.` };
-        const calc = PI.calcular(repo, ses, obraId);
+        const calc = calcPlanos || PI.calcular(repo, ses, obraId);
         if (!calc.ok) return { ok: false, motivo: calc.error || "Sin planos del modelo." };
         const suyo = calc.planos.find((p) => (p.marcas || []).some((m) => m.g === fila.guid || m.e === equipoId));
         const edificio = suyo ? suyo.edificio : (/_(B\d+)_/.exec(fila.fichero) || [])[1] || null;
-        const plantas = [];
-        const delEdificio = calc.planos.filter((p) => p.edificio === edificio);
-        if (delEdificio.some((plano) => RF.tieneBocasDelModelo({ plano, redes: rd.redes }))) {
-          return { ok: true, codigo: rd.codigo, redes: rd.redes.map((r) => ({ red: r.red, circuito: r.circuito })), edificio, plantas, conBocasDelModelo: true };
-        }
-        for (const plano of delEdificio) {
-          const rejas = RF.extremosLibres({ plano, redes: rd.redes });
-          if (!rejas.length) continue;
-          const dib = RF.dibujoDeRejas({ plano, redes: rd.redes, rejas, guid: fila.guid, etiqueta: equipo.tag });
-          if (!dib) continue;
-          plantas.push({ clave: `${plano.edificio} ${plano.nombre}`, nombre: `Rejas fin de conducto \xB7 ${plano.edificio} ${plano.nombre}`.slice(0, 80), ...dib });
-        }
-        return { ok: true, codigo: rd.codigo, redes: rd.redes.map((r) => ({ red: r.red, circuito: r.circuito })), edificio, plantas };
+        return planoDesdeRedes({ calc, equipo, edificio, redes: rd.redes, codigo: rd.codigo, guid: fila.guid, planoMarca: suyo || null });
       }
       function marcaPorRotulo(planos, equipo) {
         const n = (t) => String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -188513,7 +188540,6 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
         return conSerie.length === 1 ? conSerie[0] : null;
       }
       function prepararDesdeMarca({ repo, ses, obraId, equipo, calc: calcDado = null }) {
-        const PB = require_planoBalanceoIfc();
         const { marcaDeMaquina } = require_planoBalanceoIfc2();
         const calc = calcDado || PI.calcular(repo, ses, obraId);
         if (!calc.ok) return { ok: false, motivo: calc.error || "Sin planos del modelo." };
@@ -188522,19 +188548,17 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
         const { plano, marca } = hallada;
         const rd = RF.redesDeMarca(marca);
         if (!rd.ok) return { ok: false, motivo: `${equipo.tag}: ${rd.motivo}` };
-        const suyas = new Set(rd.redes.map((r) => r.red));
-        const piezasEn = (p) => {
-          const mat = p.mat && typeof p.mat === "object" ? p.mat : null;
-          if (!mat || !mat.si) return 0;
-          let n = 0;
-          for (const x of mat.si) if (x >= 0 && suyas.has(mat.sis[x])) n += 1;
-          return n;
-        };
-        const candidatas = calc.planos.filter((p) => p.edificio === plano.edificio).map((p) => [piezasEn(p), p]).sort((a, b) => b[0] - a[0]);
-        const elegida = candidatas.length && candidatas[0][0] > 0 ? candidatas[0][1] : plano;
-        const dib = PB.dibujar({ plano: elegida, redes: rd.redes, guid: elegida === plano ? marca.g : null, etiqueta: equipo.tag });
-        if (!dib) return { ok: false, codigo: rd.codigo, motivo: `${equipo.tag}: el plano por edificio no trae las piezas de sus redes (${rd.codigo}).` };
-        const reales = dib.terminales.map((t) => ({
+        return planoDesdeRedes({ calc, equipo, edificio: plano.edificio, redes: rd.redes, codigo: rd.codigo, guid: marca.g, planoMarca: plano, porMarca: true });
+      }
+      function planoDesdeRedes({ calc, equipo, edificio, redes, codigo, guid = null, planoMarca = null, porMarca = false }) {
+        const PB = require_planoBalanceoIfc();
+        const base = { ok: true, codigo, redes: redes.map((r) => ({ red: r.red, circuito: r.circuito })), edificio, porMarca, sinFicticias: true };
+        const candidatas = calc.planos.filter((p) => p.edificio === edificio).map((p) => ({ p, ...RF.piezasDeRedes({ plano: p, redes }) })).filter((c) => c.piezas > 0).sort((a, b) => b.bocas - a.bocas || b.piezas - a.piezas);
+        const elegida = candidatas.length ? candidatas[0].p : planoMarca;
+        if (!elegida) return { ...base, plantas: [] };
+        const dib = PB.dibujar({ plano: elegida, redes, guid: elegida === planoMarca ? guid : null, etiqueta: equipo.tag });
+        if (!dib) return { ok: false, codigo, motivo: `${equipo.tag}: el plano por edificio no trae las piezas de sus redes (${codigo}).` };
+        const puntos = dib.terminales.map((t) => ({
           id: `ifc-${String(t.red || "").split(" \xB7 ")[0]}-${Math.round(t.x * 1e4)}-${Math.round(t.y * 1e4)}`.replace(/[^A-Za-z0-9-]/g, ""),
           nombre: t.nombre,
           x: t.x,
@@ -188547,18 +188571,12 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           red: t.red,
           caudalDiseno: null
         }));
-        const { k, x0, y0 } = dib.escala;
-        const libres = reales.length ? [] : RF.extremosLibres({ plano: elegida, redes: rd.redes });
-        const fin = RF.puntosDeRejas(libres, { encaje: { sx: k, sy: k, tx: -x0 * k, ty: -y0 * k }, ancho: dib.ancho, alto: dib.alto, existentes: reales });
-        const puntos = [...reales, ...fin];
         const clave = `${elegida.edificio} ${elegida.nombre}`;
         return {
-          ok: true,
-          codigo: rd.codigo,
-          redes: rd.redes.map((r) => ({ red: r.red, circuito: r.circuito })),
+          ...base,
           edificio: elegida.edificio,
-          porMarca: true,
-          plantas: puntos.length ? [{ clave, nombre: `Balanceo IFC \xB7 ${equipo.tag} \xB7 ${clave}`.slice(0, 80), svg: dib.svg, ancho: dib.ancho, alto: dib.alto, puntos, reales: reales.length, ficticias: fin.length }] : []
+          conBocasDelModelo: puntos.length > 0,
+          plantas: puntos.length ? [{ clave, nombre: `Balanceo IFC \xB7 ${equipo.tag} \xB7 ${clave}`.slice(0, 80), svg: dib.svg, ancho: dib.ancho, alto: dib.alto, puntos, reales: puntos.length, ficticias: 0 }] : []
         };
       }
       async function guardarRejas({ repo, ses, obraId, equipoId, clave, imagen, dir, rutas = null, caudales = {}, calcPlanos = null } = {}) {
@@ -211121,6 +211139,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
         const VISTAS_EQUIPO = { ficha: "la ficha", datos: "la toma de datos", checklist: "el checklist", estanqueidad: "la estanqueidad", balanceo: "el balanceo" };
         const S = (props, req = []) => ({ type: "object", properties: props, required: req, additionalProperties: false });
         const txt = (d) => ({ type: "string", description: d, maxLength: 400 });
+        const lista = (items, d, max = 30) => ({ type: "array", description: d, items, maxItems: max });
         const CATALOGO = [
           {
             id: "irA",
@@ -211523,6 +211542,72 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
               hasta: txt("El \xFAltimo d\xEDa, AAAA-MM-DD (si es un d\xEDa, el mismo)."),
               motivo: { type: "string", maxLength: 300, description: "El motivo (obligatorio en un permiso)." }
             }, ["tipo", "desde"])
+          },
+          /* 28-nov (JC: «crea una nueva planificación, pon como hitos esto y esto, pon esta tarea… y mándame pantallazos;
+             si la doy por válida, que la vean otros usuarios»). Las planificaciones concretas de la obra (el Gantt por días):
+             las mismas funciones que la pantalla (electron/data/planesConcretos.js), un «Sí» para todo y el Gantt en imagen. */
+          {
+            id: "montarPlanificacion",
+            familia: "crear",
+            descripcion: "Crear una planificaci\xF3n concreta (Gantt por d\xEDas) de la obra, o a\xF1adir a una que ya existe, con sus hitos (nombre y fecha) y sus tareas (empresa responsable, responsable, inicio, d\xEDas laborables y operarios al d\xEDa). Todo en una sola acci\xF3n, aunque pida varias cosas. Nace sin publicar (la ven quien la crea y los jefes) salvo que diga que la vean ya.",
+            modulo: "planesConcretos",
+            verbo: "crear",
+            escribe: true,
+            confirmar: true,
+            parametros: S({
+              plan: txt("El nombre de la planificaci\xF3n, con las palabras de la persona (nueva o una que ya existe en la obra)."),
+              hitos: lista(S({ nombre: txt("Nombre del hito."), fecha: txt("AAAA-MM-DD.") }, ["nombre", "fecha"]), "Los hitos que dice, en orden."),
+              tareas: lista(S({
+                nombre: txt("Nombre de la tarea."),
+                empresa: txt("Empresa responsable (la que la hace), tal cual la dice. Nunca inventada."),
+                responsable: txt("Persona responsable: \xAByo\xBB si es quien habla, o el nombre que dice."),
+                inicio: txt("Primer d\xEDa, AAAA-MM-DD."),
+                dias: txt("Duraci\xF3n en d\xEDas laborables (n\xFAmero)."),
+                fin: txt("\xDAltimo d\xEDa, AAAA-MM-DD, si lo dice en vez de la duraci\xF3n."),
+                operarios: txt("Operarios al d\xEDa (n\xFAmero).")
+              }, ["nombre"]), "Las tareas que dice, en orden."),
+              visible: { type: "boolean", description: "true solo si dice que la vean ya los dem\xE1s (nace en marcha)." },
+              altas: lista({ type: "string", maxLength: 120 }, "Interno: no lo pongas.")
+            })
+          },
+          {
+            id: "cambiarPlanificacion",
+            familia: "cambiar",
+            descripcion: "Cambiar una tarea o un hito de una planificaci\xF3n concreta de la obra: nombre, inicio o fecha, d\xEDas, operarios, empresa o responsable. Solo lo que diga.",
+            modulo: "planesConcretos",
+            verbo: "editar",
+            escribe: true,
+            confirmar: true,
+            parametros: S({
+              plan: txt("La planificaci\xF3n. Opcional si la obra solo tiene una."),
+              tarea: txt("La tarea o el hito, por su nombre."),
+              nombre: txt("Nombre nuevo. Opcional."),
+              inicio: txt("Inicio nuevo (o fecha del hito), AAAA-MM-DD. Opcional."),
+              dias: txt("D\xEDas laborables. Opcional."),
+              operarios: txt("Operarios al d\xEDa. Opcional."),
+              empresa: txt("Empresa nueva. Opcional."),
+              responsable: txt("Responsable nuevo (\xAByo\xBB o un nombre). Opcional.")
+            }, ["tarea"])
+          },
+          {
+            id: "validarPlanificacion",
+            familia: "cambiar",
+            descripcion: "Dar por v\xE1lida una planificaci\xF3n concreta: pasa a \xABen marcha\xBB y la ve toda la obra seg\xFAn su puesto (la subcontrata, solo sus tareas y los hitos).",
+            modulo: "planesConcretos",
+            verbo: "editar",
+            escribe: true,
+            confirmar: true,
+            parametros: S({ plan: txt("La planificaci\xF3n. Opcional si la obra solo tiene una.") })
+          },
+          {
+            id: "verPlanificacion",
+            familia: "consultar",
+            descripcion: "Ense\xF1ar c\xF3mo va una planificaci\xF3n concreta: el Gantt en imagen, sus hitos y tareas.",
+            modulo: "planesConcretos",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({ plan: txt("La planificaci\xF3n. Opcional si la obra solo tiene una.") })
           }
         ];
         const POR_ID = new Map(CATALOGO.map((a) => [a.id, a]));
@@ -211583,7 +211668,36 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             return { name: a.id, description: a.descripcion, input_schema: schema };
           });
         }
-        const INTERNOS = ["equipoId", "previo", "reto", "verificacion"];
+        const INTERNOS = ["equipoId", "previo", "reto", "verificacion", "altas"];
+        function segun(def, v) {
+          if (v === void 0 || v === null) return void 0;
+          if (def.type === "boolean") return v === true || v === "true" || v === 1 || v === "1";
+          if (def.type === "array") {
+            let a = v;
+            if (typeof a === "string") {
+              try {
+                a = JSON.parse(a);
+              } catch {
+                return void 0;
+              }
+            }
+            if (!Array.isArray(a)) return void 0;
+            return a.slice(0, def.maxItems || 30).map((x) => segun(def.items || { type: "string" }, x)).filter((x) => x !== void 0);
+          }
+          if (def.type === "object") {
+            if (!v || typeof v !== "object" || Array.isArray(v)) return void 0;
+            const o = {};
+            for (const [k, d] of Object.entries(def.properties || {})) {
+              const x = segun(d, v[k]);
+              if (x !== void 0 && x !== "") o[k] = x;
+            }
+            for (const k of def.required || []) if (o[k] === void 0) return void 0;
+            return o;
+          }
+          const t = String(v).slice(0, def.maxLength || 400);
+          if (def.enum && !def.enum.includes(t)) return void 0;
+          return t;
+        }
         function desdeHerramienta(nombre, entrada, { motor = false } = {}) {
           const a = POR_ID.get(llano(nombre));
           if (!a) return null;
@@ -211592,6 +211706,11 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           for (const [k, def] of Object.entries(a.parametros.properties)) {
             if (e[k] === void 0 || e[k] === null) continue;
             if (motor && INTERNOS.includes(k)) continue;
+            if (def.type === "array" || def.type === "boolean" || def.type === "object") {
+              const x = segun(def, e[k]);
+              if (x !== void 0) parametros[k] = x;
+              continue;
+            }
             const v = String(e[k]).slice(0, def.maxLength || 400);
             if (def.enum && !def.enum.includes(v)) return null;
             parametros[k] = v;
@@ -211681,6 +211800,8 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             if (f) parametros.fecha = f[1];
             return { id: "proponerHecho", parametros };
           }
+          const plan = planificacionDe(pregunta);
+          if (plan) return plan;
           const experto = expertoDe(pregunta, t, { hablaNcr, hablaRep });
           if (experto) return experto;
           if (conFoto && !/\bestanqueidad\b|\bprueba\b/.test(t) && !hablaNcr && !hablaRep) {
@@ -211885,6 +212006,201 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           const m = llano(pregunta).match(/\b(?:a|al|to|per a|para)\s+([A-Za-zÁÉÍÓÚÑÜÇáéíóúñüç]+(?:\s+[A-Za-zÁÉÍÓÚÑÜÇáéíóúñüç]+)?)\s*[.!?]*$/);
           return m && !/^(hecha|en curso|pendiente|done|ok)$/i.test(m[1]) ? m[1] : null;
         };
+        const NUM_PAL = {
+          un: 1,
+          una: 1,
+          uno: 1,
+          dos: 2,
+          tres: 3,
+          cuatro: 4,
+          cinco: 5,
+          seis: 6,
+          siete: 7,
+          ocho: 8,
+          nueve: 9,
+          diez: 10,
+          once: 11,
+          doce: 12,
+          trece: 13,
+          catorce: 14,
+          quince: 15,
+          dieciseis: 16,
+          diecisiete: 17,
+          dieciocho: 18,
+          diecinueve: 19,
+          veinte: 20,
+          veinticinco: 25,
+          treinta: 30
+        };
+        const RE_N = `(\\d{1,3}|${Object.keys(NUM_PAL).join("|")})`;
+        const numDe = (x) => x == null ? void 0 : /^\d+$/.test(x) ? Number(x) : NUM_PAL[x];
+        const plano = (o) => String(o || "").split("").map((c) => {
+          const x = c.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+          return x.length === 1 ? x : c;
+        }).join("");
+        const reFecha = () => `(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/-]\\d{1,2}(?:[/-]\\d{2,4})?|\\d{1,2} de (?:${RE_MES})(?: de \\d{4})?|pasado manana|manana|hoy)`;
+        function fechaPlan(f, hoy = /* @__PURE__ */ new Date()) {
+          const x = llano(f);
+          if (!x) return void 0;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(x)) return x;
+          const mas = (n) => {
+            const d2 = new Date(hoy);
+            d2.setDate(d2.getDate() + n);
+            return dia(d2);
+          };
+          if (x === "hoy") return mas(0);
+          if (x === "manana") return mas(1);
+          if (x === "pasado manana") return mas(2);
+          let m = x.match(/^(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?$/);
+          let d;
+          let mes;
+          let anio;
+          if (m) {
+            d = Number(m[1]);
+            mes = Number(m[2]);
+            anio = m[3] ? Number(m[3].length === 2 ? `20${m[3]}` : m[3]) : null;
+          } else {
+            m = x.match(/^(\d{1,2}) de (\w+)(?: de (\d{4}))?$/);
+            if (!m || !MESES[m[2]]) return void 0;
+            d = Number(m[1]);
+            mes = MESES[m[2]];
+            anio = m[3] ? Number(m[3]) : null;
+          }
+          if (!(mes >= 1 && mes <= 12 && d >= 1 && d <= 31)) return void 0;
+          const iso = (a) => `${a}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          if (anio) return iso(anio);
+          return iso(hoy.getFullYear()) < mas(-7) ? iso(hoy.getFullYear() + 1) : iso(hoy.getFullYear());
+        }
+        const nombreDicho = (o) => llano(String(o || "").replace(/[«»"“”]/g, " ").replace(/\s+/g, " ")).replace(/^(?:[:,;.\-–]\s*|(?:y|e|o|el|la|los|las|un|una|como|que|otro|otra|nuevo|nueva|esta|este|de nombre|llamad[ao]|que se llame)\s+)+/i, "").replace(/(?:\s*[:,;.\-–]|\s+(?:y|e|el|la|los|las|de|del|con|como|para|en|a|al|pon|ponle|anade|añade|mete))+$/i, "").trim();
+        const PARA_NOMBRE = String.raw`(?=\s+(?:como programad[ao]|programad[ao]|para (?!el \d)|de la empresa|con la empresa|la empresa|empresa|la hace|lo hace|de responsable|como responsable|con responsable|responsable|desde|a partir|que empiece|empezando|empieza|comienza|el dia|el \d|del \d|durante|con una duracion|de duracion|que dure|con \d|de \d|con (?:un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b)|\s*[,;.:]|$)`;
+        const PARA_DATO = String.raw`(?=\s+(?:de responsable|como responsable|con responsable|y responsable|responsable|desde|a partir|que empiece|empezando|empieza|comienza|el dia|el \d|del \d|durante|con una duracion|de duracion|que dure|con \d|de \d|y \d|con (?:un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b|y (?:con|de|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b)|\s*[,;.:]|$)`;
+        function tareaDicha(o, n, hoy) {
+          const t = {};
+          const mN = n.match(new RegExp(`^\\s*(?:[:,]\\s*)?(?:(?:la|el|una|esta|nueva|otra|como)\\s+)*(.+?)${PARA_NOMBRE}`));
+          if (mN) t.nombre = nombreDicho(o.substr(n.indexOf(mN[1], mN.index), mN[1].length));
+          const mE = n.match(new RegExp(`\\b(?:para (?!el \\d)(?:la empresa )?|de la empresa |con la empresa |la empresa |empresa |la hace |lo hace )(.+?)${PARA_DATO}`));
+          if (mE && !/^(el|la|esta|esa) empresa$/.test(mE[1])) t.empresa = nombreDicho(o.substr(mE.index + mE[0].indexOf(mE[1]), mE[1].length));
+          const mR = n.match(/\bresponsable(?: es| sera| a| :)?\s*:?\s+(yo|mi|[a-zñ]+(?: (?!y |con |de \d|desde|el |durante)[a-zñ]+)?)/);
+          if (mR) t.responsable = /^(yo|mi)$/.test(mR[1]) ? "yo" : nombreDicho(o.substr(mR.index + mR[0].lastIndexOf(mR[1]), mR[1].length));
+          const mD = n.match(new RegExp(`\\b${RE_N}\\s*dias?\\b`));
+          if (mD) t.dias = String(numDe(mD[1]));
+          const mO = n.match(new RegExp(`\\b${RE_N}\\s*(?:operari[oa]s?|personas|trabajadores|oficiales)\\b`));
+          if (mO) t.operarios = String(numDe(mO[1]));
+          const F = reFecha();
+          const mI = n.match(new RegExp(`\\b(?:desde|a partir del?|que empiece|empezando|empieza|comienza|inicio|del)\\s+(?:el\\s+)?(?:dia\\s+)?${F}`)) || n.match(new RegExp(`\\b(?:el|dia)\\s+${F}`)) || n.match(new RegExp(F));
+          if (mI) t.inicio = fechaPlan(mI[1], hoy);
+          const mF = n.match(new RegExp(`\\b(?:hasta|al)\\s+(?:el\\s+)?(?:dia\\s+)?${F}`));
+          if (mF && !t.dias) t.fin = fechaPlan(mF[1], hoy);
+          if (t.inicio && !t.fin && !t.dias) {
+            const per = periodoDicho(n, hoy);
+            if (per && per.hasta > per.desde) {
+              t.inicio = per.desde;
+              t.fin = per.hasta;
+            }
+          }
+          return t.nombre ? t : null;
+        }
+        function hitosDichos(o, n, hoy) {
+          const re = new RegExp(`(.+?)\\s+(?:el dia|para el|el|dia|a)?\\s*${reFecha()}`, "g");
+          const salida = [];
+          let m;
+          while (m = re.exec(n)) {
+            const nombre = nombreDicho(o.substr(m.index, m[1].length).replace(/^(?:\s*(?:como|hitos?|:)\s*)+/i, ""));
+            const fecha = fechaPlan(m[2], hoy);
+            if (nombre && fecha) salida.push({ nombre, fecha });
+          }
+          return salida;
+        }
+        function planDicho(o, n, desde, hasta) {
+          const tramoO = o.slice(desde, hasta);
+          const q = tramoO.match(/[«"“]([^»"”]{2,120})[»"”]/);
+          if (q) return llano(q[1]);
+          const tramoN = n.slice(desde, hasta);
+          const m = tramoN.match(/^\s*(?:nueva|concreta|de obra)?\s*(?:que se llame|llamada|con el nombre(?: de)?|de nombre)?\s*:?\s*(.*)$/);
+          if (!m) return "";
+          let x = nombreDicho(tramoO.substr(tramoN.indexOf(m[1]), m[1].length).replace(/\s+(?:que la vean.*|pon(?:le)?(?: como)?|y pon.*|con|anade|añade|mete|y)$/i, ""));
+          x = x.replace(/\s+(?:pon(?:le)?(?: como)?|con|y)$/i, "").trim();
+          return x.slice(0, 120);
+        }
+        function planificacionDe(pregunta, hoy = /* @__PURE__ */ new Date()) {
+          const o = String(pregunta || "").slice(0, 2e3);
+          const n = plano(o);
+          const hablaPlan = /\bplanificacion\b/.test(n);
+          const cambioDeGantt = /\b(cambia|mueve|retrasa|adelanta|alarga|acorta|modifica)\w*\b/.test(n) && /\btareas?\b/.test(n) && /\b(operari[oa]s?|dias?|empresa)\b/.test(n);
+          if (!hablaPlan && !/\bhitos?\b/.test(n) && !cambioDeGantt) return null;
+          if (/\btar[\s-]?\d/.test(n)) return null;
+          if (/\b(commissioning|cx|puesta en marcha|pm)\b/.test(n)) return null;
+          const visible = /\bque la vean\b|\bque (?:la )?vea (?:ya|toda|todo)|\bvisible (?:para|a) todos\b|\bpublicala\b/.test(n);
+          const iPlan = n.search(/\bplanificacion\b/);
+          const finPlan = iPlan >= 0 ? iPlan + "planificacion".length : -1;
+          const marcas = [];
+          const reM = /\b(hitos?|tareas?)\b/g;
+          let mm;
+          while (mm = reM.exec(n)) marcas.push({ i: mm.index, fin: mm.index + mm[0].length, tipo: mm[1].startsWith("hito") ? "hito" : "tarea" });
+          const cortes = (i) => {
+            const resto2 = n.slice(i);
+            const z = resto2.search(/\s+(?:a|en|de) la planificacion\b|\s*[,.;]?\s*(?:y )?que la vean\b|\s*[.;]\s+(?=(?:y |luego |despues )?(?:pon|anade|mete|el hito|la tarea|hitos?|tareas?)\b)/);
+            return z >= 0 ? i + z : n.length;
+          };
+          const conPlan = (hasta) => iPlan >= 0 ? planDicho(o, n, finPlan, hasta) : "";
+          const finCabecera = () => {
+            const sig = marcas.find((x) => x.i > finPlan);
+            return Math.min(sig ? sig.i : n.length, cortes(finPlan));
+          };
+          if (hablaPlan && (/\bpor (?:valida|buena|bueno|valido|aprobada)\b/.test(n) || /\b(?:valida|aprueba|publica)\w* (?:ya )?(?:la )?planificacion\b/.test(n) || visible && !marcas.length && !/\b(crea|nueva|monta)\w*\b/.test(n))) {
+            const plan2 = planDicho(o, n, finPlan, (() => {
+              const z = n.slice(finPlan).search(/\s+(?:por (?:valida|buena|bueno|valido|aprobada)|que la vean|ya\b)|[.,;]/);
+              return z >= 0 ? finPlan + z : n.length;
+            })());
+            return { id: "validarPlanificacion", parametros: plan2 ? { plan: plan2 } : {} };
+          }
+          if (/\b(cambia|mueve|muevel|retrasa|adelanta|alarga|acorta|modifica|pasa)\w*\b/.test(n) && marcas.length && !/\b(crea|nueva|anade|añade)\w*\b/.test(n)) {
+            const m = marcas[0];
+            const resto2 = n.slice(m.fin);
+            const mT = resto2.match(/^\s*(.+?)(?=\s+(?:a (?:\d|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)|al \d|al dia|para el|hasta el|que (?:dure|empiece|sea|lo haga|la haga)|con \d|de la planificacion|en la planificacion|de responsable|responsable|empresa|la empresa|la hace|lo hace|y (?:que|con|pon)|a \w+ (?:dias|operarios))|\s*[,;.:]|$)/);
+            if (!mT) return null;
+            const tarea = nombreDicho(o.substr(m.fin + resto2.indexOf(mT[1]), mT[1].length));
+            const t = tareaDicha(o.slice(m.fin + mT.index + mT[0].length), n.slice(m.fin + mT.index + mT[0].length), hoy) || {};
+            const cola = n.slice(m.fin + mT.index + mT[0].length);
+            const F = reFecha();
+            const mI = cola.match(new RegExp(`\\b(?:al|a|para el|que empiece el|el)\\s+(?:dia\\s+)?${F}`));
+            const p = { tarea };
+            if (mI) p.inicio = fechaPlan(mI[1], hoy);
+            for (const k of ["dias", "operarios", "responsable"]) if (t[k]) p[k] = t[k];
+            const mE = cola.match(new RegExp(`\\b(?:empresa|la hace|lo hace|que (?:la|lo) haga)\\s+(?:la empresa\\s+)?(.+?)${PARA_DATO}`));
+            if (mE) p.empresa = nombreDicho(o.slice(m.fin + mT.index + mT[0].length).substr(mE.index + mE[0].indexOf(mE[1]), mE[1].length));
+            const mP = n.match(/\b(?:de|en) la planificacion\s+(.+?)(?=\s*[,;.]|\s+(?:la tarea|el hito|a |al )|$)/);
+            if (mP) p.plan = nombreDicho(o.substr(mP.index + mP[0].indexOf(mP[1]), mP[1].length));
+            if (Object.keys(p).length < 2) return null;
+            return { id: "cambiarPlanificacion", parametros: p };
+          }
+          if (!hablaPlan) return null;
+          const crea = /\b(crea\w*|mont\w*|haz|hazme|hacer|nueva|anad\w*|añad\w*|pon\w*|mete\w*|programa\w*|prepara\w*)\b/.test(n);
+          if (!marcas.length && /\b(ensen\w*|muestr\w*|pasame|mandame|manda|ver|veo|como (?:va|queda|esta)|dame|quiero ver|pantallazo|captura|imagen)\b/.test(n)) {
+            const plan2 = conPlan(cortes(finPlan));
+            return { id: "verPlanificacion", parametros: plan2 ? { plan: plan2 } : {} };
+          }
+          if (!crea && !marcas.length) return null;
+          if (!marcas.length && equipoDe(o)) return null;
+          const hitos = [];
+          const tareas = [];
+          marcas.forEach((m, k) => {
+            const hasta = Math.min(k + 1 < marcas.length ? marcas[k + 1].i : n.length, cortes(m.fin), iPlan > m.fin ? iPlan : n.length);
+            const so = o.slice(m.fin, hasta);
+            const sn = n.slice(m.fin, hasta);
+            if (m.tipo === "hito") hitos.push(...hitosDichos(so, sn, hoy));
+            else {
+              const t = tareaDicha(so, sn, hoy);
+              if (t) tareas.push(t);
+            }
+          });
+          const plan = conPlan(finCabecera());
+          const parametros = { ...plan ? { plan } : {} };
+          if (hitos.length) parametros.hitos = hitos.slice(0, 30);
+          if (tareas.length) parametros.tareas = tareas.slice(0, 30);
+          if (visible) parametros.visible = true;
+          return { id: "montarPlanificacion", parametros };
+        }
         function gestionDe(pregunta, t) {
           const mPi = t.match(/\bpi[\s-]?(\d{1,5})\b/) || t.match(/\b(?:parte|part) (?:n(?:um(?:ero)?)?\.? ?|#)?(\d{1,5})\b/);
           if (mPi) {
@@ -212022,8 +212338,8 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             for (const p of normal(def.nombre).split(" ")) if (pal.has(p)) n += 2;
             return { s, n };
           }).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
-          const lista = (puntos.length ? puntos.map((x) => x.s) : secs.filter((s) => ["misTareas", "commissioning", "ncr", "partes", "bloc"].includes(s))).slice(0, max);
-          return lista.map((s) => ({ id: "irA", parametros: { seccion: s }, nombre: SECCIONES[s].nombre }));
+          const lista2 = (puntos.length ? puntos.map((x) => x.s) : secs.filter((s) => ["misTareas", "commissioning", "ncr", "partes", "bloc"].includes(s))).slice(0, max);
+          return lista2.map((s) => ({ id: "irA", parametros: { seccion: s }, nombre: SECCIONES[s].nombre }));
         }
         const RE_DINERO = /\b(marges?|preus?|imports?|beneficis?|cobraments?|pagaments?|precios?|costes?|costos?|importes?|margen(es)?|beneficios?|tarifas?|euros?|eur|ventas?|presupuesto|pec|pem|iva|cobros?|pagos?|facturas?|facturad\w*|dinero|cashflow|cash flow|tesoreria|caja|sueldos?|salarios?|nominas?|facturacion|rentabilidad|ingresos|gastos|cuanto (cuesta|vale|cuestan|valen|se paga|cobra|cobramos|pagamos)|€)/;
         const RE_EMPRESA = /\b(cashflow|cash flow|tesoreria|caja de la empresa|sueldos?|salarios?|nominas?|facturacion|rentabilidad|ingresos|gastos de la empresa|financier\w*|financiacion|deudas?|bancos?)\b/;
@@ -212177,9 +212493,493 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           codigoInc,
           normal,
           limpio,
-          equipoDe
+          equipoDe,
+          planificacionDe,
+          fechaPlan
         };
       });
+    }
+  });
+
+  // shared/obra/planExcel.js
+  var require_planExcel = __commonJS({
+    "shared/obra/planExcel.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var llano = (t) => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[*]+/g, "").replace(/\s+/g, " ").trim();
+      var texto = (v) => v === null || v === void 0 ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).trim();
+      var CAPITULO_NUEVO = "Trabajos pendientes Fase 1";
+      var VACIOS = /* @__PURE__ */ new Set(["", "?", "??", "???", "-", "--", "n/a", "na", "tbd"]);
+      var sinDato = (v) => VACIOS.has(llano(v));
+      var CABECERAS = [
+        ["seguimiento", /^encargado de seguimiento|^seguimiento/],
+        ["zona", /^zona/],
+        ["prioridad", /^prioridad/],
+        ["trabajo", /^trabajo/],
+        ["subtarea", /^subtarea/],
+        ["empresa", /^empresa/],
+        ["encargado", /^encargado/],
+        ["personas", /^personal|^personas/],
+        ["inicio", /^fecha (de )?inicio|^inicio/],
+        ["duracion", /^duracion/],
+        ["fin", /^fecha (de )?(acabado|fin|final|terminacion)|^fin$/],
+        ["obs", /^obs|^observaciones/]
+      ];
+      function columnasDe(filas) {
+        for (let i = 0; i < Math.min(filas.length, 40); i++) {
+          const celdas = (filas[i] || []).map((c) => llano(texto(c)));
+          const col = {};
+          celdas.forEach((c, x) => {
+            if (!c) return;
+            const hit = CABECERAS.find(([id, re]) => re.test(c));
+            if (hit && col[hit[0]] === void 0) col[hit[0]] = x;
+          });
+          if (col.trabajo !== void 0 && (col.prioridad !== void 0 || col.inicio !== void 0)) return { cabecera: i, col };
+        }
+        return null;
+      }
+      function fechaDe(v) {
+        if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.toISOString().slice(0, 10);
+        const t = texto(v).replace(/[*\s]+$/g, "");
+        if (sinDato(t)) return null;
+        let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+        let a;
+        let mes;
+        let d;
+        if (m) {
+          a = +m[1];
+          mes = +m[2];
+          d = +m[3];
+        } else {
+          m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/.exec(t);
+          if (!m) return null;
+          let x = +m[1];
+          let y = +m[2];
+          a = +m[3];
+          if (a < 100) a += 2e3;
+          if (x > 12) {
+            d = x;
+            mes = y;
+          } else if (y > 12) {
+            mes = x;
+            d = y;
+          } else {
+            mes = x;
+            d = y;
+          }
+        }
+        if (mes < 1 || mes > 12 || d < 1 || d > 31) return null;
+        const f = `${String(a).padStart(4, "0")}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        return Number.isNaN((/* @__PURE__ */ new Date(`${f}T00:00:00Z`)).getTime()) ? null : f;
+      }
+      var prioridadDe = (v) => {
+        const m = /(?:^|\D)([1-3])(?!\d)/.exec(texto(v));
+        return m ? Number(m[1]) : null;
+      };
+      var personasDe = (v) => {
+        if (typeof v === "number") return Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+        const t = texto(v).replace(",", ".");
+        return /^\d+(\.\d+)?$/.test(t) ? Math.round(Number(t)) : null;
+      };
+      var esFlecha = (v) => /^(-+>|→|->)$/.test(texto(v));
+      function leerTabla(filas) {
+        const c = columnasDe(filas || []);
+        if (!c) return { ok: false, error: "No encuentro la fila de cabeceras (TRABAJO, PRIORIDAD, FECHA INICIO\u2026) en el Excel." };
+        const { col } = c;
+        const v = (f, id) => col[id] === void 0 ? "" : texto(f[col[id]]);
+        const out = [];
+        const avisos = [];
+        let padre = null;
+        for (let i = c.cabecera + 1; i < filas.length; i++) {
+          const f = filas[i] || [];
+          const tr = v(f, "trabajo");
+          const sb = v(f, "subtarea");
+          const sub = esFlecha(tr) || !tr && sb && padre;
+          const nombre = (esFlecha(tr) ? sb : tr || sb).replace(/\s+/g, " ").trim();
+          if (!nombre || /^fecha adendum$/i.test(nombre)) continue;
+          const empresaTxt = v(f, "empresa");
+          const r = {
+            fila: i,
+            nivel: sub && padre ? "sub" : "tarea",
+            nombre,
+            prioridad: prioridadDe(v(f, "prioridad")),
+            empresa: sinDato(empresaTxt) ? null : empresaTxt,
+            empresaPorDecidir: Boolean(empresaTxt) && sinDato(empresaTxt) && /\?/.test(empresaTxt),
+            encargado: sinDato(v(f, "encargado")) ? null : v(f, "encargado"),
+            personas: personasDe(col.personas === void 0 ? null : f[col.personas]),
+            inicio: fechaDe(col.inicio === void 0 ? null : f[col.inicio]),
+            fin: fechaDe(col.fin === void 0 ? null : f[col.fin]),
+            obs: sinDato(v(f, "obs")) ? "" : v(f, "obs")
+          };
+          if (sub && !padre) avisos.push(`\xAB${nombre}\xBB es una subtarea pero no tiene fila de arriba`);
+          r.padre = r.nivel === "sub" ? padre : null;
+          if (r.nivel === "tarea") padre = nombre;
+          out.push(r);
+        }
+        return { ok: true, columnas: col, cabecera: c.cabecera, filas: out, avisos };
+      }
+      var clave = (n) => llano(n).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+      function casar(fila, tareas, { padreId = null, grupo = null, usadas = /* @__PURE__ */ new Set() } = {}) {
+        const k = clave(fila.nombre);
+        const libres = tareas.filter((t) => !usadas.has(t.id) && t.tipo !== "hito");
+        const iguales = libres.filter((t) => clave(t.nombre) === k);
+        const elegir = (lista) => {
+          if (lista.length <= 1) return lista[0] || null;
+          const hijas = padreId ? lista.filter((t) => t.padreId === padreId) : [];
+          if (hijas.length === 1) return hijas[0];
+          const raiz = !padreId ? lista.filter((t) => !t.padreId) : [];
+          const pool = hijas.length ? hijas : raiz.length ? raiz : lista;
+          const delGrupo = grupo ? pool.filter((t) => clave(t.grupo) === clave(grupo)) : [];
+          if (delGrupo.length === 1) return delGrupo[0];
+          return { ambigua: pool.map((t) => t.nombre + (t.grupo ? ` (${t.grupo})` : "")) };
+        };
+        if (iguales.length) {
+          const r = elegir(iguales);
+          return r;
+        }
+        if (k.length >= 4) {
+          const cerca = libres.filter((t) => {
+            const o = clave(t.nombre);
+            return o.length >= 4 && (o.includes(k) || k.includes(o)) && (!padreId || t.padreId === padreId);
+          });
+          if (cerca.length === 1) return cerca[0];
+        }
+        return null;
+      }
+      var PREFIJO = /^P([1-3])(?: · |$)/;
+      var EMPRESA_NUEVA = "@nueva:";
+      function notasDe(antes, { prioridad, obs, empresaSinResolver, personaApunte }) {
+        const viejo = String(antes || "").trim();
+        const m = PREFIJO.exec(viejo);
+        const resto = m ? viejo.slice(m[0].length).trim() : viejo;
+        let nuevoResto = resto;
+        if (obs && !resto.includes(obs)) {
+          const guardados = resto.split(" \xB7 ").filter((s) => /^(Empresa|Encargado)\b/i.test(s));
+          nuevoResto = [obs, ...guardados].join(" \xB7 ");
+        }
+        if (empresaSinResolver) {
+          const ap = `Empresa: ${empresaSinResolver}`;
+          if (!nuevoResto.toLowerCase().includes(ap.toLowerCase())) nuevoResto = [nuevoResto, ap].filter(Boolean).join(" \xB7 ");
+        }
+        if (personaApunte) {
+          const ap = `Encargado: ${personaApunte}`;
+          if (!nuevoResto.toLowerCase().includes(ap.toLowerCase())) nuevoResto = [nuevoResto, ap].filter(Boolean).join(" \xB7 ");
+        }
+        const p = prioridad ? `P${prioridad}` : m ? `P${m[1]}` : "";
+        return [p, nuevoResto].filter(Boolean).join(" \xB7 ").slice(0, 1e3) || null;
+      }
+      function capituloDe(clase, capitulos) {
+        const re = clase === "PB" ? /(^|\b)(pb|plantas? bajas?|planta baja)\b/ : /\bplantas? altas?\b|\bpa\b/;
+        const lit = clase === "PB" ? "Plantas bajas" : "Plantas altas";
+        return (capitulos || []).find((c) => re.test(llano(c))) || lit;
+      }
+      function calcular(tabla, tareas, opciones = {}) {
+        const { capitulos = [], colores = null, empresas = () => null, hoy, parcial = false } = opciones;
+        const res = { crear: [], cambiar: [], sinCambios: [], noAplicado: [], faltan: [], empresasNuevas: [] };
+        const usadas = /* @__PURE__ */ new Set();
+        const porNombre = /* @__PURE__ */ new Map();
+        const claseDe = (f, padre) => colores && colores.get(f.fila) || padre && padre.clase || null;
+        for (const f of tabla.filas) {
+          const padre = f.padre ? porNombre.get(f.padre) : null;
+          const clase = claseDe(f, padre);
+          const grupoColor = clase ? capituloDe(clase, capitulos) : null;
+          const hit = casar(f, tareas, { padreId: padre && padre.id, grupo: padre ? padre.grupo : grupoColor, usadas });
+          if (hit && hit.ambigua) {
+            res.noAplicado.push({ nombre: f.nombre, motivo: `hay varias tareas con ese nombre (${hit.ambigua.slice(0, 4).join("; ")}) y no s\xE9 cu\xE1l es` });
+            if (f.nivel === "tarea") porNombre.set(f.nombre, { id: null, clave: null, grupo: grupoColor, clase, ambigua: true });
+            continue;
+          }
+          if (f.nivel === "sub" && padre && padre.ambigua) {
+            res.noAplicado.push({ nombre: f.nombre, motivo: `su fila de arriba (\xAB${f.padre}\xBB) es ambigua` });
+            continue;
+          }
+          let proveedorId;
+          let empresaSinResolver = null;
+          let motivoEmpresa = null;
+          let personaPropia = null;
+          if (f.empresa) {
+            const e = empresas(f.empresa);
+            if (e && (e.persona || e.pendiente)) {
+              if (e.persona) personaPropia = e.persona;
+              if (e.id) proveedorId = e.id;
+              else {
+                proveedorId = `${EMPRESA_NUEVA}${e.pendiente}`;
+                if (!res.empresasNuevas.includes(e.pendiente)) res.empresasNuevas.push(e.pendiente);
+              }
+            } else if (e && e.id) proveedorId = e.id;
+            else {
+              empresaSinResolver = f.empresa;
+              motivoEmpresa = e && e.ambigua ? `la empresa \xAB${f.empresa}\xBB coincide con varias de la app` : `la empresa \xAB${f.empresa}\xBB no est\xE1 en la app (queda anotada en Observaciones)`;
+            }
+          }
+          if (motivoEmpresa) res.noAplicado.push({ nombre: f.nombre, motivo: motivoEmpresa });
+          if (hit) {
+            usadas.add(hit.id);
+            if (f.nivel === "tarea") porNombre.set(f.nombre, { id: hit.id, clave: null, grupo: hit.grupo, clase });
+            const cambios = {};
+            if (proveedorId && proveedorId !== hit.proveedorId) cambios.proveedorId = proveedorId;
+            const encargado = f.encargado || personaPropia;
+            if (encargado && encargado.slice(0, 80) !== (hit.responsable || "")) cambios.responsable = encargado.slice(0, 80);
+            const personaApunte = personaPropia && f.encargado && !llano(f.encargado).includes(llano(personaPropia)) ? personaPropia : null;
+            if (f.personas !== null && f.personas !== (hit.personas || 0)) {
+              if (f.personas > 0 && !(cambios.proveedorId || hit.proveedorId)) res.noAplicado.push({ nombre: f.nombre, motivo: "trae personal estimado pero la tarea no tiene empresa en la app: queda sin personas al d\xEDa" });
+              else cambios.personas = f.personas;
+            }
+            if (f.inicio && f.inicio !== hit.inicio) cambios.inicio = f.inicio;
+            if (f.fin && f.fin !== hit.fin) cambios.fin = f.fin;
+            const notas = notasDe(hit.notas, { prioridad: f.prioridad, obs: f.obs, empresaSinResolver, personaApunte });
+            if ((notas || null) !== (hit.notas || null)) cambios.notas = notas;
+            if (grupoColor && clave(hit.grupo) !== clave(grupoColor) && f.nivel === "tarea") cambios.grupo = grupoColor;
+            if (grupoColor && clave(hit.grupo) !== clave(grupoColor) && f.nivel === "sub") cambios.grupo = grupoColor;
+            if (!Object.keys(cambios).length) {
+              res.sinCambios.push(hit.nombre);
+              continue;
+            }
+            const antes = {};
+            for (const k of Object.keys(cambios)) antes[k] = hit[k] ?? null;
+            res.cambiar.push({ tareaId: hit.id, nombre: hit.nombre, cambios, antes, despues: { ...cambios }, fila: f.fila });
+            if (cambios.grupo && f.nivel === "tarea") {
+              const p = porNombre.get(f.nombre);
+              p.grupo = cambios.grupo;
+            }
+            continue;
+          }
+          const grupo = padre && padre.grupo || grupoColor || CAPITULO_NUEVO;
+          const inicio = f.inicio || f.fin || hoy;
+          const fin = f.fin || f.inicio || hoy;
+          const unaSola = f.inicio && !f.fin || !f.inicio && f.fin;
+          const sinFechas = !f.inicio && !f.fin;
+          let personas = f.personas || 0;
+          if (personas > 0 && !proveedorId) {
+            res.noAplicado.push({ nombre: f.nombre, motivo: "trae personal estimado pero ninguna empresa que se pueda poner: queda sin personas al d\xEDa" });
+            personas = 0;
+          }
+          const claveNueva = `nueva:${f.fila}`;
+          const datos = {
+            nombre: f.nombre,
+            tipo: "tarea",
+            inicio,
+            fin: inicio > fin ? inicio : fin,
+            personas,
+            proveedorId: proveedorId || null,
+            grupo,
+            padreId: padre ? padre.id : null,
+            responsable: f.encargado || personaPropia ? (f.encargado || personaPropia).slice(0, 80) : null,
+            notas: notasDe("", { prioridad: f.prioridad, obs: f.obs, empresaSinResolver, personaApunte: personaPropia && f.encargado && !llano(f.encargado).includes(llano(personaPropia)) ? personaPropia : null }),
+            depende: [],
+            partidas: []
+          };
+          res.crear.push({
+            clave: claveNueva,
+            fila: f.fila,
+            nombre: f.nombre,
+            padreClave: padre ? padre.clave : null,
+            padreNombre: f.padre || null,
+            datos,
+            avisoFechas: sinFechas ? "el Excel no trae fechas: queda provisionalmente en el d\xEDa de hoy" : unaSola ? `el Excel solo trae ${f.inicio ? "el inicio" : "el fin"}: la otra fecha queda igual (no la invento)` : null
+          });
+          if (f.nivel === "tarea") porNombre.set(f.nombre, { id: null, clave: claveNueva, grupo, clase });
+          else if (padre && !padre.id && padre.clave) {
+          }
+        }
+        if (!parcial) for (const t of tareas) {
+          if (usadas.has(t.id) || t.hechaEn || t.tipo === "hito") continue;
+          if (PREFIJO.test(String(t.notas || "")) || clave(t.grupo) === clave(CAPITULO_NUEVO)) res.faltan.push(t.nombre);
+        }
+        return res;
+      }
+      module.exports = { EMPRESA_NUEVA, leerTabla, calcular, casar, notasDe, fechaDe, columnasDe, capituloDe, llano, CAPITULO_NUEVO, PREFIJO };
+    }
+  });
+
+  // shared/obra/planExcelColores.js
+  var require_planExcelColores = __commonJS({
+    "shared/obra/planExcelColores.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var XLSX = require_xlsx();
+      var INDEXADOS = [
+        "000000",
+        "FFFFFF",
+        "FF0000",
+        "00FF00",
+        "0000FF",
+        "FFFF00",
+        "FF00FF",
+        "00FFFF",
+        "000000",
+        "FFFFFF",
+        "FF0000",
+        "00FF00",
+        "0000FF",
+        "FFFF00",
+        "FF00FF",
+        "00FFFF",
+        "800000",
+        "008000",
+        "000080",
+        "808000",
+        "800080",
+        "008080",
+        "C0C0C0",
+        "808080",
+        "9999FF",
+        "993366",
+        "FFFFCC",
+        "CCFFFF",
+        "660066",
+        "FF8080",
+        "0066CC",
+        "CCCCFF",
+        "000080",
+        "FF00FF",
+        "FFFF00",
+        "00FFFF",
+        "800080",
+        "800000",
+        "008080",
+        "0000FF",
+        "00CCFF",
+        "CCFFFF",
+        "CCFFCC",
+        "FFFF99",
+        "99CCFF",
+        "FF99CC",
+        "CC99FF",
+        "FFCC99",
+        "3366FF",
+        "33CCCC",
+        "99CC00",
+        "FFCC00",
+        "FF9900",
+        "FF6600",
+        "666699",
+        "969696",
+        "003366",
+        "339966",
+        "003300",
+        "333300",
+        "993300",
+        "993366",
+        "333399",
+        "333333"
+      ];
+      function hsl(hex) {
+        const r = parseInt(hex.slice(0, 2), 16) / 255;
+        const g = parseInt(hex.slice(2, 4), 16) / 255;
+        const b = parseInt(hex.slice(4, 6), 16) / 255;
+        const mx = Math.max(r, g, b);
+        const mn = Math.min(r, g, b);
+        const l = (mx + mn) / 2;
+        const d = mx - mn;
+        if (!d) return { h: 0, s: 0, l };
+        const s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+        let h = mx === r ? (g - b) / d % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        h = (h * 60 + 360) % 360;
+        return { h, s, l };
+      }
+      function clasificar(rgb) {
+        const hex = String(rgb || "").replace(/^#/, "").slice(-6).toUpperCase();
+        if (!/^[0-9A-F]{6}$/.test(hex)) return null;
+        const { h, s, l } = hsl(hex);
+        if (s < 0.12 || l > 0.985 || l < 0.05) return null;
+        if (h >= 185 && h < 255) return "PB";
+        if (h >= 255 && h < 335) return "altas";
+        return null;
+      }
+      function conTinte(hex, tinte) {
+        if (!tinte) return hex;
+        const { h, s, l } = hsl(hex);
+        const nl = tinte < 0 ? l * (1 + tinte) : l * (1 - tinte) + tinte;
+        const c = (1 - Math.abs(2 * nl - 1)) * s;
+        const x = c * (1 - Math.abs(h / 60 % 2 - 1));
+        const m = nl - c / 2;
+        const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+        return [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+      }
+      var atrib = (tag, n) => {
+        const m = new RegExp(`\\b${n}="([^"]*)"`).exec(tag);
+        return m ? m[1] : null;
+      };
+      function paletaDeTema(xml) {
+        const bloque = /<a:clrScheme\b[\s\S]*?<\/a:clrScheme>/.exec(xml || "");
+        if (!bloque) return null;
+        const orden = ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"];
+        const col = {};
+        for (const n of orden) {
+          const m = new RegExp(`<a:${n}>([\\s\\S]*?)</a:${n}>`).exec(bloque[0]);
+          if (!m) continue;
+          const c = /(?:srgbClr val|lastClr)="([0-9A-Fa-f]{6})"/.exec(m[1]);
+          if (c) col[n] = c[1].toUpperCase();
+        }
+        return [col.lt1, col.dk1, col.lt2, col.dk2, col.accent1, col.accent2, col.accent3, col.accent4, col.accent5, col.accent6];
+      }
+      function fondosPorFormato(estilos, tema) {
+        const paleta = paletaDeTema(tema) || ["FFFFFF", "000000", "EEECE1", "1F497D", "4F81BD", "C0504D", "9BBB59", "8064A2", "4BACC6", "F79646"];
+        const fills = [];
+        const bloqueFills = /<fills\b[^>]*>([\s\S]*?)<\/fills>/.exec(estilos || "");
+        for (const m of (bloqueFills ? bloqueFills[1] : "").matchAll(/<fill\b[^>]*>([\s\S]*?)<\/fill>/g)) {
+          const pat = /<patternFill\b([^>]*?)(?:\/>|>([\s\S]*?)<\/patternFill>)/.exec(m[1]);
+          const fg = pat && /<fgColor\b[^>]*\/?>/.exec(pat[2] || "");
+          if (!pat || !fg || /patternType="none"/.test(pat[1])) {
+            fills.push(null);
+            continue;
+          }
+          const tag = fg[0];
+          const rgb = atrib(tag, "rgb");
+          const th = atrib(tag, "theme");
+          const ix = atrib(tag, "indexed");
+          const tint = Number(atrib(tag, "tint") || 0);
+          fills.push(rgb ? rgb.slice(-6).toUpperCase() : th !== null && paleta[Number(th)] ? conTinte(paleta[Number(th)], tint) : ix !== null && INDEXADOS[Number(ix)] ? INDEXADOS[Number(ix)] : null);
+        }
+        const bloqueXfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(estilos || "");
+        const xfs = [];
+        for (const m of (bloqueXfs ? bloqueXfs[1] : "").matchAll(/<xf\b([^>]*?)(?:\/>|>[\s\S]*?<\/xf>)/g)) xfs.push(fills[Number(atrib(m[1], "fillId") || 0)] || null);
+        return xfs;
+      }
+      function coloresDeXml({ estilos, tema, hoja }) {
+        const fondos = fondosPorFormato(estilos, tema);
+        const out = /* @__PURE__ */ new Map();
+        for (const m of String(hoja || "").matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+          const fila = Number(atrib(m[1], "r")) - 1;
+          if (!(fila >= 0)) continue;
+          const celdas = [];
+          for (const c of (m[2] || "").matchAll(/<c\b([^>]*?)(?:\/>|>[\s\S]*?<\/c>)/g)) {
+            const ref = atrib(c[1], "r") || "";
+            const s = atrib(c[1], "s");
+            if (s === null) continue;
+            celdas.push({ x: XLSX.columnaDe(ref), clase: clasificar(fondos[Number(s)]) });
+          }
+          let clase = celdas.sort((a, b) => a.x - b.x).map((c) => c.clase).find(Boolean) || null;
+          if (!clase && atrib(m[1], "s") !== null && /customFormat="(1|true)"/.test(m[1])) clase = clasificar(fondos[Number(atrib(m[1], "s"))]);
+          if (clase) out.set(fila, clase);
+        }
+        return out;
+      }
+      async function coloresPorFila(buffer) {
+        const archivos2 = XLSX.abrirZip(buffer);
+        const leer = async (n2) => {
+          const e = archivos2.get(n2);
+          return e ? XLSX.descomprimir(e, n2) : null;
+        };
+        const libro = await leer("xl/workbook.xml");
+        if (!libro) return /* @__PURE__ */ new Map();
+        const estilos = await leer("xl/styles.xml");
+        const tema = await leer("xl/theme/theme1.xml");
+        const rels = await leer("xl/_rels/workbook.xml.rels");
+        const destinos = /* @__PURE__ */ new Map();
+        for (const m of String(rels || "").matchAll(/<Relationship\b([^>]*)\/>/g)) destinos.set(atrib(m[1], "Id"), String(atrib(m[1], "Target") || "").replace(/^\/?(xl\/)?/, ""));
+        const out = /* @__PURE__ */ new Map();
+        let n = 0;
+        for (const m of libro.matchAll(/<sheet\b([^>]*)\/>/g)) {
+          n += 1;
+          const nombre = XLSX.desescapar(atrib(m[1], "name") || `Hoja ${n}`);
+          const xml = await leer(`xl/${destinos.get(atrib(m[1], "r:id")) || `worksheets/sheet${n}.xml`}`);
+          if (xml) out.set(nombre, coloresDeXml({ estilos, tema, hoja: xml }));
+        }
+        return out;
+      }
+      module.exports = { clasificar, coloresPorFila, coloresDeXml, fondosPorFormato, paletaDeTema, conTinte };
     }
   });
 
@@ -212753,139 +213553,6 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
     }
   });
 
-  // shared/ia/peticionesBloc.js
-  var require_peticionesBloc = __commonJS({
-    "shared/ia/peticionesBloc.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      (function(raiz) {
-        const R = typeof module !== "undefined" && module.exports ? require_roles() : raiz.ROLES_VIDAIRE || raiz.ROLES || null;
-        const CATEGORIA = "Peticiones de Iarvis";
-        const PREFIJO_CLAVE = "iarvis:";
-        const RAYA = "\u2014\u2014\u2014 Tu respuesta \u2014\u2014\u2014";
-        const IARVIS = "Iarvis \xB7 ";
-        const puede = (rol, modulo, verbo) => Boolean(R && typeof R.puede === "function" && R.puede(rol, modulo, verbo));
-        function atiende(rol) {
-          return puede(rol, "planosDelineacion", "editar");
-        }
-        function claveDe(a) {
-          if (!a || !a.obraId) return null;
-          return `${PREFIJO_CLAVE}${a.obraId}:${a.id || `${a.tipo || "aviso"}:${a.planta || "obra"}`}`;
-        }
-        const esPeticion = (n) => Boolean(n && typeof n.clave === "string" && n.clave.startsWith(PREFIJO_CLAVE));
-        function deAvisos(avisos) {
-          const vistas = /* @__PURE__ */ new Map();
-          for (const a of avisos || []) {
-            const clave = claveDe(a);
-            if (!clave || vistas.has(clave)) continue;
-            vistas.set(clave, {
-              clave,
-              obraId: a.obraId,
-              obraNombre: a.obraNombre || a.obraId,
-              tipo: a.tipo || null,
-              planta: a.planta || null,
-              queFalla: a.queFalla || "",
-              queMandar: a.queMandar || "",
-              formato: a.formato || "",
-              gravedad: a.gravedad || null
-            });
-          }
-          return [...vistas.values()];
-        }
-        function cabecera(p) {
-          const donde = p.planta ? `${p.obraNombre} \xB7 ${p.planta}` : p.obraNombre;
-          return [
-            `Falta en ${donde}: ${p.queFalla}`,
-            `M\xE1ndame ${p.queMandar}${p.formato ? ` (${p.formato})` : ""}.`,
-            "Adj\xFAntalo a esta nota o escribe debajo lo que sepas; cuando llegue, la cierro yo."
-          ].join("\n");
-        }
-        function conversacion(texto) {
-          const t = String(texto || "");
-          const i = t.indexOf(RAYA);
-          return i < 0 ? "" : t.slice(i + RAYA.length).replace(/^\n/, "");
-        }
-        function textoNota(p, previo = "") {
-          const resto = conversacion(previo);
-          return `${cabecera(p)}
-${RAYA}
-${resto}`.replace(/\n+$/, "\n");
-        }
-        function respuestaNueva(texto) {
-          const l = conversacion(texto).split("\n");
-          let desde = 0;
-          l.forEach((x, i) => {
-            if (x.startsWith(IARVIS)) desde = i + 1;
-          });
-          return l.slice(desde).map((x) => x.trim()).filter(Boolean).join("\n");
-        }
-        function anadirIarvis(texto, linea) {
-          const t = String(texto || "").replace(/\n+$/, "");
-          const base = t.includes(RAYA) ? t : `${t}
-${RAYA}`;
-          return `${base}
-${IARVIS}${String(linea).replace(/\s+/g, " ").trim()}
-`;
-        }
-        function planificar(notas, peticiones) {
-          const propias = new Map((notas || []).filter(esPeticion).map((n) => [n.clave, n]));
-          const crear = [], actualizar = [], cerrar = [], reabrir = [];
-          const vivas = /* @__PURE__ */ new Set();
-          for (const p of peticiones || []) {
-            vivas.add(p.clave);
-            const n = propias.get(p.clave);
-            if (!n) {
-              crear.push(p);
-              continue;
-            }
-            if (n.hecha) {
-              reabrir.push({ nota: n, peticion: p });
-              continue;
-            }
-            const cab = cabecera(p);
-            if (!String(n.texto || "").startsWith(cab)) actualizar.push({ nota: n, peticion: p });
-          }
-          for (const [clave, n] of propias) if (!vivas.has(clave) && !n.hecha) cerrar.push(n);
-          return { crear, actualizar, cerrar, reabrir };
-        }
-        function clasificar(a) {
-          return /\.ifc$/i.test(String(a && a.nombre || "")) ? "ifc" : "documento";
-        }
-        const pendientesDeProcesar = (nota) => (nota && nota.adjuntos || []).filter((a) => a && !a.procesadoEn);
-        function obraDeClave(clave) {
-          const m = /^iarvis:([^:]+):/.exec(String(clave || ""));
-          return m ? m[1] : null;
-        }
-        function lineaChat(n) {
-          if (!n) return "";
-          return `Te he dejado ${n === 1 ? "una petici\xF3n" : `${n} peticiones`} en tu bloc. [[pantalla:bloc]]`;
-        }
-        const API = {
-          CATEGORIA,
-          RAYA,
-          IARVIS,
-          PREFIJO_CLAVE,
-          atiende,
-          claveDe,
-          esPeticion,
-          deAvisos,
-          textoNota,
-          cabecera,
-          conversacion,
-          respuestaNueva,
-          anadirIarvis,
-          planificar,
-          clasificar,
-          pendientesDeProcesar,
-          obraDeClave,
-          lineaChat
-        };
-        if (typeof module !== "undefined" && module.exports) module.exports = API;
-        if (typeof window !== "undefined") window.PETICIONES_BLOC = API;
-      })(typeof window !== "undefined" ? window : globalThis);
-    }
-  });
-
   // electron/data/lectorCertSharePoint.js
   var require_lectorCertSharePoint = __commonJS({
     "electron/data/lectorCertSharePoint.js"(exports, module) {
@@ -213094,6 +213761,6410 @@ ${texto.slice(0, 4e3)}`, (r.mes || "").slice(0, 4) || null),
         return { carpeta: carpeta.nombre, empresas, leidos, ilegibles, errores };
       }
       module.exports = { leerEmpresa, conReintentos, enParalelo, buscarCarpetaCert, archivosBajo, leerArchivo, filasDeTexto, adjuntosDeMsg, documentoDe };
+    }
+  });
+
+  // shared/obra/planesConcretos.js
+  var require_planesConcretos = __commonJS({
+    "shared/obra/planesConcretos.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var ISO = /^\d{4}-\d{2}-\d{2}$/;
+      var TIPOS = ["tarea", "hito"];
+      var ESTADOS = ["borrador", "enMarcha", "cerrada"];
+      var MAX_DIAS = 370;
+      var aFecha = (s) => {
+        const [a, m, d] = String(s).split("-").map(Number);
+        return new Date(Date.UTC(a, m - 1, d));
+      };
+      var deFecha = (x) => x.toISOString().slice(0, 10);
+      var esFecha = (s) => ISO.test(String(s || "")) && deFecha(aFecha(s)) === s;
+      var sumar = (s, n) => {
+        const x = aFecha(s);
+        x.setUTCDate(x.getUTCDate() + n);
+        return deFecha(x);
+      };
+      var esLaborable = (s) => {
+        const d = aFecha(s).getUTCDay();
+        return d !== 0 && d !== 6;
+      };
+      var siguienteLaborable = (s) => {
+        let x = sumar(s, 1);
+        while (!esLaborable(x)) x = sumar(x, 1);
+        return x;
+      };
+      var primerLaborable = (s) => {
+        let x = s;
+        while (!esLaborable(x)) x = sumar(x, 1);
+        return x;
+      };
+      var texto = (v) => String(v ?? "").trim();
+      function personasEn(t, f) {
+        if (!t || t.tipo === "hito") return 0;
+        const dia = t.personasDia && typeof t.personasDia === "object" ? t.personasDia[f] : void 0;
+        return dia !== void 0 && dia !== null && dia !== "" ? Number(dia) || 0 : Number(t.personas) || 0;
+      }
+      var conGente = (t) => t.tipo !== "hito" && (Number(t.personas) > 0 || Object.values(t.personasDia || {}).some((n) => Number(n) > 0));
+      function limpiarCapitulos(v) {
+        const l = Array.isArray(v) ? v : [];
+        return [...new Set(l.map((x) => texto(x).slice(0, 80)).filter(Boolean))].slice(0, 200);
+      }
+      function diasLaborables(inicio, fin) {
+        const salida = [];
+        if (!esFecha(inicio) || !esFecha(fin) || fin < inicio) return salida;
+        for (let x = inicio; x <= fin && salida.length <= MAX_DIAS; x = sumar(x, 1)) if (esLaborable(x)) salida.push(x);
+        return salida;
+      }
+      function sumarLaborables(s, n) {
+        let x = primerLaborable(s);
+        for (let i = 0; i < n; i++) x = siguienteLaborable(x);
+        return x;
+      }
+      function validarPlan(d) {
+        const nombre = texto(d && d.nombre);
+        if (!nombre) return { ok: false, error: "Ponle un nombre a la planificaci\xF3n." };
+        if (nombre.length > 120) return { ok: false, error: "El nombre es demasiado largo (m\xE1x. 120)." };
+        const estado = d.estado == null || d.estado === "" ? "borrador" : d.estado;
+        if (!ESTADOS.includes(estado)) return { ok: false, error: "Estado no v\xE1lido." };
+        const partidas = Array.isArray(d.partidas) ? [...new Set(d.partidas.map(texto).filter(Boolean))] : [];
+        return { ok: true, limpio: { nombre, alcance: texto(d.alcance).slice(0, 2e3) || null, partidas, estado, capitulos: limpiarCapitulos(d.capitulos) } };
+      }
+      function visiblePara(plan, quien = {}) {
+        if (!plan) return false;
+        if ((plan.estado || "borrador") !== "borrador" || !Number(plan.privado)) return true;
+        return Boolean(quien.jefe) || Boolean(plan.creadoPor && quien.personaId && plan.creadoPor === quien.personaId);
+      }
+      function validarTarea(t) {
+        const nombre = texto(t && t.nombre);
+        if (!nombre) return { ok: false, error: "La tarea necesita un nombre." };
+        const tipo = t.tipo || "tarea";
+        if (!TIPOS.includes(tipo)) return { ok: false, error: "Tipo no v\xE1lido: tarea o hito." };
+        if (!esFecha(t.inicio)) return { ok: false, error: "Pon la fecha de inicio (aaaa-mm-dd)." };
+        const fin = tipo === "hito" ? t.inicio : t.fin || t.inicio;
+        if (!esFecha(fin)) return { ok: false, error: "La fecha de fin no es v\xE1lida." };
+        if (fin < t.inicio) return { ok: false, error: "La tarea acaba antes de empezar." };
+        if (diasLaborables(t.inicio, fin).length > MAX_DIAS) return { ok: false, error: "Una planificaci\xF3n concreta no pasa de un a\xF1o." };
+        const personas = tipo === "hito" ? 0 : Number(t.personas ?? 0);
+        if (!Number.isInteger(personas) || personas < 0 || personas > 500) return { ok: false, error: "Personas al d\xEDa: un n\xFAmero entero de 0 a 500." };
+        const personasDia = {};
+        if (tipo === "tarea" && t.personasDia && typeof t.personasDia === "object") {
+          const dias = new Set(diasLaborables(t.inicio, fin));
+          for (const [f, n] of Object.entries(t.personasDia)) {
+            if (n === null || n === void 0 || n === "" || !dias.has(f)) continue;
+            const x = Number(n);
+            if (!Number.isInteger(x) || x < 0 || x > 500) return { ok: false, error: `Personas del ${f}: un n\xFAmero entero de 0 a 500.` };
+            if (x !== personas) personasDia[f] = x;
+          }
+        }
+        if (tipo === "tarea" && (personas > 0 || Object.values(personasDia).some((n) => n > 0)) && !t.proveedorId) return { ok: false, error: "Elige la empresa responsable de la tarea." };
+        const depende = Array.isArray(t.depende) ? [...new Set(t.depende.filter((x) => x && x !== t.id))] : [];
+        const padreId = t.padreId && t.padreId !== t.id ? String(t.padreId) : null;
+        return { ok: true, limpio: {
+          nombre: nombre.slice(0, 160),
+          tipo,
+          inicio: t.inicio,
+          fin,
+          personas,
+          proveedorId: t.proveedorId || null,
+          depende,
+          partidas: Array.isArray(t.partidas) ? t.partidas.filter(Boolean) : [],
+          notas: texto(t.notas).slice(0, 1e3) || null,
+          grupo: texto(t.grupo).slice(0, 80) || null,
+          padreId,
+          responsable: texto(t.responsable).slice(0, 80) || null,
+          personasDia
+        } };
+      }
+      function encadenar(tareas) {
+        const porId = new Map(tareas.map((t) => [t.id, { ...t, depende: (t.depende || []).filter((d) => d !== t.id) }]));
+        const estado = /* @__PURE__ */ new Map();
+        const orden = [];
+        let ciclo = null;
+        const visitar = (id, camino) => {
+          if (estado.get(id) === 2 || ciclo) return;
+          if (estado.get(id) === 1) {
+            ciclo = [...camino.slice(camino.indexOf(id)), id];
+            return;
+          }
+          estado.set(id, 1);
+          for (const d of porId.get(id).depende) if (porId.has(d)) visitar(d, [...camino, id]);
+          estado.set(id, 2);
+          orden.push(id);
+        };
+        for (const id of porId.keys()) visitar(id, []);
+        if (ciclo) return { ok: false, error: `Dependencias en c\xEDrculo: ${ciclo.map((id) => (porId.get(id) || {}).nombre || id).join(" \u2192 ")}.`, tareas, movidas: [] };
+        const movidas = [];
+        for (const id of orden) {
+          const t = porId.get(id);
+          const previas = t.depende.map((d) => porId.get(d)).filter(Boolean);
+          if (!previas.length) continue;
+          const ultimo = previas.reduce((m, p) => p.fin > m ? p.fin : m, previas[0].fin);
+          const minimo = t.tipo === "hito" ? sumar(ultimo, 1) : siguienteLaborable(ultimo);
+          if (t.inicio >= minimo) continue;
+          const dur = Math.max(diasLaborables(t.inicio, t.fin).length, 1);
+          const antes = { inicio: t.inicio, fin: t.fin };
+          t.inicio = minimo;
+          t.fin = t.tipo === "hito" ? minimo : sumarLaborables(minimo, dur - 1);
+          movidas.push({ id, nombre: t.nombre, antes, despues: { inicio: t.inicio, fin: t.fin } });
+        }
+        return { ok: true, tareas: tareas.map((t) => porId.get(t.id)), movidas };
+      }
+      function necesarioPorDia(tareas) {
+        const m = /* @__PURE__ */ new Map();
+        for (const t of tareas) {
+          if (t.tipo === "hito" || !t.proveedorId || !conGente(t)) continue;
+          for (const f of diasLaborables(t.inicio, t.fin)) {
+            if (t.hechaEn && f >= t.hechaEn) break;
+            const n = personasEn(t, f);
+            if (!(n > 0)) continue;
+            const k = `${t.proveedorId}|${f}`;
+            if (!m.has(k)) m.set(k, { total: 0, porTarea: [] });
+            const x = m.get(k);
+            x.total += n;
+            x.porTarea.push({ tareaId: t.id, personas: n });
+          }
+        }
+        return m;
+      }
+      function rango(tareas) {
+        const con = tareas.filter((t) => esFecha(t.inicio) && esFecha(t.fin));
+        if (!con.length) return null;
+        return { desde: con.reduce((m, t) => t.inicio < m ? t.inicio : m, con[0].inicio), hasta: con.reduce((m, t) => t.fin > m ? t.fin : m, con[0].fin) };
+      }
+      function recuento({ tareas = [], fichajes = [], asignaciones = [], operarios = [], empresas = {}, hoy }) {
+        const r = rango(tareas);
+        const dias = r ? diasLaborables(r.desde, r.hasta) : [];
+        const nec = necesarioPorDia(tareas);
+        const tareaDe = new Map(tareas.map((t) => [t.id, t]));
+        const nombreOp = new Map(operarios.map((o) => [o.id, o.nombre]));
+        const fichado = new Set(fichajes.map((f) => `${f.operarioId}|${f.fecha}`));
+        const plantilla = /* @__PURE__ */ new Map();
+        for (const o of operarios) if (o.activo !== 0 && o.activo !== false) plantilla.set(o.proveedorId, (plantilla.get(o.proveedorId) || 0) + 1);
+        const ids = [.../* @__PURE__ */ new Set([...tareas.filter((t) => t.tipo !== "hito" && t.proveedorId).map((t) => t.proveedorId)])];
+        const avisos = [];
+        const empresasSalida = ids.map((pid) => {
+          const nombre = empresas[pid] || "Empresa sin nombre";
+          const filas = dias.map((fecha) => {
+            const n = nec.get(`${pid}|${fecha}`) || { total: 0, porTarea: [] };
+            const futuro = fecha > hoy;
+            const real = futuro ? null : new Set(fichajes.filter((f) => f.proveedorId === pid && f.fecha === fecha).map((f) => f.operarioId)).size;
+            const asig = asignaciones.filter((a) => a.proveedorId === pid && a.fecha === fecha);
+            const tope = futuro ? plantilla.get(pid) || 0 : real;
+            const faltan = Math.max(0, n.total - tope);
+            return {
+              fecha,
+              necesario: n.total,
+              real,
+              plantilla: plantilla.get(pid) || 0,
+              asignados: asig.length,
+              faltan,
+              futuro,
+              porTarea: n.porTarea.map((p) => ({ ...p, asignados: asig.filter((a) => a.tareaId === p.tareaId).length }))
+            };
+          });
+          for (const d of filas) {
+            if (!d.faltan) continue;
+            avisos.push(d.futuro ? { tipo: "plantilla", proveedorId: pid, fecha: d.fecha, cifra: d.faltan, texto: `${nombre}: necesita ${d.necesario} y solo tiene ${d.plantilla} en la obra` } : { tipo: "faltaGente", proveedorId: pid, fecha: d.fecha, cifra: d.faltan, texto: `${nombre}: faltan ${d.faltan} de ${d.necesario} (fichados ${d.real})` });
+          }
+          const conNec = filas.filter((d) => d.necesario > 0);
+          return {
+            proveedorId: pid,
+            nombre,
+            dias: filas,
+            pico: conNec.reduce((m, d) => Math.max(m, d.necesario), 0),
+            diasConFalta: filas.filter((d) => d.faltan > 0).length,
+            tareas: tareas.filter((t) => t.proveedorId === pid && t.tipo !== "hito").length
+          };
+        });
+        for (const a of asignaciones) {
+          if (a.fecha === hoy && !fichado.has(`${a.operarioId}|${a.fecha}`)) {
+            avisos.push({ tipo: "sinFichar", proveedorId: a.proveedorId, fecha: a.fecha, cifra: 1, texto: `${nombreOp.get(a.operarioId) || "Un operario"} est\xE1 en \xAB${(tareaDe.get(a.tareaId) || {}).nombre || "una tarea"}\xBB y hoy no ha fichado` });
+          }
+        }
+        const asignadoHoy = new Set(asignaciones.filter((a) => a.fecha === hoy).map((a) => a.operarioId));
+        for (const f of fichajes) {
+          if (f.fecha !== hoy || asignadoHoy.has(f.operarioId) || !(nec.get(`${f.proveedorId}|${hoy}`) || {}).total) continue;
+          avisos.push({ tipo: "sinTarea", proveedorId: f.proveedorId, fecha: hoy, cifra: 1, texto: `${nombreOp.get(f.operarioId) || "Un operario"} ha fichado y no tiene tarea asignada` });
+        }
+        avisos.sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
+        const hoyEmp = empresasSalida.map((e) => e.dias.find((d) => d.fecha === hoy)).filter(Boolean);
+        return {
+          dias,
+          empresas: empresasSalida,
+          avisos,
+          kpi: {
+            necesarioHoy: hoyEmp.reduce((s, d) => s + d.necesario, 0),
+            realHoy: hoyEmp.reduce((s, d) => s + (d.real || 0), 0),
+            faltanHoy: hoyEmp.reduce((s, d) => s + d.faltan, 0),
+            pico: dias.reduce((m, f) => Math.max(m, empresasSalida.reduce((s, e) => s + ((e.dias.find((d) => d.fecha === f) || {}).necesario || 0), 0)), 0),
+            diasConFalta: new Set(avisos.filter((a) => a.tipo === "faltaGente" || a.tipo === "plantilla").map((a) => a.fecha)).size
+          }
+        };
+      }
+      function recortarParaEmpresa({ tareas = [], asignaciones = [], fichajes = [], operarios = [] }, proveedorId) {
+        const suyas = tareas.filter((t) => t.proveedorId === proveedorId || t.tipo === "hito" && !t.proveedorId);
+        const ids = new Set(suyas.map((t) => t.id));
+        return {
+          tareas: suyas.map((t) => ({ ...t, depende: (t.depende || []).filter((d) => ids.has(d)) })),
+          asignaciones: asignaciones.filter((a) => a.proveedorId === proveedorId),
+          fichajes: fichajes.filter((f) => f.proveedorId === proveedorId),
+          operarios: operarios.filter((o) => o.proveedorId === proveedorId)
+        };
+      }
+      function ordenarFilas(tareas, capitulos = []) {
+        const cmp = (a, b) => (a.orden ?? 0) - (b.orden ?? 0) || (a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0);
+        const todas = [...tareas].sort(cmp);
+        const ids = new Set(todas.map((t) => t.id));
+        const hijos = /* @__PURE__ */ new Map();
+        for (const t of todas) if (t.padreId && ids.has(t.padreId)) {
+          if (!hijos.has(t.padreId)) hijos.set(t.padreId, []);
+          hijos.get(t.padreId).push(t);
+        }
+        const puesto = /* @__PURE__ */ new Set();
+        const salida = [];
+        const poner = (t, nivel, grupo) => {
+          if (puesto.has(t.id)) return;
+          puesto.add(t.id);
+          const suyos = hijos.get(t.id) || [];
+          salida.push({ ...t, nivel, grupo, hijos: suyos.length });
+          for (const h of suyos) poner(h, nivel + 1, grupo);
+        };
+        const raices = todas.filter((t) => !t.padreId || !ids.has(t.padreId));
+        const delPlan = limpiarCapitulos(capitulos);
+        const grupos = [.../* @__PURE__ */ new Set([...delPlan, ...raices.map((t) => t.grupo || null)])];
+        for (const g of grupos) for (const t of raices) if ((t.grupo || null) === g) poner(t, 0, g);
+        for (const t of todas) poner(t, 0, t.grupo || null);
+        return salida;
+      }
+      function personalEnObra(tareas, empresas = {}, capitulos = []) {
+        const r = rango(tareas);
+        const dias = r ? diasLaborables(r.desde, r.hasta) : [];
+        const pos = new Map(dias.map((f, i) => [f, i]));
+        const nueva = (clave, nombre) => ({ clave, nombre, dias: dias.map(() => 0) });
+        const total = nueva("total", "Total en obra");
+        const zonas = /* @__PURE__ */ new Map();
+        const emp = /* @__PURE__ */ new Map();
+        const de = (m, clave, nombre) => {
+          if (!m.has(clave)) m.set(clave, nueva(clave, nombre));
+          return m.get(clave);
+        };
+        for (const t of ordenarFilas(tareas, capitulos)) {
+          if (!conGente(t) || !esFecha(t.inicio) || !esFecha(t.fin)) continue;
+          const z = de(zonas, t.grupo || "", t.grupo || "Sin bloque");
+          const e = de(emp, t.proveedorId || "", t.proveedorId ? empresas[t.proveedorId] || "Empresa sin nombre" : "Sin empresa");
+          for (const f of diasLaborables(t.inicio, t.fin)) {
+            const i = pos.get(f);
+            if (i === void 0) continue;
+            const n = personasEn(t, f);
+            total.dias[i] += n;
+            z.dias[i] += n;
+            e.dias[i] += n;
+          }
+        }
+        const resumir = (x) => {
+          const maximo = x.dias.reduce((m, n) => Math.max(m, n), 0);
+          return { ...x, personasDia: x.dias.reduce((s, n) => s + n, 0), maximo, diaMaximo: maximo > 0 ? dias[x.dias.indexOf(maximo)] : null, diasConGente: x.dias.filter((n) => n > 0).length };
+        };
+        return { dias, total: resumir(total), zonas: [...zonas.values()].map(resumir), empresas: [...emp.values()].map(resumir) };
+      }
+      function tramosVisuales(filas) {
+        const res = /* @__PURE__ */ new Map();
+        for (let i = 0; i < filas.length; i++) {
+          const f = filas[i];
+          if (!(f.hijos > 0) || f.tipo === "hito") continue;
+          let desde = null;
+          let hasta = null;
+          for (let j = i + 1; j < filas.length && filas[j].nivel > f.nivel; j++) {
+            const h = filas[j];
+            const a = esFecha(h.inicio) ? h.inicio : null;
+            const b = esFecha(h.fin) ? h.fin : a;
+            if (a && (!desde || a < desde)) desde = a;
+            if (b && (!hasta || b > hasta)) hasta = b;
+          }
+          if (desde && hasta) res.set(f.id, { desde, hasta });
+        }
+        return res;
+      }
+      function hechasDe(filas) {
+        const res = /* @__PURE__ */ new Map();
+        for (let i = 0; i < filas.length; i++) {
+          const f = filas[i];
+          if (!(f.hijos > 0)) {
+            res.set(f.id, { hecha: Boolean(f.hechaEn), hechas: f.hechaEn ? 1 : 0, total: 1 });
+            continue;
+          }
+          let hechas = 0;
+          let total = 0;
+          for (let j = i + 1; j < filas.length && filas[j].nivel > f.nivel; j++) if (!(filas[j].hijos > 0)) {
+            total += 1;
+            if (filas[j].hechaEn) hechas += 1;
+          }
+          res.set(f.id, { hecha: total > 0 && hechas === total, hechas, total });
+        }
+        return res;
+      }
+      function modeloGantt(tareas, hoy, capitulos = []) {
+        const r = rango(tareas);
+        const vacios = limpiarCapitulos(capitulos).map((nombre) => ({ nombre, desde: null, hasta: null, tareas: 0, hitos: 0, hechas: 0, total: 0, col: -1, ancho: 0 }));
+        if (!r) return { dias: [], filas: [], grupos: vacios, flechas: [], hoyCol: -1 };
+        let desde = r.desde;
+        while (aFecha(desde).getUTCDay() !== 1) desde = sumar(desde, -1);
+        let hasta = r.hasta;
+        while (aFecha(hasta).getUTCDay() !== 0) hasta = sumar(hasta, 1);
+        const dias = [];
+        for (let x = desde; x <= hasta && dias.length < MAX_DIAS * 2; x = sumar(x, 1)) dias.push({ fecha: x, laborable: esLaborable(x), lunes: aFecha(x).getUTCDay() === 1 });
+        const col = (f) => dias.findIndex((d) => d.fecha === f);
+        const filas = ordenarFilas(tareas, capitulos).map((t) => ({ ...t, col: col(t.inicio), ancho: col(t.fin) - col(t.inicio) + 1, laborables: diasLaborables(t.inicio, t.fin).length }));
+        const tramos = tramosVisuales(filas);
+        for (const f of filas) {
+          const v = tramos.get(f.id);
+          if (!v) continue;
+          const c = col(v.desde);
+          const z = col(v.hasta);
+          if (c >= 0 && z >= c) {
+            f.col = c;
+            f.ancho = z - c + 1;
+            f.tramoVisual = v;
+          }
+        }
+        const hechas = hechasDe(filas);
+        for (const f of filas) {
+          const h = hechas.get(f.id);
+          f.hecha = h.hecha;
+          f.hechasHijas = h.hechas;
+          f.totalHijas = h.total;
+        }
+        const grupos = [];
+        for (const f of filas) {
+          if (!f.grupo) continue;
+          let g = grupos.find((x) => x.nombre === f.grupo);
+          if (!g) {
+            g = { nombre: f.grupo, desde: f.inicio, hasta: f.fin, tareas: 0, hitos: 0, hechas: 0, total: 0 };
+            grupos.push(g);
+          }
+          if (!(f.hijos > 0)) {
+            g.total += 1;
+            if (f.hechaEn) g.hechas += 1;
+          }
+          if (f.inicio < g.desde) g.desde = f.inicio;
+          if (f.fin > g.hasta) g.hasta = f.fin;
+          if (f.tipo === "hito") g.hitos += 1;
+          else g.tareas += 1;
+        }
+        for (const g of grupos) {
+          g.col = col(g.desde);
+          g.ancho = col(g.hasta) - g.col + 1;
+        }
+        const orden = [.../* @__PURE__ */ new Set([...limpiarCapitulos(capitulos), ...grupos.map((g) => g.nombre)])];
+        for (const v of vacios) if (!grupos.some((g) => g.nombre === v.nombre)) grupos.push(v);
+        grupos.sort((a, b) => orden.indexOf(a.nombre) - orden.indexOf(b.nombre));
+        const ids = new Set(filas.map((f) => f.id));
+        const flechas = filas.flatMap((f) => (f.depende || []).filter((d) => ids.has(d)).map((d) => ({ de: d, a: f.id })));
+        return { dias, filas, grupos, flechas, hoyCol: col(hoy) };
+      }
+      module.exports = {
+        TIPOS,
+        ESTADOS,
+        esFecha,
+        esLaborable,
+        siguienteLaborable,
+        sumarLaborables,
+        diasLaborables,
+        validarPlan,
+        visiblePara,
+        validarTarea,
+        encadenar,
+        personasEn,
+        limpiarCapitulos,
+        necesarioPorDia,
+        rango,
+        recuento,
+        recortarParaEmpresa,
+        ordenarFilas,
+        modeloGantt,
+        tramosVisuales,
+        personalEnObra,
+        hechasDe
+      };
+    }
+  });
+
+  // electron/data/proveedores.js
+  var require_proveedores2 = __commonJS({
+    "electron/data/proveedores.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var PV = require_proveedores();
+      var FAM = require_familias();
+      var limpio = (v) => {
+        const t = String(v ?? "").trim();
+        return t || null;
+      };
+      var norm = (t) => PV.claveNombreProv(t);
+      var cifDe = (v) => v && PV.cifValido(v) ? PV.normalizarCif(v) : null;
+      function conPermiso(fn) {
+        try {
+          return fn();
+        } catch (e) {
+          if (e && e.name === "SinPermiso") return { error: "Tu rol no puede cambiar los industriales." };
+          throw e;
+        }
+      }
+      function camposDeFicha(ficha) {
+        const fuera = {};
+        for (const c of PV.CAMPOS_PROVEEDOR) {
+          if (!(c in ficha)) continue;
+          fuera[c] = /Vigencia$/.test(c) ? PV.fechaIsoProv(ficha[c]) : limpio(ficha[c]);
+        }
+        return PV.normalizarFicha(fuera).ficha;
+      }
+      function repetidoDe(repo, nombre, salvoId = null, cif = null) {
+        const todos = repo.db.prepare("SELECT id, nombre, cif FROM proveedores").all().filter((p) => p.id !== salvoId);
+        const suCif = cifDe(cif);
+        return nombre && todos.find((p) => norm(p.nombre) === norm(nombre)) || suCif && todos.find((p) => cifDe(p.cif) === suCif) || null;
+      }
+      var textoRepetido = (r, nombre) => norm(r.nombre) === norm(nombre) ? `Ya existe \xAB${r.nombre}\xBB.` : `Ese CIF ya es de \xAB${r.nombre}\xBB.`;
+      function crear(repo, sesion, ficha = {}) {
+        const nombre = limpio(ficha.nombre);
+        if (!nombre) return { error: "Hace falta el nombre del industrial." };
+        const campos = camposDeFicha(ficha);
+        const repetido = repetidoDe(repo, nombre, null, campos.cif);
+        if (repetido) return { error: textoRepetido(repetido, nombre), existente: repetido };
+        const estado = PV.ESTADOS_PROVEEDOR[ficha.estado] ? ficha.estado : "alta";
+        return conPermiso(() => {
+          const id = repo.crear("proveedores", sesion, {
+            ...campos,
+            nombre,
+            ...PV.camposDeEstado(estado),
+            ...camposDeFamilias(ficha.familias)
+          });
+          return repo.leer("proveedores", sesion, id);
+        });
+      }
+      function guardar(repo, sesion, id, cambios = {}) {
+        if (!repo.leer("proveedores", sesion, id)) return { error: "Ese industrial no existe." };
+        const campos = camposDeFicha(cambios);
+        if ("nombre" in campos && !campos.nombre) return { error: "Hace falta el nombre del industrial." };
+        if (campos.nombre || campos.cif) {
+          const repetido = repetidoDe(repo, campos.nombre, id, campos.cif);
+          if (repetido) return { error: textoRepetido(repetido, campos.nombre), existente: repetido };
+        }
+        if (cambios.familias !== void 0) Object.assign(campos, camposDeFamilias(cambios.familias) || { familias: "", familiasRevisar: 0 });
+        if (cambios.estado !== void 0) {
+          const e = PV.camposDeEstado(cambios.estado);
+          if (!e) return { error: "Ese estado no existe." };
+          Object.assign(campos, e);
+        }
+        if (!Object.keys(campos).length) return repo.leer("proveedores", sesion, id);
+        return conPermiso(() => {
+          repo.modificar("proveedores", sesion, id, campos);
+          return repo.leer("proveedores", sesion, id);
+        });
+      }
+      function importar(repo, sesion, fichas = [], { simular = false } = {}) {
+        const filas = repo.db.prepare("SELECT * FROM proveedores").all();
+        const porCif = /* @__PURE__ */ new Map();
+        const porCodigo = /* @__PURE__ */ new Map();
+        const porNombre = /* @__PURE__ */ new Map();
+        const indexar = (p) => {
+          if (cifDe(p.cif)) porCif.set(cifDe(p.cif), p);
+          if (limpio(p.codigo)) porCodigo.set(norm(p.codigo), p);
+          porNombre.set(norm(p.nombre), p);
+        };
+        filas.forEach(indexar);
+        const plan = { crear: [], completar: /* @__PURE__ */ new Map(), vistos: /* @__PURE__ */ new Set(), conErrores: [] };
+        for (const f of Array.isArray(fichas) ? fichas : []) {
+          const nombre = limpio(f && f.nombre);
+          if (!nombre) continue;
+          const campos = camposDeFicha(f);
+          if (PV.normalizarFicha(campos).errores.length) plan.conErrores.push(nombre);
+          const ya = cifDe(campos.cif) && porCif.get(cifDe(campos.cif)) || (campos.codigo && porCodigo.get(norm(campos.codigo)) && norm(porCodigo.get(norm(campos.codigo)).nombre) === norm(nombre) ? porCodigo.get(norm(campos.codigo)) : null) || porNombre.get(norm(nombre));
+          if (!ya) {
+            const prop = FAM.proponerFamilias({ ...campos, especialidad: campos.especialidad, disciplinas: campos.disciplinas });
+            const nuevo = { ...campos, nombre, ...prop.familias.length ? { familias: prop.familias.join(","), familiasRevisar: 1 } : {} };
+            plan.crear.push(nuevo);
+            indexar(nuevo);
+            continue;
+          }
+          const huecos = {};
+          const previos = plan.completar.get(ya) || {};
+          for (const [c, v] of Object.entries(campos)) {
+            if (c !== "nombre" && v && !limpio(ya[c]) && !previos[c]) huecos[c] = v;
+          }
+          if (ya.id !== void 0 && ya.familias == null && !previos.familias) {
+            const prop = FAM.proponerFamilias({ especialidad: ya.especialidad || campos.especialidad, tipo: ya.tipo || campos.tipo, disciplinas: ya.disciplinas || campos.disciplinas });
+            if (prop.familias.length) Object.assign(huecos, { familias: prop.familias.join(","), familiasRevisar: 1 });
+          }
+          if (ya.id === void 0) {
+            Object.assign(ya, huecos);
+            continue;
+          }
+          plan.vistos.add(ya);
+          if (Object.keys(huecos).length) plan.completar.set(ya, { ...previos, ...huecos });
+        }
+        const completar = [...plan.completar].map(([p, huecos]) => ({ id: p.id, nombre: p.nombre, huecos }));
+        const resumen = {
+          creados: plan.crear.length,
+          completados: completar.length,
+          sinCambios: plan.vistos.size - completar.length,
+          conErrores: plan.conErrores.length,
+          nombres: { creados: plan.crear.map((f) => f.nombre), completados: completar.map((c) => c.nombre), conErrores: plan.conErrores }
+        };
+        if (simular) return resumen;
+        return conPermiso(() => {
+          repo.db.exec("BEGIN");
+          try {
+            for (const f of plan.crear) repo.crear("proveedores", sesion, { ...f, ...PV.camposDeEstado("alta") });
+            for (const c of completar) repo.modificar("proveedores", sesion, c.id, c.huecos);
+            repo.db.exec("COMMIT");
+          } catch (e) {
+            repo.db.exec("ROLLBACK");
+            throw e;
+          }
+          return resumen;
+        });
+      }
+      function cambiarEstado(repo, sesion, id, estado) {
+        const campos = PV.camposDeEstado(estado);
+        if (!campos) return { error: "Ese estado no existe." };
+        if (!repo.leer("proveedores", sesion, id)) return { error: "Ese industrial no existe." };
+        return conPermiso(() => {
+          repo.modificar("proveedores", sesion, id, campos);
+          return repo.leer("proveedores", sesion, id);
+        });
+      }
+      function camposDeFamilias(v) {
+        if (v === void 0) return {};
+        const ids = FAM.listaFamilias(v);
+        return ids.length ? { familias: ids.join(","), familiasRevisar: 0 } : null;
+      }
+      function listarFamilias(repo, sesion) {
+        const filas = repo.listar("familiasCompra", sesion);
+        return FAM.catalogoFamilias(filas);
+      }
+      function crearFamilia(repo, sesion, { nombre, grupo } = {}) {
+        const n = limpio(nombre);
+        if (!n) return { error: "Hace falta el nombre de la familia." };
+        if (!FAM.GRUPOS_FAMILIA.some((g) => g.id === grupo)) return { error: "Elige en qu\xE9 disciplina va." };
+        const cat = listarFamilias(repo, sesion);
+        const igual = cat.find((f) => PV.claveNombreProv(f.nombre) === PV.claveNombreProv(n));
+        if (igual) return { error: `Ya existe \xAB${igual.nombre}\xBB.` };
+        return conPermiso(() => {
+          const id = FAM.idFamiliaNueva(n, cat);
+          repo.crear("familiasCompra", sesion, { id, grupo, nombre: n, orden: 1e3 });
+          return { id, catalogo: listarFamilias(repo, sesion) };
+        });
+      }
+      function renombrarFamilia(repo, sesion, id, nombre) {
+        const n = limpio(nombre);
+        if (!n) return { error: "Hace falta el nombre de la familia." };
+        if (!repo.leer("familiasCompra", sesion, id)) return { error: "Esa familia no existe." };
+        return conPermiso(() => {
+          repo.modificar("familiasCompra", sesion, id, { nombre: n });
+          return { id, catalogo: listarFamilias(repo, sesion) };
+        });
+      }
+      function asignarFamilias(repo, sesion, ids = [], { poner = [], quitar = [], fijar = null, confirmar = false } = {}) {
+        const lista = [...new Set(Array.isArray(ids) ? ids : [ids])].filter(Boolean);
+        if (!lista.length) return { error: "No hay ning\xFAn industrial elegido." };
+        return conPermiso(() => {
+          const hechos = [];
+          let quien = "";
+          try {
+            quien = (repo.db.prepare("SELECT nombre FROM personas WHERE id = ?").get(sesion && sesion.personaId) || {}).nombre || "";
+          } catch {
+          }
+          const validada = { familiasRevisar: 0, familiasValidadasPor: quien || sesion && sesion.personaId || null, familiasValidadasEn: (/* @__PURE__ */ new Date()).toISOString() };
+          repo.db.exec("BEGIN");
+          try {
+            for (const id of lista) {
+              const p = repo.leer("proveedores", sesion, id);
+              if (!p) continue;
+              let fams = fijar ? FAM.listaFamilias(fijar) : FAM.listaFamilias(p.familias);
+              fams = [...fams, ...FAM.listaFamilias(poner)].filter((f) => !FAM.listaFamilias(quitar).includes(f));
+              fams = [...new Set(fams)];
+              const tocado = fijar || FAM.listaFamilias(poner).length || FAM.listaFamilias(quitar).length || confirmar;
+              if (!tocado) continue;
+              const soloConfirmar = !fijar && !FAM.listaFamilias(poner).length && !FAM.listaFamilias(quitar).length;
+              if (soloConfirmar && (Number(p.familiasRevisar) !== 1 || !fams.length)) continue;
+              repo.modificar("proveedores", sesion, id, { familias: fams.join(","), ...validada });
+              hechos.push(id);
+            }
+            repo.db.exec("COMMIT");
+          } catch (e) {
+            repo.db.exec("ROLLBACK");
+            throw e;
+          }
+          return { cambiados: hechos.length, proveedores: hechos.map((id) => repo.leer("proveedores", sesion, id)) };
+        });
+      }
+      function movimientosPorProveedor(repo) {
+        const salida = {};
+        const sumar = (tabla, clave) => {
+          try {
+            for (const f of repo.db.prepare(`SELECT proveedorId AS id, COUNT(*) AS n FROM ${tabla} WHERE proveedorId IS NOT NULL GROUP BY proveedorId`).all()) {
+              (salida[f.id] = salida[f.id] || { pedidos: 0, certs: 0, actividades: 0 })[clave] = f.n;
+            }
+          } catch {
+          }
+        };
+        sumar("pedidosCompra", "pedidos");
+        sumar("certIndustriales", "certs");
+        sumar("actividades", "actividades");
+        return salida;
+      }
+      module.exports = {
+        crear,
+        guardar,
+        cambiarEstado,
+        importar,
+        movimientosPorProveedor,
+        listarFamilias,
+        crearFamilia,
+        renombrarFamilia,
+        asignarFamilias
+      };
+    }
+  });
+
+  // electron/data/planesConcretos.js
+  var require_planesConcretos2 = __commonJS({
+    "electron/data/planesConcretos.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var R = require_roles();
+      var PC = require_planesConcretos();
+      var modelo = require_modelo();
+      var objeto = (s) => {
+        try {
+          const v = typeof s === "string" ? JSON.parse(s || "{}") : s;
+          return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+        } catch {
+          return {};
+        }
+      };
+      var lista = (s) => {
+        try {
+          const v = JSON.parse(s || "[]");
+          return Array.isArray(v) ? v : [];
+        } catch {
+          return [];
+        }
+      };
+      var hoyLocal = () => {
+        const d = /* @__PURE__ */ new Date();
+        return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+      };
+      var puede = (sesion, modulo, verbo) => Boolean(sesion && R.puede(sesion.rol, modulo, verbo));
+      var rolDe = (sesion) => (R.ROLES || []).find((r) => r.id === (sesion && sesion.rol)) || {};
+      function suEmpresa(repo, sesion) {
+        if (!rolDe(sesion).soloSuEmpresa) return null;
+        const p = repo.db.prepare("SELECT proveedorId FROM personas WHERE id = ?").get(sesion.personaId);
+        return p && p.proveedorId || "__ninguna__";
+      }
+      var deFila = (t) => ({ ...t, depende: lista(t.depende), partidas: lista(t.partidas), personas: Number(t.personas) || 0, orden: Number(t.orden) || 0, personasDia: objeto(t.personasDia) });
+      function tareasDe(repo, sesion, planId, empresa) {
+        const vistas = repo.listar("planConcretoTareas", sesion, { condicion: "planId = ?", params: [planId], orden: "orden, inicio" }).map(deFila);
+        if (!empresa) return vistas;
+        const hitos = repo.db.prepare("SELECT * FROM planConcretoTareas WHERE planId = ? AND tipo = 'hito' AND proveedorId IS NULL ORDER BY orden, inicio").all(planId).map(deFila);
+        return [...vistas, ...hitos];
+      }
+      function partidasDeObra(repo, sesion, obra) {
+        if (!obra || !obra.presupuestoId) return [];
+        const p = repo.db.prepare("SELECT id FROM presupuestos WHERE id = ?").get(obra.presupuestoId);
+        if (!p) return [];
+        const { armarArbol } = require_presupuestos();
+        const dinero = puede(sesion, "costsPlan", "ver");
+        return modelo.partidas(modelo.calcularArbol(armarArbol(repo.db, p.id))).map((x) => ({
+          id: x.id,
+          codigo: x.codigo || "",
+          resumen: x.resumen || "",
+          unidad: String(x.unidad || "").trim(),
+          cantidad: modelo.medida(x.cantidad),
+          ...dinero ? { importe: x.importe } : {}
+        }));
+      }
+      function planes(repo, sesion, obraId) {
+        if (!puede(sesion, "planesConcretos", "ver")) return null;
+        const obra = repo.leer("obras", sesion, obraId);
+        if (!obra) return null;
+        const empresa = suEmpresa(repo, sesion);
+        const quien = { personaId: sesion.personaId, jefe: puede(sesion, "planesConcretos", "exportar") };
+        return repo.listar("planesConcretos", sesion, { condicion: "obraId = ?", params: [obraId], orden: "creadoEn" }).filter((p) => PC.visiblePara(p, quien)).map((p) => {
+          const ts = tareasDe(repo, sesion, p.id, empresa);
+          const r = PC.rango(ts);
+          return {
+            id: p.id,
+            nombre: p.nombre,
+            estado: p.estado,
+            inicio: r && r.desde,
+            fin: r && r.hasta,
+            tareas: ts.filter((t) => t.tipo !== "hito").length,
+            empresas: new Set(ts.map((t) => t.proveedorId).filter(Boolean)).size,
+            suyas: ts.filter((t) => t.proveedorId && t.tipo !== "hito").length
+          };
+        }).filter((p) => !empresa || p.suyas > 0);
+      }
+      function datos(repo, sesion, obraId, planId, opciones = {}) {
+        const lst = planes(repo, sesion, obraId);
+        if (!lst) return null;
+        const hoy = opciones.hoy || hoyLocal();
+        const obra = repo.leer("obras", sesion, obraId);
+        const empresa = suEmpresa(repo, sesion);
+        const permisos = {
+          editar: puede(sesion, "planesConcretos", "editar"),
+          crear: puede(sesion, "planesConcretos", "crear"),
+          asignar: puede(sesion, "partes", "editar"),
+          verImportes: puede(sesion, "costsPlan", "ver")
+        };
+        const base = { obra: { id: obra.id, codigo: obra.codigo, nombre: obra.nombre }, planes: lst, hoy, permisos, soloEmpresa: empresa };
+        const elegido = lst.find((p) => p.id === planId) || lst[0];
+        if (!elegido) return { ...base, plan: null };
+        const plan = repo.leer("planesConcretos", sesion, elegido.id);
+        const tareas = tareasDe(repo, sesion, plan.id, empresa);
+        const r = PC.rango(tareas);
+        const verPartes = puede(sesion, "partes", "ver");
+        const operarios = verPartes ? repo.listar("operariosObra", sesion, { condicion: "obraId = ?", params: [obraId], orden: "nombre" }) : [];
+        const fichajes = verPartes && r ? repo.listar("fichajes", sesion, { condicion: "obraId = ? AND fecha BETWEEN ? AND ?", params: [obraId, r.desde, r.hasta] }) : [];
+        const asignaciones = verPartes ? repo.listar("planConcretoAsignaciones", sesion, { condicion: "planId = ?", params: [plan.id], orden: "fecha" }) : [];
+        const ids = new Set(tareas.map((t) => t.proveedorId).filter(Boolean));
+        const deObra = repo.db.prepare("SELECT proveedorId FROM subcontratasObra WHERE obraId = ? AND activa = 1").all(obraId).map((x) => x.proveedorId);
+        if (!empresa) deObra.forEach((x) => ids.add(x));
+        const nombres = {};
+        for (const id of ids) {
+          const p = repo.db.prepare("SELECT nombre FROM proveedores WHERE id = ?").get(id);
+          nombres[id] = p && p.nombre || "Empresa sin nombre";
+        }
+        const rec = PC.recuento({ tareas, fichajes, asignaciones, operarios, empresas: nombres, hoy });
+        const capitulos = lista(plan.capitulos);
+        const catalogoEmpresas = permisos.editar && !empresa ? repo.db.prepare("SELECT id, nombre FROM proveedores ORDER BY nombre").all().filter((x) => !ids.has(x.id)).map((x) => ({ id: x.id, nombre: x.nombre })) : [];
+        const catalogo = permisos.editar ? partidasDeObra(repo, sesion, obra) : [];
+        const usadas = /* @__PURE__ */ new Set([...lista(plan.partidas), ...tareas.flatMap((t) => t.partidas)]);
+        const partidas = (catalogo.length ? catalogo : partidasDeObra(repo, sesion, obra)).filter((p) => permisos.editar || usadas.has(p.id));
+        return {
+          ...base,
+          plan: { id: plan.id, nombre: plan.nombre, alcance: plan.alcance, estado: plan.estado, partidas: lista(plan.partidas), capitulos },
+          tareas,
+          gantt: PC.modeloGantt(tareas, hoy, capitulos),
+          recuento: rec,
+          personal: PC.personalEnObra(tareas, nombres, capitulos),
+          // 17-nov: total, por bloque y por empresa cada día
+          catalogoEmpresas,
+          permisosAlta: { empresa: !empresa && puede(sesion, "portalSubcontratas", "crear"), operario: puede(sesion, "partes", "crear") },
+          empresas: [...ids].map((id) => ({
+            proveedorId: id,
+            nombre: nombres[id],
+            operarios: operarios.filter((o) => o.proveedorId === id && o.activo !== 0).map((o) => ({ id: o.id, nombre: o.nombre, oficio: o.oficio }))
+          })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+          asignaciones: asignaciones.map((a) => ({ id: a.id, tareaId: a.tareaId, operarioId: a.operarioId, proveedorId: a.proveedorId, fecha: a.fecha })),
+          fichados: fichajes.map((f) => ({ operarioId: f.operarioId, proveedorId: f.proveedorId, fecha: f.fecha })),
+          partidas
+        };
+      }
+      var mal = (error) => ({ ok: false, error });
+      var envolver = (fn) => (...a) => {
+        try {
+          return fn(...a);
+        } catch (e) {
+          return mal(e.message || String(e));
+        }
+      };
+      var guardarPlan = envolver((repo, sesion, obraId, d = {}) => {
+        if (!repo.leer("obras", sesion, obraId)) return mal("No ves esta obra.");
+        const v = PC.validarPlan(d);
+        if (!v.ok) return v;
+        const fila = { nombre: v.limpio.nombre, alcance: v.limpio.alcance, partidas: JSON.stringify(v.limpio.partidas), estado: v.limpio.estado };
+        if (Array.isArray(d.capitulos)) fila.capitulos = JSON.stringify(v.limpio.capitulos);
+        if (d.id) {
+          const p = repo.leer("planesConcretos", sesion, d.id);
+          if (!p || p.obraId !== obraId) return mal("Esa planificaci\xF3n no est\xE1 en esta obra.");
+          repo.modificar("planesConcretos", sesion, d.id, fila);
+          return { ok: true, id: d.id };
+        }
+        if (d.privado === true) fila.privado = 1;
+        return { ok: true, id: repo.crear("planesConcretos", sesion, { ...fila, obraId, creadoPor: sesion.personaId }) };
+      });
+      var borrarPlan = envolver((repo, sesion, planId) => {
+        if (!repo.leer("planesConcretos", sesion, planId)) return mal("No existe o no la ves.");
+        repo.borrar("planesConcretos", sesion, planId);
+        return { ok: true };
+      });
+      function aplicarCadena(repo, sesion, planId) {
+        const todas = repo.listar("planConcretoTareas", sesion, { condicion: "planId = ?", params: [planId] }).map(deFila);
+        const c = PC.encadenar(todas);
+        if (!c.ok) return c;
+        for (const m of c.movidas) repo.modificar("planConcretoTareas", sesion, m.id, { inicio: m.despues.inicio, fin: m.despues.fin });
+        return c;
+      }
+      var guardarTarea = envolver((repo, sesion, planId, t = {}) => {
+        const plan = repo.leer("planesConcretos", sesion, planId);
+        if (!plan) return mal("No existe la planificaci\xF3n o no la ves.");
+        const todas = repo.listar("planConcretoTareas", sesion, { condicion: "planId = ?", params: [planId] }).map(deFila);
+        if (t.id && t.personasDia === void 0) {
+          const antes = todas.find((x) => x.id === t.id);
+          if (antes) t = { ...t, personasDia: antes.personasDia };
+        }
+        const v = PC.validarTarea(t);
+        if (!v.ok) return v;
+        const ajena = v.limpio.depende.find((d) => !todas.some((x) => x.id === d));
+        if (ajena) return mal("Depende de una tarea que no es de esta planificaci\xF3n.");
+        if (v.limpio.padreId && !todas.some((x) => x.id === v.limpio.padreId)) return mal("Cuelga de una tarea que no es de esta planificaci\xF3n.");
+        if (v.limpio.padreId && t.id) {
+          const padreDe = new Map(todas.map((x) => [x.id, x.padreId]));
+          for (let p = v.limpio.padreId, n = 0; p && n < 1e3; p = padreDe.get(p), n++) if (p === t.id) return mal("No puede colgar de una tarea que cuelga de ella.");
+        }
+        if (v.limpio.proveedorId && !repo.db.prepare("SELECT id FROM proveedores WHERE id = ?").get(v.limpio.proveedorId)) return mal("Esa empresa no existe.");
+        const prueba = PC.encadenar([...todas.filter((x) => x.id !== t.id), { ...v.limpio, id: t.id || "__nueva__" }]);
+        if (!prueba.ok) return prueba;
+        const fila = { ...v.limpio, depende: JSON.stringify(v.limpio.depende), partidas: JSON.stringify(v.limpio.partidas), personasDia: Object.keys(v.limpio.personasDia).length ? JSON.stringify(v.limpio.personasDia) : null };
+        let id = t.id;
+        if (id) {
+          const antes = todas.find((x) => x.id === id);
+          if (!antes) return mal("Esa tarea no es de esta planificaci\xF3n.");
+          repo.modificar("planConcretoTareas", sesion, id, fila);
+          if (antes.proveedorId !== v.limpio.proveedorId) repo.db.prepare("DELETE FROM planConcretoAsignaciones WHERE tareaId = ?").run(id);
+        } else {
+          const orden = todas.reduce((m, x) => Math.max(m, x.orden), 0) + 1;
+          id = repo.crear("planConcretoTareas", sesion, { ...fila, planId, obraId: plan.obraId, orden });
+        }
+        const c = aplicarCadena(repo, sesion, planId);
+        repo.db.prepare(`DELETE FROM planConcretoAsignaciones WHERE planId = ? AND EXISTS (SELECT 1 FROM planConcretoTareas t WHERE t.id = tareaId AND (fecha < t.inicio OR fecha > t.fin))`).run(planId);
+        return { ok: true, id, movidas: (c.movidas || []).filter((m) => m.id !== id) };
+      });
+      var borrarTarea = envolver((repo, sesion, tareaId) => {
+        const t = repo.leer("planConcretoTareas", sesion, tareaId);
+        if (!t) return mal("No existe o no la ves.");
+        repo.borrar("planConcretoTareas", sesion, tareaId);
+        for (const o of repo.listar("planConcretoTareas", sesion, { condicion: "planId = ?", params: [t.planId] }).map(deFila)) {
+          if (o.depende.includes(tareaId)) repo.modificar("planConcretoTareas", sesion, o.id, { depende: JSON.stringify(o.depende.filter((d) => d !== tareaId)) });
+          if (o.padreId === tareaId) repo.modificar("planConcretoTareas", sesion, o.id, { padreId: t.padreId || null });
+        }
+        return { ok: true };
+      });
+      var asignar = envolver((repo, sesion, { tareaId, operarioId, fecha, fechas } = {}) => {
+        const t = repo.leer("planConcretoTareas", sesion, tareaId);
+        if (!t) return mal("No existe la tarea o no la ves.");
+        if (t.tipo === "hito") return mal("A un hito no se le asigna gente.");
+        const o = repo.leer("operariosObra", sesion, operarioId);
+        if (!o || o.obraId !== t.obraId) return mal("Ese operario no est\xE1 en esta obra.");
+        if (o.proveedorId !== t.proveedorId) return mal("El operario no es de la empresa responsable de la tarea.");
+        const dias = (fechas && fechas.length ? fechas : [fecha]).filter(Boolean);
+        if (!dias.length) return mal("Elige el d\xEDa.");
+        if (t.hechaEn && dias.some((f) => f >= t.hechaEn)) return mal("La tarea est\xE1 hecha: desde ese d\xEDa ya no se le asigna gente (desm\xE1rcala si no lo est\xE1).");
+        const fuera = dias.find((f) => !PC.esFecha(f) || f < t.inicio || f > t.fin || !PC.esLaborable(f));
+        if (fuera) return mal(`El ${fuera} no es un d\xEDa laborable de la tarea.`);
+        let hechos = 0;
+        for (const f of dias) {
+          const ya = repo.db.prepare("SELECT id FROM planConcretoAsignaciones WHERE operarioId = ? AND fecha = ?").get(operarioId, f);
+          if (ya) repo.modificar("planConcretoAsignaciones", sesion, ya.id, { tareaId, planId: t.planId });
+          else repo.crear("planConcretoAsignaciones", sesion, { obraId: t.obraId, planId: t.planId, tareaId, operarioId, proveedorId: o.proveedorId, fecha: f, creadoPor: sesion.personaId });
+          hechos += 1;
+        }
+        return { ok: true, hechos };
+      });
+      var desasignar = envolver((repo, sesion, asignacionId) => {
+        if (!repo.leer("planConcretoAsignaciones", sesion, asignacionId)) return mal("No existe o no la ves.");
+        repo.borrar("planConcretoAsignaciones", sesion, asignacionId);
+        return { ok: true };
+      });
+      var norm = (v) => String(v ?? "").trim().replace(/\s+/g, " ");
+      var cambiarTarea = envolver((repo, sesion, tareaId, cambios = {}) => {
+        const t = repo.leer("planConcretoTareas", sesion, tareaId);
+        if (!t) return mal("No existe la tarea o no la ves.");
+        const actual = deFila(t);
+        const CAMPOS = ["nombre", "tipo", "proveedorId", "inicio", "fin", "personas", "depende", "grupo", "padreId", "responsable", "notas", "partidas", "personasDia"];
+        const nueva = { ...actual };
+        for (const k of CAMPOS) if (k in cambios) nueva[k] = cambios[k];
+        if ("inicio" in cambios && !("fin" in cambios) && nueva.tipo !== "hito" && PC.esFecha(cambios.inicio)) {
+          const dur = Math.max(PC.diasLaborables(actual.inicio, actual.fin).length, 1);
+          nueva.fin = PC.sumarLaborables(cambios.inicio, dur - 1);
+        }
+        if ("personas" in cambios) nueva.personas = Number(cambios.personas);
+        return guardarTarea(repo, sesion, t.planId, nueva);
+      });
+      var marcarHecha = envolver((repo, sesion, tareaId, hecha) => {
+        const t = repo.leer("planConcretoTareas", sesion, tareaId);
+        if (!t) return mal("No existe la tarea o no la ves.");
+        if (repo.db.prepare("SELECT 1 FROM planConcretoTareas WHERE padreId = ? LIMIT 1").get(tareaId)) return mal("Un subcap\xEDtulo se da por hecho solo cuando lo est\xE1n todas sus tareas.");
+        repo.modificar("planConcretoTareas", sesion, tareaId, hecha ? { hechaEn: hoyLocal(), hechaPor: sesion && sesion.personaId || null } : { hechaEn: null, hechaPor: null });
+        return { ok: true, hecha: Boolean(hecha) };
+      });
+      var ponerDespuesDe = envolver((repo, sesion, tareaId, previaId) => {
+        const t = repo.leer("planConcretoTareas", sesion, tareaId);
+        const p = repo.leer("planConcretoTareas", sesion, previaId);
+        if (!t || !p) return mal("No existe la tarea o no la ves.");
+        if (t.id === p.id) return mal("Una tarea no puede ir despu\xE9s de s\xED misma.");
+        if (t.planId !== p.planId) return mal("Las dos tienen que ser de la misma planificaci\xF3n.");
+        const actual = deFila(t);
+        const diaSiguiente = (f) => {
+          const d = /* @__PURE__ */ new Date(`${f}T00:00:00Z`);
+          d.setUTCDate(d.getUTCDate() + 1);
+          return d.toISOString().slice(0, 10);
+        };
+        const inicio = t.tipo === "hito" ? diaSiguiente(p.fin) : PC.siguienteLaborable(p.fin);
+        const r = cambiarTarea(repo, sesion, tareaId, { depende: [.../* @__PURE__ */ new Set([...actual.depende, previaId])], inicio, ...t.tipo === "hito" ? { fin: inicio } : {} });
+        return r && r.ok ? { ...r, inicio } : r;
+      });
+      var ponerPersonasDia = envolver((repo, sesion, tareaId, fecha, n) => {
+        const t = repo.leer("planConcretoTareas", sesion, tareaId);
+        if (!t) return mal("No existe la tarea o no la ves.");
+        const x = deFila(t);
+        if (x.tipo === "hito") return mal("Un hito no lleva gente.");
+        if (!PC.esFecha(fecha) || fecha < x.inicio || fecha > x.fin || !PC.esLaborable(fecha)) return mal("Ese d\xEDa no es un d\xEDa laborable de la tarea.");
+        const dia = { ...x.personasDia };
+        if (n === null || n === void 0 || n === "") delete dia[fecha];
+        else dia[fecha] = Number(n);
+        return guardarTarea(repo, sesion, x.planId, { ...x, personasDia: dia });
+      });
+      var moverTarea = envolver((repo, sesion, tareaId, dir) => {
+        const t = repo.leer("planConcretoTareas", sesion, tareaId);
+        if (!t) return mal("No existe la tarea o no la ves.");
+        const plan = repo.leer("planesConcretos", sesion, t.planId);
+        const todas = repo.listar("planConcretoTareas", sesion, { condicion: "planId = ?", params: [t.planId] }).map(deFila);
+        const filas = PC.ordenarFilas(todas, lista(plan && plan.capitulos));
+        const hermanas = filas.filter((x) => (x.padreId || null) === (t.padreId || null) && (x.grupo || null) === (t.grupo || null));
+        const i = hermanas.findIndex((x) => x.id === tareaId);
+        const j = dir === "arriba" ? i - 1 : i + 1;
+        if (i < 0 || j < 0 || j >= hermanas.length) return { ok: true, movida: false };
+        const vista = filas.map((x) => x.id);
+        const a = vista.indexOf(hermanas[i].id), b = vista.indexOf(hermanas[j].id);
+        const bloqueDe = (k) => {
+          const nivel = filas[k].nivel;
+          let fin = k + 1;
+          while (fin < filas.length && filas[fin].nivel > nivel) fin += 1;
+          return [k, fin];
+        };
+        const [a0, a1] = bloqueDe(a), [b0, b1] = bloqueDe(b);
+        const [p0, p1, q0, q1] = a0 < b0 ? [a0, a1, b0, b1] : [b0, b1, a0, a1];
+        const nuevo = [...vista.slice(0, p0), ...vista.slice(q0, q1), ...vista.slice(p1, q0), ...vista.slice(p0, p1), ...vista.slice(q1)];
+        nuevo.forEach((id, k) => {
+          const x = todas.find((y) => y.id === id);
+          if (x && x.orden !== k + 1) repo.modificar("planConcretoTareas", sesion, id, { orden: k + 1 });
+        });
+        return { ok: true, movida: true };
+      });
+      var moverFila = envolver((repo, sesion, tareaId, { antesDe = null, dentroDe = null, capitulo: cap } = {}) => {
+        const t = repo.leer("planConcretoTareas", sesion, tareaId);
+        if (!t) return mal("No existe la tarea o no la ves.");
+        const plan = repo.leer("planesConcretos", sesion, t.planId);
+        const todas = repo.listar("planConcretoTareas", sesion, { condicion: "planId = ?", params: [t.planId] }).map(deFila);
+        const caps = [.../* @__PURE__ */ new Set([...PC.limpiarCapitulos(lista(plan && plan.capitulos)), ...todas.map((x) => x.grupo).filter(Boolean)])];
+        const filas = PC.ordenarFilas(todas, lista(plan && plan.capitulos));
+        const pos = filas.findIndex((x) => x.id === tareaId);
+        let fin = pos + 1;
+        while (fin < filas.length && filas[fin].nivel > filas[pos].nivel) fin += 1;
+        const bloque = filas.slice(pos, fin);
+        const enBloque = new Set(bloque.map((x) => x.id));
+        const resto = [...filas.slice(0, pos), ...filas.slice(fin)];
+        const fila = (v) => {
+          const s = norm(v);
+          if (!s) return null;
+          return filas.find((x) => x.id === s) || filas.find((x) => norm(x.nombre).toLowerCase() === s.toLowerCase()) || null;
+        };
+        const capDe = (v) => {
+          const s = norm(v).toLowerCase();
+          return caps.find((c) => c.toLowerCase() === s) || null;
+        };
+        const SI_MISMA = "No se puede meter una fila dentro de s\xED misma ni de una de las suyas.";
+        let padreId = null;
+        let grupo = null;
+        let k;
+        if (norm(antesDe)) {
+          const d = fila(antesDe);
+          if (!d) return mal(`No encuentro la fila \xAB${norm(antesDe)}\xBB.`);
+          if (enBloque.has(d.id)) return mal(SI_MISMA);
+          padreId = d.nivel > 0 ? d.padreId : null;
+          grupo = d.grupo || null;
+          k = resto.findIndex((x) => x.id === d.id);
+        } else if (norm(dentroDe) && fila(dentroDe)) {
+          const d = fila(dentroDe);
+          if (enBloque.has(d.id)) return mal(SI_MISMA);
+          if (d.tipo === "hito") return mal("Dentro de un hito no puede ir nada.");
+          padreId = d.id;
+          grupo = d.grupo || null;
+          k = resto.findIndex((x) => x.id === d.id) + 1;
+          while (k < resto.length && resto[k].nivel > d.nivel) k += 1;
+        } else if (norm(dentroDe) || cap !== void 0) {
+          const nombre = norm(dentroDe) || norm(cap);
+          grupo = nombre ? capDe(nombre) : null;
+          if (nombre && !grupo) return mal(`No hay ning\xFAn cap\xEDtulo ni fila \xAB${nombre}\xBB.`);
+          let ult = -1;
+          resto.forEach((x, i) => {
+            if ((x.grupo || null) === grupo) ult = i;
+          });
+          k = ult >= 0 ? ult + 1 : resto.length;
+        } else return mal("Dime d\xF3nde va: delante de qu\xE9 fila o dentro de qu\xE9 cap\xEDtulo.");
+        const nuevo = [...resto.slice(0, k), ...bloque, ...resto.slice(k)];
+        const antes = [];
+        nuevo.forEach((x, i) => {
+          const o = todas.find((y) => y.id === x.id);
+          const cambios = {};
+          if (o.orden !== i + 1) cambios.orden = i + 1;
+          if (enBloque.has(x.id) && (o.grupo || null) !== grupo) cambios.grupo = grupo;
+          if (x.id === tareaId && (o.padreId || null) !== padreId) cambios.padreId = padreId;
+          if (!Object.keys(cambios).length) return;
+          antes.push({ id: o.id, orden: o.orden, grupo: o.grupo || null, padreId: o.padreId || null });
+          repo.modificar("planConcretoTareas", sesion, o.id, cambios);
+        });
+        return { ok: true, id: tareaId, movida: antes.length > 0, padreId, grupo, antes };
+      });
+      var restaurarFilas = envolver((repo, sesion, planId, filas = []) => {
+        if (!repo.leer("planesConcretos", sesion, planId)) return mal("No existe la planificaci\xF3n o no la ves.");
+        for (const f of Array.isArray(filas) ? filas : []) {
+          const t = f && repo.leer("planConcretoTareas", sesion, String(f.id || ""));
+          if (!t || t.planId !== planId) continue;
+          repo.modificar("planConcretoTareas", sesion, t.id, { orden: Number(f.orden) || 0, grupo: f.grupo || null, padreId: f.padreId || null });
+        }
+        return { ok: true, id: planId };
+      });
+      var capitulo = envolver((repo, sesion, planId, { accion, nombre, nuevo, dir, antesDe } = {}) => {
+        const plan = repo.leer("planesConcretos", sesion, planId);
+        if (!plan) return mal("No existe la planificaci\xF3n o no la ves.");
+        const tareas = repo.listar("planConcretoTareas", sesion, { condicion: "planId = ?", params: [planId] }).map(deFila);
+        let caps = [.../* @__PURE__ */ new Set([...PC.limpiarCapitulos(lista(plan.capitulos)), ...PC.ordenarFilas(tareas).map((t) => t.grupo).filter(Boolean)])];
+        const n = norm(nombre).slice(0, 80);
+        if (!n) return mal("Pon el nombre del cap\xEDtulo.");
+        const esta = caps.find((c) => c.toLowerCase() === n.toLowerCase());
+        if (accion === "a\xF1adir") {
+          if (esta) return mal(`Ya hay un cap\xEDtulo \xAB${esta}\xBB.`);
+          caps.push(n);
+        } else {
+          if (!esta) return mal(`No hay un cap\xEDtulo \xAB${n}\xBB en esta planificaci\xF3n.`);
+          if (accion === "renombrar") {
+            const m = norm(nuevo).slice(0, 80);
+            if (!m) return mal("Pon el nombre nuevo.");
+            if (m.toLowerCase() !== esta.toLowerCase() && caps.some((c) => c.toLowerCase() === m.toLowerCase())) return mal(`Ya hay un cap\xEDtulo \xAB${m}\xBB.`);
+            caps = caps.map((c) => c === esta ? m : c);
+            for (const t of tareas) if (t.grupo === esta) repo.modificar("planConcretoTareas", sesion, t.id, { grupo: m });
+          } else if (accion === "mover") {
+            const i = caps.indexOf(esta);
+            const j = dir === "arriba" ? i - 1 : i + 1;
+            if (j >= 0 && j < caps.length) [caps[i], caps[j]] = [caps[j], caps[i]];
+          } else if (accion === "colocar") {
+            const ante = norm(antesDe) && caps.find((c) => c.toLowerCase() === norm(antesDe).toLowerCase());
+            if (norm(antesDe) && !ante) return mal(`No hay ning\xFAn cap\xEDtulo \xAB${norm(antesDe)}\xBB.`);
+            if (ante !== esta) {
+              caps = caps.filter((c) => c !== esta);
+              const j = ante ? caps.indexOf(ante) : caps.length;
+              caps.splice(j, 0, esta);
+            }
+          } else if (accion === "quitar") {
+            if (tareas.some((t) => t.grupo === esta)) return mal(`\xAB${esta}\xBB tiene tareas: mu\xE9velas a otro cap\xEDtulo o b\xF3rralas antes.`);
+            caps = caps.filter((c) => c !== esta);
+          } else return mal("No s\xE9 hacer eso con un cap\xEDtulo.");
+        }
+        repo.modificar("planesConcretos", sesion, planId, { capitulos: JSON.stringify(caps) });
+        return { ok: true, id: planId, capitulos: caps };
+      });
+      var altaEmpresa = envolver((repo, sesion, obraId, { proveedorId, nombre } = {}) => {
+        if (!repo.leer("obras", sesion, obraId)) return mal("No ves esta obra.");
+        if (suEmpresa(repo, sesion)) return mal("Las empresas de la obra las da de alta el jefe de obra.");
+        let prov = proveedorId ? repo.db.prepare("SELECT id, nombre FROM proveedores WHERE id = ?").get(proveedorId) : null;
+        const n = norm(nombre);
+        if (!prov && n) prov = repo.db.prepare("SELECT id, nombre FROM proveedores WHERE lower(trim(nombre)) = lower(?)").get(n) || null;
+        let nueva = false;
+        if (!prov) {
+          if (n.length < 2) return mal("Escribe el nombre de la empresa o elige una de la lista.");
+          const PROV = require_proveedores2();
+          const r = PROV.crear(repo, sesion, { nombre: n });
+          if (r && r.existente) prov = { id: r.existente.id, nombre: r.existente.nombre };
+          else if (!r || r.error || !r.id) return mal(r && r.error || "No se pudo dar de alta la empresa.");
+          else {
+            prov = { id: r.id, nombre: r.nombre };
+            nueva = true;
+          }
+        }
+        const ya = repo.db.prepare("SELECT activa FROM subcontratasObra WHERE obraId = ? AND proveedorId = ?").get(obraId, prov.id);
+        if (!ya || ya.activa !== 1) {
+          const SUB = require_portalSubcontratas();
+          const r = SUB.altaSubcontrata(repo, sesion, obraId, { proveedorId: prov.id });
+          if (!r.ok) return mal(r.error);
+        }
+        const alta = repo.db.prepare("SELECT id FROM subcontratasObra WHERE obraId = ? AND proveedorId = ?").get(obraId, prov.id);
+        return { ok: true, id: alta ? alta.id : prov.id, proveedorId: prov.id, nombre: prov.nombre, nueva, yaEstaba: Boolean(ya && ya.activa === 1) };
+      });
+      var altaOperario = envolver((repo, sesion, obraId, datos2 = {}) => {
+        const PER = require_personal2();
+        const r = PER.altaOperario(repo, sesion, obraId, { nombre: datos2.nombre, proveedorId: datos2.proveedorId, oficio: datos2.oficio });
+        return r && r.ok ? { ok: true, id: r.id, nombre: r.nombre, codigo: r.codigo } : mal(r && r.error || "No se pudo dar de alta.");
+      });
+      module.exports = {
+        planes,
+        datos,
+        guardarPlan,
+        borrarPlan,
+        guardarTarea,
+        borrarTarea,
+        asignar,
+        desasignar,
+        aplicarCadena,
+        marcarHecha,
+        ponerDespuesDe,
+        cambiarTarea,
+        ponerPersonasDia,
+        moverTarea,
+        moverFila,
+        restaurarFilas,
+        capitulo,
+        altaEmpresa,
+        altaOperario
+      };
+    }
+  });
+
+  // shared/sync/imagenesCubo.js
+  var require_imagenesCubo = __commonJS({
+    "shared/sync/imagenesCubo.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var huellaFila = (x) => require_espejo().huellaFila(x);
+      var CUBO = "cx-imagenes";
+      var PREFIJO = `cubo:${CUBO}/`;
+      var COLUMNAS = {
+        firmasEquipo: ["imagen"],
+        imagenesPlanoDif: ["imagen"],
+        planosEquipos: ["imagen", "imagenMovil"],
+        versionesPlanoEquipos: ["imagen", "imagenMovil"]
+      };
+      var EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
+      var MINIMO = 2048;
+      var limpio = (s) => String(s || "").replace(/[^A-Za-z0-9._-]/g, "_");
+      function aBytes(b64) {
+        if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(b64, "base64"));
+        const s = atob(b64);
+        const u = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+        return u;
+      }
+      function aBase64(bytes) {
+        if (typeof Buffer !== "undefined") return Buffer.from(bytes).toString("base64");
+        let s = "";
+        for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+        return btoa(s);
+      }
+      function partir(v) {
+        if (typeof v !== "string" || v.length < MINIMO) return null;
+        const m = /^data:([a-z]+\/[a-z0-9.+-]+);base64,/i.exec(v);
+        if (!m || !EXT[m[1].toLowerCase()]) return null;
+        return { tipo: m[1].toLowerCase(), b64: v.slice(m[0].length) };
+      }
+      var esReferencia = (v) => typeof v === "string" && v.startsWith(PREFIJO);
+      function rutaDe({ espacio, obraId, tabla, valor, tipo }) {
+        return `${espacio}/${limpio(obraId)}/${limpio(tabla)}/${limpio(huellaFila({ v: valor }))}.${EXT[tipo]}`;
+      }
+      async function alSubir(tabla, datos, { espacio, nube }) {
+        const cols = COLUMNAS[tabla];
+        if (!cols || !datos || !datos.obraId) return datos;
+        if (!/^[A-Za-z0-9:._-]+$/.test(String(espacio || "")) || limpio(datos.obraId) !== String(datos.obraId)) return datos;
+        let out = datos;
+        for (const c of cols) {
+          const p = partir(datos[c]);
+          if (!p) continue;
+          const ruta = rutaDe({ espacio, obraId: datos.obraId, tabla, valor: datos[c], tipo: p.tipo });
+          await nube.subirArchivo(CUBO, ruta, aBytes(p.b64), p.tipo);
+          if (out === datos) out = { ...datos };
+          out[c] = PREFIJO + ruta;
+        }
+        return out;
+      }
+      async function alBajar(tabla, datos, { nube, cache = null }) {
+        const cols = COLUMNAS[tabla];
+        if (!cols || !datos) return datos;
+        let out = datos;
+        for (const c of cols) {
+          const v = datos[c];
+          if (!esReferencia(v)) continue;
+          const ruta = v.slice(PREFIJO.length);
+          let url = cache && cache.get(ruta);
+          if (!url) {
+            const ext = ruta.split(".").pop();
+            const tipo = Object.keys(EXT).find((t) => EXT[t] === ext) || "application/octet-stream";
+            url = `data:${tipo};base64,${aBase64(await nube.bajarArchivo(CUBO, ruta))}`;
+            if (cache) cache.set(ruta, url);
+          }
+          if (out === datos) out = { ...datos };
+          out[c] = url;
+        }
+        return out;
+      }
+      function crearImagenes({ nube, espacio = "principal", subir = false, alFallar = subir ? "error" : "referencia", registro = () => {
+      } }) {
+        const subidas = /* @__PURE__ */ new Set();
+        const cache = /* @__PURE__ */ new Map();
+        const nubeUnaVez = {
+          subirArchivo: async (cubo, ruta, bytes, tipo) => {
+            if (subidas.has(ruta)) return;
+            await nube.subirArchivo(cubo, ruta, bytes, tipo);
+            subidas.add(ruta);
+          },
+          bajarArchivo: (cubo, ruta) => nube.bajarArchivo(cubo, ruta)
+        };
+        return {
+          alSubir: (tabla, datos) => subir && COLUMNAS[tabla] ? alSubir(tabla, datos, { espacio, nube: nubeUnaVez }) : datos,
+          async alBajar(tabla, datos) {
+            const cols = COLUMNAS[tabla];
+            if (!cols || !datos || !cols.some((c) => esReferencia(datos[c]))) return datos;
+            let out = datos;
+            for (const c of cols) {
+              if (!esReferencia(datos[c])) continue;
+              try {
+                const una = await alBajar(tabla, { [c]: datos[c] }, { nube, cache });
+                if (out === datos) out = { ...datos };
+                out[c] = una[c];
+              } catch (e) {
+                if (alFallar === "error" || e && e.sinRed) throw e;
+                registro(`Nube: no se pudo bajar la imagen de ${tabla} (${e && e.message}); queda la referencia.`);
+              }
+            }
+            return out;
+          }
+        };
+      }
+      module.exports = { CUBO, COLUMNAS, PREFIJO, alSubir, alBajar, rutaDe, esReferencia, partir, crearImagenes };
+    }
+  });
+
+  // shared/sync/espejo.js
+  var require_espejo = __commonJS({
+    "shared/sync/espejo.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var MAX_LOTE = 15e5;
+      var MAX_BAJADA = 25e5;
+      var POR_PAGINA = 1e3;
+      var SOLAPE = 50;
+      var esInterna = (t) => /^_/.test(t) || /^sqlite_/.test(t);
+      var clave = (tabla, id) => `${tabla}\0${id}`;
+      var q = (n) => `"${String(n).replace(/"/g, '""')}"`;
+      function aBase64(bytes) {
+        if (typeof Buffer !== "undefined") return Buffer.from(bytes).toString("base64");
+        let s = "";
+        for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+        return globalThis.btoa(s);
+      }
+      function deBase64(texto) {
+        if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(String(texto || ""), "base64"));
+        const s = globalThis.atob(texto || "");
+        const b = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+        return b;
+      }
+      function aJson(v) {
+        if (v === void 0 || v === null) return null;
+        if (typeof v === "bigint") return Number(v);
+        if (v instanceof Uint8Array || typeof ArrayBuffer !== "undefined" && ArrayBuffer.isView(v)) return { $b: aBase64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) };
+        return v;
+      }
+      function deJson(v) {
+        if (v && typeof v === "object" && !Array.isArray(v) && typeof v.$b === "string") return deBase64(v.$b);
+        if (v && typeof v === "object") return JSON.stringify(v);
+        if (typeof v === "boolean") return v ? 1 : 0;
+        return v;
+      }
+      function mismoValor(a, b) {
+        const n = (x2) => x2 === void 0 || x2 === null || x2 === "" ? null : typeof x2 === "boolean" ? x2 ? 1 : 0 : x2;
+        const x = n(a);
+        const y = n(b);
+        if (x === null || y === null) return x === y;
+        if (typeof x === "object" || typeof y === "object") return JSON.stringify(x) === JSON.stringify(y);
+        if (String(x) === String(y)) return true;
+        const nx = Number(x);
+        return !Number.isNaN(nx) && nx === Number(y);
+      }
+      function canonica(fila) {
+        const o = {};
+        for (const k of Object.keys(fila).sort()) o[k] = aJson(fila[k]);
+        return o;
+      }
+      function huellaTexto(str, semilla = 0) {
+        let h1 = 3735928559 ^ semilla;
+        let h2 = 1103547991 ^ semilla;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ h1 >>> 16, 2246822507) ^ Math.imul(h2 ^ h2 >>> 13, 3266489909);
+        h2 = Math.imul(h2 ^ h2 >>> 16, 2246822507) ^ Math.imul(h1 ^ h1 >>> 13, 3266489909);
+        return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + ":" + str.length.toString(36);
+      }
+      var huellaFila = (canon) => huellaTexto(JSON.stringify(canon));
+      function leerEsquema(db) {
+        const tablas = /* @__PURE__ */ new Map();
+        for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all()) {
+          if (esInterna(name)) continue;
+          const cols = db.prepare(`PRAGMA table_info(${q(name)})`).all();
+          const pk = cols.filter((c) => Number(c.pk) > 0).sort((a, b) => a.pk - b.pk).map((c) => c.name);
+          if (!pk.length) continue;
+          const noNulas = new Set(cols.filter((c) => Number(c.notnull) && Number(c.pk) === 0).map((c) => c.name));
+          const sinDefecto = cols.filter((c) => noNulas.has(c.name) && c.dflt_value == null).map((c) => c.name);
+          tablas.set(name, { nombre: name, columnas: cols.map((c) => c.name), pk, noNulas, sinDefecto });
+        }
+        return tablas;
+      }
+      function soloColumnasNuevas(t, datos, v) {
+        if (v === void 0 || !datos) return false;
+        const sin = { ...datos };
+        for (let i = t.columnas.length - 1; i >= 0; i--) {
+          const c = t.columnas[i];
+          if (sin[c] !== null || t.pk.includes(c)) return false;
+          delete sin[c];
+          if (huellaFila(sin) === v) return true;
+        }
+        return false;
+      }
+      var MAX_HISTORIAL_EN_NUBE = 8192;
+      var DIAS_HISTORIAL_EN_NUBE = 14;
+      function quedaEnCasaPorDefecto(tabla, datos, ahora = Date.now()) {
+        if (tabla !== "historial" || !datos) return false;
+        const largo = (v) => typeof v === "string" ? v.length : 0;
+        const imagen = (v) => typeof v === "string" && v.startsWith("data:");
+        const en = Date.parse(datos.creadoEn || "");
+        if (Number.isFinite(en) && ahora - en > DIAS_HISTORIAL_EN_NUBE * 864e5) return true;
+        return imagen(datos.valorAntes) || imagen(datos.valorDespues) || largo(datos.valorAntes) + largo(datos.valorDespues) > MAX_HISTORIAL_EN_NUBE;
+      }
+      var idDe = (t, fila) => t.pk.length === 1 ? String(fila[t.pk[0]]) : JSON.stringify(t.pk.map((c) => aJson(fila[c])));
+      function pkDeId(t, id) {
+        if (t.pk.length === 1) return [id];
+        try {
+          return JSON.parse(id).map(deJson);
+        } catch {
+          return null;
+        }
+      }
+      function crearEspejo({
+        db,
+        nube,
+        espacio = "principal",
+        dispositivo,
+        alCambiar = () => {
+        },
+        alEstado = () => {
+        },
+        registro = () => {
+        },
+        ahora = () => /* @__PURE__ */ new Date(),
+        archivos: archivos2 = null,
+        /* fotos: { alSubir(fila) } (archivos.js): las de este equipo suben a la nube antes que la fila */
+        /* El escritorio salta las copias que la nube hace de lo del móvil (dispositivo
+           'relevo:…', supabase/cxobra-sync/0006): a él le llegan por cx_filas. La web no. */
+        saltarRelevo = false,
+        /* LA WEB (RAPIDEZ 5-nov-2026): la base entera vive en la página y SQLite va en
+           WebAssembly, en el mismo hilo que la pantalla. Con `porPartes`, el repaso de
+           lo pendiente de subir suelta el hilo cada pocos milisegundos (la app sigue
+           fluida mientras sincroniza) y la bajada mira lo visto fila a fila en vez de
+           cargar las 160.000 de golpe en cada vuelta. `contarCambios`: el contador de
+           escrituras de la base (baseWasm.cambiosTotales), que no se pone a cero al
+           guardarla en el navegador como total_changes(). El escritorio, sin ellos. */
+        porPartes = false,
+        contarCambios = null,
+        /* Con `porPartes`: () => true mientras la persona está usando la pantalla (la
+           web: un clic o una tecla hace menos de 1,5 s). El repaso se aparta un rato
+           para que cambiar de pantalla no compita con él (RAPIDEZ 5-nov); como mucho
+           8 s seguidos, para que lo pendiente acabe subiendo igual. */
+        enUso = null,
+        /* 5-nov-2026 (nube a 981/500 MB): de dónde se LEE. La web lee la vista
+           cx_espejo_vista (supabase/cxobra-sync/0038), que rellena desde 'principal'
+           lo que su copia guarda por referencia; el escritorio sigue en la tabla. Se
+           escribe siempre en cx_espejo. */
+        tablaLeer = "cx_espejo",
+        /* 9-nov-2026 (Luis no entraba en la web): de dónde se LISTA (tabla, id,
+           huella, seq; sin datos). La vista cx_espejo_vista es security_barrier y
+           calcula su «borrado» fila a fila ANTES del order by/limit: con la base
+           vacía (seq=gt.0) recorría sus 80 000 filas, 14 s, y la nube corta a los
+           8 s (500, statement timeout) y la web se quedaba en el logo. La tabla,
+           con la misma RLS (espacio = cx_mi_espacio() y cx_puedo_web()), va por el
+           índice (espacio, seq) y para a las 1000: 0,5 s. Los datos se siguen
+           leyendo de tablaLeer, y lo que la vista da por borrado se borra aquí. */
+        tablaListar = tablaLeer,
+        /* Lo que no sube a la nube y se queda en este equipo (y en la copia del
+           TOSHIBA): ni sube ni cuenta como borrado. Por defecto, las líneas del
+           historial que guardan una imagen entera (ver quedaEnCasaPorDefecto). */
+        quedaEnCasa = quedaEnCasaPorDefecto,
+        /* 6-nov-2026: las imágenes grandes de los planos y las firmas van al cubo
+           cx-imagenes y en la fila solo su referencia (shared/sync/imagenesCubo.js).
+           Al bajar se cambian otra vez por la imagen, en todos (web incluida). Solo
+           sube al cubo quien lo pide (el escritorio: subirImagenes). */
+        subirImagenes = false,
+        imagenesAlFallar = void 0,
+        imagenes = void 0,
+        /* 11-nov-2026 (JC: «no podemos perder progresos que yo hago»). Una fila que
+           aquí está sin subir Y que alguien ha cambiado en la web: antes ganaba entera
+           la de aquí y se perdían sus validaciones (un script del Mac reescribió 20
+           hechos ya validados en la web). Con `fusionarWeb`, los campos que la web
+           cambió y aquí siguen como estaban (cx_auditoria: {campo: [antes, después]})
+           se quedan como en la web; lo que se cambió en los dos sitios, como ahora. */
+        fusionarWeb = false
+      }) {
+        if (!dispositivo) throw new Error("Falta el nombre de este equipo.");
+        const img = imagenes !== void 0 ? imagenes : require_imagenesCubo().crearImagenes({ nube, espacio, subir: subirImagenes, alFallar: imagenesAlFallar, registro });
+        db.exec("CREATE TABLE IF NOT EXISTS _espejoVisto (tabla TEXT NOT NULL, id TEXT NOT NULL, huella TEXT NOT NULL, PRIMARY KEY (tabla, id))");
+        db.exec("CREATE TABLE IF NOT EXISTS _espejoEstado (clave TEXT PRIMARY KEY, valor TEXT)");
+        let propios = 0;
+        const cuenta = (r) => {
+          const n = Number(r && r.changes || 0);
+          propios += contarCambios ? 1 : n;
+          try {
+            db.__escriturasInternas = (db.__escriturasInternas || 0) + 1;
+            db.__cambiosInternos = (db.__cambiosInternos || 0) + n;
+          } catch {
+          }
+          return r;
+        };
+        const leerEstado = (k) => {
+          const r = db.prepare("SELECT valor FROM _espejoEstado WHERE clave = ?").get(`${espacio}:${k}`);
+          return r ? r.valor : null;
+        };
+        const ponerEstado = (k, v) => cuenta(db.prepare("INSERT INTO _espejoEstado (clave, valor) VALUES (?, ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor").run(`${espacio}:${k}`, v == null ? null : String(v)));
+        const apuntar = (tabla, id, h) => cuenta(db.prepare("INSERT INTO _espejoVisto (tabla, id, huella) VALUES (?, ?, ?) ON CONFLICT(tabla, id) DO UPDATE SET huella = excluded.huella").run(tabla, id, h));
+        const olvidar = (tabla, id) => cuenta(db.prepare("DELETE FROM _espejoVisto WHERE tabla = ? AND id = ?").run(tabla, id));
+        const vistos = () => {
+          const m = /* @__PURE__ */ new Map();
+          for (const v of db.prepare("SELECT tabla, id, huella FROM _espejoVisto").all()) m.set(clave(v.tabla, v.id), v.huella);
+          return m;
+        };
+        let esquema = leerEsquema(db);
+        const estado = {
+          estado: "parado",
+          pendientes: 0,
+          error: null,
+          ultimaBajada: leerEstado("ultimaBajada"),
+          ultimaSubida: leerEstado("ultimaSubida"),
+          ultimoRecibido: leerEstado("ultimoRecibido"),
+          rechazadas: 0,
+          tiempoReal: false
+        };
+        const cambiarEstado = (c) => {
+          Object.assign(estado, c);
+          try {
+            alEstado({ ...estado });
+          } catch {
+          }
+        };
+        function filaLocal(t, id) {
+          const pk = pkDeId(t, id);
+          if (!pk) return null;
+          const f = db.prepare(`SELECT * FROM ${q(t.nombre)} WHERE ${t.pk.map((c) => `${q(c)} = ?`).join(" AND ")}`).get(...pk);
+          return f ? canonica(f) : null;
+        }
+        function pendientes() {
+          esquema = leerEsquema(db);
+          const visto = vistos();
+          const suben = [];
+          const presentes = /* @__PURE__ */ new Set();
+          for (const t of esquema.values()) {
+            for (const f of db.prepare(`SELECT * FROM ${q(t.nombre)}`).all()) {
+              const datos = canonica(f);
+              const id = idDe(t, f);
+              const k = clave(t.nombre, id);
+              presentes.add(k);
+              if (quedaEnCasa && quedaEnCasa(t.nombre, datos)) continue;
+              const h = huellaFila(datos);
+              if (visto.get(k) === h) continue;
+              if (soloColumnasNuevas(t, datos, visto.get(k))) {
+                apuntar(t.nombre, id, h);
+                continue;
+              }
+              suben.push({ tabla: t.nombre, id, datos, huella: h });
+            }
+          }
+          const lapidas = [];
+          for (const k of visto.keys()) {
+            if (presentes.has(k)) continue;
+            const [tabla, id] = k.split("\0");
+            if (!esquema.has(tabla)) continue;
+            lapidas.push({ tabla, id });
+          }
+          return { suben, lapidas };
+        }
+        async function pendientesPorPartes() {
+          let t0 = Date.now();
+          const respirar = async () => {
+            if (Date.now() - t0 < 12) return;
+            await new Promise((ok) => setTimeout(ok, 0));
+            if (typeof enUso === "function") {
+              const desde = Date.now();
+              while (Date.now() - desde < 8e3) {
+                let ocupada = false;
+                try {
+                  ocupada = !!enUso();
+                } catch {
+                }
+                if (!ocupada) break;
+                await new Promise((ok) => setTimeout(ok, 250));
+              }
+            }
+            t0 = Date.now();
+          };
+          const RID = "__espejo_rowid";
+          async function porPaginas(nombre, alFila) {
+            let ultimo = null;
+            for (; ; ) {
+              let lote;
+              try {
+                lote = ultimo === null ? db.prepare(`SELECT rowid AS ${q(RID)}, * FROM ${q(nombre)} ORDER BY rowid LIMIT 200`).all() : db.prepare(`SELECT rowid AS ${q(RID)}, * FROM ${q(nombre)} WHERE rowid > ? ORDER BY rowid LIMIT 200`).all(ultimo);
+              } catch {
+                for (const f of db.prepare(`SELECT * FROM ${q(nombre)}`).all()) {
+                  alFila(f);
+                  await respirar();
+                }
+                return;
+              }
+              for (const f of lote) {
+                ultimo = f[RID];
+                delete f[RID];
+                alFila(f);
+                await respirar();
+              }
+              if (lote.length < 200) return;
+            }
+          }
+          esquema = leerEsquema(db);
+          const visto = /* @__PURE__ */ new Map();
+          await porPaginas("_espejoVisto", (v) => {
+            visto.set(clave(v.tabla, v.id), v.huella);
+          });
+          const suben = [];
+          const presentes = /* @__PURE__ */ new Set();
+          for (const t of esquema.values()) {
+            await porPaginas(t.nombre, (f) => {
+              const datos = canonica(f);
+              const id = idDe(t, f);
+              const k = clave(t.nombre, id);
+              presentes.add(k);
+              if (quedaEnCasa && quedaEnCasa(t.nombre, datos)) return;
+              const h = huellaFila(datos);
+              if (visto.get(k) === h) return;
+              if (soloColumnasNuevas(t, datos, visto.get(k))) {
+                apuntar(t.nombre, id, h);
+                return;
+              }
+              suben.push({ tabla: t.nombre, id, datos, huella: h });
+            });
+          }
+          const lapidas = [];
+          for (const k of visto.keys()) {
+            if (presentes.has(k)) continue;
+            const [tabla, id] = k.split("\0");
+            if (!esquema.has(tabla)) continue;
+            if (porPartes && filaLocal(esquema.get(tabla), id)) continue;
+            lapidas.push({ tabla, id });
+          }
+          return { suben, lapidas };
+        }
+        const cambiosTotales = () => {
+          try {
+            return Number(contarCambios ? contarCambios() : db.prepare("SELECT total_changes() AS n").get().n) - propios;
+          } catch {
+            return null;
+          }
+        };
+        let cambiosAlSubir = null;
+        async function subir() {
+          const antes = cambiosTotales();
+          if (antes !== null && antes === cambiosAlSubir) return { subidas: 0, lapidas: 0, rechazadas: 0 };
+          const { suben, lapidas } = porPartes ? await pendientesPorPartes() : pendientes();
+          const marca = () => porPartes ? antes : cambiosTotales();
+          if (!suben.length && !lapidas.length) {
+            cambiosAlSubir = marca();
+            return { subidas: 0, lapidas: 0, rechazadas: 0 };
+          }
+          if (archivos2) for (const e of suben) await archivos2.alSubir({ tabla: e.tabla, datos: e.datos, obras: e.datos && e.datos.obraId ? [e.datos.obraId] : [] });
+          if (img) for (const e of suben) e.datos = await img.alSubir(e.tabla, e.datos);
+          const sello = ahora().toISOString();
+          const filas = [
+            ...suben.map((e) => ({ fila: { espacio, tabla: e.tabla, id: e.id, datos: e.datos, sello, huella: e.huella, borrado: false, dispositivo }, huella: e.huella })),
+            ...lapidas.map((l) => ({ fila: { espacio, tabla: l.tabla, id: l.id, datos: {}, sello, huella: null, borrado: true, dispositivo }, lapida: true }))
+          ];
+          let subidas = 0;
+          let rechazadas = 0;
+          const hecho = (x) => {
+            if (x.lapida) olvidar(x.fila.tabla, x.fila.id);
+            else apuntar(x.fila.tabla, x.fila.id, x.huella);
+            subidas++;
+          };
+          for (const lote of lotes(filas)) {
+            try {
+              await nube.guardar("cx_espejo", lote.map((x) => x.fila), { conflicto: "espacio,tabla,id" });
+              for (const x of lote) hecho(x);
+            } catch (e) {
+              if (e.sinRed || e.codigo === 401) throw e;
+              for (const x of lote) {
+                try {
+                  await nube.guardar("cx_espejo", [x.fila], { conflicto: "espacio,tabla,id" });
+                  hecho(x);
+                } catch (e2) {
+                  if (e2.sinRed || e2.codigo === 401) throw e2;
+                  rechazadas++;
+                  registro(`La nube no acepta ${x.fila.tabla}/${x.fila.id}: ${e2.message}`);
+                  if (!x.lapida) apuntar(x.fila.tabla, x.fila.id, x.huella);
+                  else olvidar(x.fila.tabla, x.fila.id);
+                }
+              }
+            }
+          }
+          ponerEstado("ultimaSubida", sello);
+          cambiosAlSubir = marca();
+          cambiarEstado({ ultimaSubida: sello, rechazadas: estado.rechazadas + rechazadas });
+          return { subidas, lapidas: lapidas.length, rechazadas };
+        }
+        function lotes(lista) {
+          const out = [];
+          let actual = [];
+          let tam = 0;
+          for (const x of lista) {
+            const t = JSON.stringify(x.fila).length;
+            if (actual.length && (tam + t > MAX_LOTE || actual.length >= 300)) {
+              out.push(actual);
+              actual = [];
+              tam = 0;
+            }
+            actual.push(x);
+            tam += t;
+          }
+          if (actual.length) out.push(actual);
+          return out;
+        }
+        async function bajar() {
+          esquema = leerEsquema(db);
+          let cursor = Number(leerEstado("cursor") || 0);
+          const conocidas = JSON.stringify([...esquema.keys()]);
+          if (cursor && leerEstado("tablasConocidas") !== conocidas) cursor = 0;
+          if (cursor && leerEstado("bajadaPropia") !== "2") cursor = 0;
+          let desdeSeq = Math.max(0, cursor - SOLAPE);
+          const visto = porPartes && cursor ? { get: (k) => {
+            const [t, id] = k.split("\0");
+            const r = db.prepare("SELECT huella FROM _espejoVisto WHERE tabla = ? AND id = ?").get(t, id);
+            return r ? r.huella : void 0;
+          } } : vistos();
+          const hacenFalta = [];
+          const choques = [];
+          for (; ; ) {
+            const lista = await nube.leer(
+              tablaListar,
+              `select=tabla,id,huella,borrado,seq,dispositivo,tam&espacio=eq.${encodeURIComponent(espacio)}&seq=gt.${desdeSeq}&order=seq.asc&limit=${POR_PAGINA}`
+            );
+            for (const r of lista || []) {
+              cursor = Math.max(cursor, Number(r.seq));
+              const t = esquema.get(r.tabla);
+              if (!t) continue;
+              if (saltarRelevo && String(r.dispositivo || "").startsWith("relevo:")) continue;
+              const k = clave(r.tabla, r.id);
+              const local = filaLocal(t, r.id);
+              const hLocal = local ? huellaFila(local) : null;
+              if (r.dispositivo && r.dispositivo === dispositivo && (hLocal !== null || r.borrado)) continue;
+              let v = visto.get(k);
+              if (hLocal !== null && hLocal !== v && soloColumnasNuevas(t, local, v)) {
+                apuntar(r.tabla, r.id, hLocal);
+                v = hLocal;
+              }
+              const pendiente = v === void 0 ? hLocal !== null : hLocal !== v;
+              if (r.borrado) {
+                if (hLocal === null) {
+                  if (v !== void 0) olvidar(r.tabla, r.id);
+                  continue;
+                }
+                if (!pendiente) hacenFalta.push(r);
+                continue;
+              }
+              if (hLocal !== null && hLocal === r.huella) {
+                if (v !== hLocal) apuntar(r.tabla, r.id, hLocal);
+                continue;
+              }
+              if (pendiente) {
+                if (fusionarWeb && hLocal !== null && r.huella !== v && /^web:/.test(String(r.dispositivo || ""))) choques.push(r);
+                continue;
+              }
+              hacenFalta.push(r);
+            }
+            if (!lista || lista.length < POR_PAGINA) break;
+            desdeSeq = Number(lista[lista.length - 1].seq);
+          }
+          let entradas = 0;
+          const tocadas = /* @__PURE__ */ new Set();
+          const muertas = hacenFalta.filter((r) => r.borrado);
+          const vivas = hacenFalta.filter((r) => !r.borrado);
+          let lote = [];
+          let tam = 0;
+          const traer = async () => {
+            if (!lote.length) return;
+            const seqs = lote.map((r2) => r2.seq).join(",");
+            const filas = await nube.leer(tablaLeer, `select=tabla,id,datos,huella,borrado,seq&espacio=eq.${encodeURIComponent(espacio)}&seq=in.(${seqs})`);
+            if (img) {
+              for (const f of filas || []) if (!f.borrado) f.datos = await img.alBajar(f.tabla, f.datos);
+            }
+            const r = aplicar((filas || []).filter((f) => !f.borrado));
+            entradas += r.entradas;
+            for (const x of r.tablas) tocadas.add(x);
+            const borradas = (filas || []).filter((f) => f.borrado);
+            if (borradas.length) {
+              const b = borrar(borradas);
+              entradas += b.entradas;
+              for (const x of b.tablas) tocadas.add(x);
+            }
+            lote = [];
+            tam = 0;
+          };
+          for (const r of vivas) {
+            const t = Number(r.tam || 0);
+            if (lote.length && (tam + t > MAX_BAJADA || lote.length >= 150)) await traer();
+            lote.push(r);
+            tam += t;
+          }
+          await traer();
+          if (muertas.length) {
+            const r = borrar(muertas);
+            entradas += r.entradas;
+            for (const x of r.tablas) tocadas.add(x);
+          }
+          if (choques.length) {
+            try {
+              const r = await fusionar(choques);
+              entradas += r.entradas;
+              for (const x of r.tablas) tocadas.add(x);
+            } catch (e) {
+              if (!e.sinRed) registro(`Espejo (juntar con la web): ${e.message}`);
+            }
+          }
+          ponerEstado("cursor", cursor);
+          ponerEstado("tablasConocidas", conocidas);
+          ponerEstado("bajadaPropia", "2");
+          const sello = ahora().toISOString();
+          ponerEstado("ultimaBajada", sello);
+          if (entradas) ponerEstado("ultimoRecibido", sello);
+          cambiarEstado({ ultimaBajada: sello, ...entradas ? { ultimoRecibido: sello } : {} });
+          if (tocadas.size) {
+            try {
+              alCambiar([...tocadas]);
+            } catch (e) {
+              registro(`alCambiar: ${e.message}`);
+            }
+          }
+          return { entradas, tablas: [...tocadas] };
+        }
+        async function fusionar(choques) {
+          const tablas = /* @__PURE__ */ new Set();
+          let entradas = 0;
+          for (let i = 0; i < choques.length; i += 100) {
+            const lote = choques.slice(i, i + 100);
+            const filas = await nube.leer(tablaLeer, `select=tabla,id,datos,huella,borrado,seq&espacio=eq.${encodeURIComponent(espacio)}&seq=in.(${lote.map((r) => r.seq).join(",")})`);
+            const ids = [...new Set(lote.map((r) => String(r.id)))];
+            const hist = await nube.leer(
+              "cx_auditoria",
+              `select=tabla,registro_id,cambios&espacio=eq.${encodeURIComponent(espacio)}&tabla_nube=eq.cx_espejo&origen=eq.web&registro_id=in.(${ids.map((x) => encodeURIComponent(`"${x.replace(/"/g, "")}"`)).join(",")})&order=id.asc`
+            );
+            const porFila = /* @__PURE__ */ new Map();
+            for (const a of hist || []) {
+              const k = clave(a.tabla, a.registro_id);
+              if (!porFila.has(k)) porFila.set(k, []);
+              porFila.get(k).push(a.cambios || {});
+            }
+            db.exec("BEGIN");
+            try {
+              for (const f of filas || []) {
+                if (f.borrado) continue;
+                const t = esquema.get(f.tabla);
+                const local = t ? filaLocal(t, f.id) : null;
+                const pk = t ? pkDeId(t, f.id) : null;
+                if (!local || !pk) continue;
+                const remoto = f.datos || {};
+                const pasosDe = porFila.get(clave(f.tabla, f.id)) || [];
+                const cambios = {};
+                for (const c of t.columnas) {
+                  if (t.pk.includes(c) || c === "modificadoEn" || !Object.prototype.hasOwnProperty.call(remoto, c)) continue;
+                  const rv = remoto[c];
+                  if (rv && typeof rv === "object" || mismoValor(local[c], rv)) continue;
+                  const pasos = pasosDe.map((h) => h[c]).filter((p) => Array.isArray(p) && p.length === 2);
+                  if (!pasos.length || !mismoValor(pasos[pasos.length - 1][1], rv)) continue;
+                  if (!pasos.some((p) => mismoValor(p[0], local[c]))) continue;
+                  cambios[c] = rv;
+                }
+                const cols = Object.keys(cambios);
+                if (!cols.length) continue;
+                db.prepare(`UPDATE ${q(t.nombre)} SET ${cols.map((c) => `${q(c)} = ?`).join(", ")} WHERE ${t.pk.map((c) => `${q(c)} = ?`).join(" AND ")}`).run(...cols.map((c) => deJson(cambios[c])), ...pk);
+                registro(`Espejo: ${f.tabla}/${f.id} estaba sin subir y la web la cambi\xF3; queda lo de la web en ${cols.join(", ")}.`);
+                tablas.add(f.tabla);
+                entradas++;
+              }
+              db.exec("COMMIT");
+            } catch (e) {
+              try {
+                db.exec("ROLLBACK");
+              } catch {
+              }
+              throw e;
+            }
+          }
+          return { entradas, tablas };
+        }
+        function aplicar(filas) {
+          const tablas = /* @__PURE__ */ new Set();
+          let entradas = 0;
+          if (!filas.length) return { entradas, tablas };
+          const meter = (t, f, datos) => {
+            const cols = t.columnas.filter((c) => Object.prototype.hasOwnProperty.call(datos, c) && !(datos[c] == null && t.noNulas && t.noNulas.has(c)));
+            if (t.sinDefecto && t.sinDefecto.length && !filaLocal(t, f.id)) {
+              const falta = t.sinDefecto.filter((c) => !cols.includes(c));
+              if (falta.length) {
+                omitidas.set(t.nombre, (omitidas.get(t.nombre) || 0) + 1);
+                return false;
+              }
+            }
+            const resto = cols.filter((c) => !t.pk.includes(c));
+            const sql = `INSERT INTO ${q(t.nombre)} (${cols.map(q).join(", ")}) VALUES (${cols.map(() => "?").join(", ")}) ON CONFLICT(${t.pk.map(q).join(", ")}) DO ${resto.length ? `UPDATE SET ${resto.map((c) => `${q(c)} = excluded.${q(c)}`).join(", ")}` : "NOTHING"}`;
+            db.prepare(sql).run(...cols.map((c) => deJson(datos[c])));
+            return true;
+          };
+          const omitidas = /* @__PURE__ */ new Map();
+          const antesDe = /* @__PURE__ */ new Map();
+          const huellaAqui = (t, id) => {
+            const l = filaLocal(t, id);
+            return l ? huellaFila(l) : null;
+          };
+          const notar = (t, f) => {
+            if (!antesDe.has(f.tabla + "\0" + f.id)) antesDe.set(f.tabla + "\0" + f.id, huellaAqui(t, f.id));
+          };
+          const hecha = (t, f) => {
+            const ahoraAqui = filaLocal(t, f.id);
+            const h = ahoraAqui ? huellaFila(ahoraAqui) : null;
+            if (ahoraAqui) apuntar(f.tabla, f.id, h);
+            if (antesDe.get(f.tabla + "\0" + f.id) === h) return;
+            tablas.add(f.tabla);
+            entradas++;
+          };
+          db.exec("PRAGMA foreign_keys = OFF");
+          db.exec("BEGIN");
+          try {
+            let chocan = [];
+            for (const f of filas) {
+              const t = esquema.get(f.tabla);
+              if (!t) continue;
+              const datos = f.datos || {};
+              if (!t.pk.every((c) => Object.prototype.hasOwnProperty.call(datos, c))) {
+                registro(`Fila sin clave en ${f.tabla}/${f.id}: no se mete.`);
+                continue;
+              }
+              notar(t, f);
+              try {
+                if (meter(t, f, datos) === false) continue;
+              } catch (e) {
+                if (/UNIQUE/i.test(e.message)) {
+                  chocan.push({ t, f, datos, e });
+                  continue;
+                }
+                registro(`No se pudo meter ${f.tabla}/${f.id}: ${e.message}`);
+                continue;
+              }
+              hecha(t, f);
+            }
+            for (let antes = -1; chocan.length && chocan.length !== antes; ) {
+              antes = chocan.length;
+              chocan = chocan.filter((x) => {
+                try {
+                  meter(x.t, x.f, x.datos);
+                  hecha(x.t, x.f);
+                  return false;
+                } catch (e) {
+                  x.e = e;
+                  return true;
+                }
+              });
+            }
+            if (chocan.length) {
+              for (const x of chocan) {
+                x.local = filaLocal(x.t, x.f.id);
+                x.datos = { ...x.local || {}, ...x.datos };
+                const pk = pkDeId(x.t, x.f.id);
+                if (pk) db.prepare(`DELETE FROM ${q(x.t.nombre)} WHERE ${x.t.pk.map((c) => `${q(c)} = ?`).join(" AND ")}`).run(...pk);
+              }
+              for (const x of chocan) {
+                try {
+                  meter(x.t, x.f, x.datos);
+                  hecha(x.t, x.f);
+                } catch (e) {
+                  registro(`No se pudo meter ${x.f.tabla}/${x.f.id}: ${e.message}`);
+                  if (x.local) {
+                    try {
+                      meter(x.t, x.f, x.local);
+                    } catch (e2) {
+                      registro(`No se pudo devolver ${x.f.tabla}/${x.f.id}: ${e2.message}`);
+                      olvidar(x.f.tabla, x.f.id);
+                    }
+                  }
+                }
+              }
+            }
+            db.exec("COMMIT");
+            for (const [tabla, n] of omitidas) registro(`${n} filas de ${tabla} sin una columna obligatoria: no se meten.`);
+          } catch (e) {
+            try {
+              db.exec("ROLLBACK");
+            } catch {
+            }
+            throw e;
+          } finally {
+            db.exec("PRAGMA foreign_keys = ON");
+          }
+          return { entradas, tablas };
+        }
+        function borrar(lapidas) {
+          const tablas = /* @__PURE__ */ new Set();
+          let entradas = 0;
+          db.exec("PRAGMA foreign_keys = OFF");
+          try {
+            for (const r of lapidas) {
+              const t = esquema.get(r.tabla);
+              const pk = t && pkDeId(t, r.id);
+              if (!pk) continue;
+              db.prepare(`DELETE FROM ${q(t.nombre)} WHERE ${t.pk.map((c) => `${q(c)} = ?`).join(" AND ")}`).run(...pk);
+              olvidar(r.tabla, r.id);
+              tablas.add(r.tabla);
+              entradas++;
+            }
+          } finally {
+            db.exec("PRAGMA foreign_keys = ON");
+          }
+          return { entradas, tablas };
+        }
+        function vaciarParaBajar() {
+          esquema = leerEsquema(db);
+          db.exec("PRAGMA foreign_keys = OFF");
+          try {
+            for (const t of esquema.values()) db.exec(`DELETE FROM ${q(t.nombre)}`);
+            db.exec("DELETE FROM _espejoVisto");
+            db.prepare("DELETE FROM _espejoEstado WHERE clave LIKE ?").run(`${espacio}:%`);
+          } finally {
+            db.exec("PRAGMA foreign_keys = ON");
+          }
+        }
+        let enMarcha = null;
+        let otraVez = false;
+        async function ciclo() {
+          if (enMarcha) {
+            otraVez = true;
+            return enMarcha;
+          }
+          enMarcha = (async () => {
+            const res = { bajada: null, subida: null, error: null };
+            try {
+              cambiarEstado({ estado: "sincronizando" });
+              res.bajada = await bajar();
+              res.subida = await subir();
+              cambiarEstado({ estado: "al-dia", lenta: false, error: null, pendientes: 0 });
+            } catch (e) {
+              res.error = e;
+              if (e.sinRed) cambiarEstado({ estado: "sin-red", lenta: Boolean(e.lenta), error: null });
+              else if (e.codigo === 401 || e.codigo === 403 && /JWT|token/i.test(e.message)) cambiarEstado({ estado: "sin-sesion", error: e.message });
+              else {
+                cambiarEstado({ estado: "error", error: e.message });
+                registro(`Espejo: ${e.message}`);
+              }
+            }
+            return res;
+          })();
+          try {
+            return await enMarcha;
+          } finally {
+            enMarcha = null;
+            if (otraVez) {
+              otraVez = false;
+              setTimeout(() => {
+                ciclo();
+              }, 0);
+            }
+          }
+        }
+        let reloj = null;
+        let aviso = null;
+        return {
+          ciclo,
+          subir,
+          bajar,
+          pendientes,
+          aplicar,
+          vaciarParaBajar,
+          estado: () => ({ ...estado }),
+          avisar(ms = 400) {
+            clearTimeout(aviso);
+            aviso = setTimeout(() => {
+              ciclo();
+            }, ms);
+          },
+          arrancar({ cada = 3e4 } = {}) {
+            clearInterval(reloj);
+            reloj = setInterval(() => {
+              ciclo();
+            }, cada);
+            return ciclo();
+          },
+          parar() {
+            clearInterval(reloj);
+            clearTimeout(aviso);
+            reloj = null;
+          },
+          marcarTiempoReal: (v) => cambiarEstado({ tiempoReal: Boolean(v) })
+        };
+      }
+      module.exports = { crearEspejo, leerEsquema, huellaFila, canonica, esInterna, soloColumnasNuevas, quedaEnCasaPorDefecto };
+    }
+  });
+
+  // shared/sync/cuentaWeb.js
+  var require_cuentaWeb = __commonJS({
+    "shared/sync/cuentaWeb.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var espacioWeb = (personaId) => `web:${personaId}`;
+      var correoWeb = (personaId) => `web.${String(personaId).toLowerCase().replace(/[^a-z0-9._-]/g, "_")}@personal.cxobra.app`;
+      module.exports = { espacioWeb, correoWeb };
+    }
+  });
+
+  // electron/sync/espejoPersona.js
+  var require_espejoPersona = __commonJS({
+    "electron/sync/espejoPersona.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var { leerEsquema, huellaFila, canonica, soloColumnasNuevas, quedaEnCasaPorDefecto } = require_espejo();
+      var { crearImagenes } = require_imagenesCubo();
+      var alcance = require_alcance();
+      var ROLES = require_roles();
+      var { MODULO_DE, permitido } = require_repositorio();
+      var { COLUMNAS_PERSONA } = require_paquete();
+      var { correoTapado } = require_frontera();
+      var q = (n) => `"${String(n).replace(/"/g, '""')}"`;
+      var clave = (tabla, id) => `${tabla}\0${id}`;
+      var MAX_LOTE = 15e5;
+      var POR_PAGINA = 1e3;
+      var { espacioWeb, correoWeb } = require_cuentaWeb();
+      var COMUNES = /* @__PURE__ */ new Set(["normativaBoeDias"]);
+      var SOLO_SUYAS = /* @__PURE__ */ new Set(["accesos", "recuerdos", "historial", "versionesRegistro", "auditoriaMeta", "comparticiones", "ajustesAhorro", "tiemposApp", "preferenciasPlano"]);
+      var MODULO_FUERA_DEL_REPO = {
+        cambiosEstadoEquipo: "commissioning",
+        lecturasFotoIncidencia: "incidencias",
+        actividades: "costsPlan",
+        avisosLeidos: "notas",
+        columnasVisibles: "notas",
+        visitasConversacion: "presupuestos",
+        ayudaApp: "obras",
+        costePrograma: "estadisticas"
+      };
+      var DE_LA_EMPRESA_SIN_MODULO = /* @__PURE__ */ new Set(["proveedores", "pedidosCompra", "certIndustriales", "jornadaConfig", "festivos"]);
+      var tieneModulo = (t) => Boolean(MODULO_DE[t] || MODULO_FUERA_DEL_REPO[t]);
+      function puedeEn(t, rol, verbo) {
+        if (MODULO_DE[t]) return permitido(t, rol, verbo);
+        const m = MODULO_FUERA_DEL_REPO[t];
+        return Boolean(m) && ROLES.puede(rol, m, verbo === "crear" || verbo === "borrar" ? "editar" : verbo);
+      }
+      function idsCompartidos(db, personaId) {
+        return (entidad) => {
+          try {
+            return db.prepare("SELECT registroId FROM comparticiones WHERE entidad = ? AND personaId = ?").all(entidad, personaId).map((f) => f.registroId);
+          } catch {
+            return [];
+          }
+        };
+      }
+      function tablasDe(db, sesion, esquema = leerEsquema(db)) {
+        const r = ROLES.rol(sesion.rol);
+        if (!r) return /* @__PURE__ */ new Map();
+        const vetados = /* @__PURE__ */ new Set(["hashClave", ...r.camposVetados || []]);
+        const out = /* @__PURE__ */ new Map();
+        for (const t of esquema.values()) {
+          if (t.nombre === "personas") {
+            const f2 = r.soloSuEmpresa ? alcance.filtro("personas", sesion) : null;
+            out.set("personas", { t, personas: true, vetados, ...f2 ? { where: f2.where, params: f2.params } : {} });
+            continue;
+          }
+          if (t.nombre === "unidadesNegocio") {
+            out.set(t.nombre, { t, where: "(1 = 1)", params: [], vetados: /* @__PURE__ */ new Set([...vetados, "precios"]) });
+            continue;
+          }
+          if (COMUNES.has(t.nombre)) {
+            out.set(t.nombre, { t, where: "(1 = 1)", params: [], vetados });
+            continue;
+          }
+          if (!tieneModulo(t.nombre) || !alcance.REGLAS[t.nombre]) continue;
+          const sinModulo = r.deLaEmpresaSinModulo ? new Set(r.deLaEmpresaSinModulo) : DE_LA_EMPRESA_SIN_MODULO;
+          if (!puedeEn(t.nombre, sesion.rol, "ver") && !(r.soloSuEmpresa && sinModulo.has(t.nombre))) continue;
+          const f = alcance.filtro(t.nombre, sesion, { idsCompartidosDe: idsCompartidos(db, sesion.personaId) });
+          if (f.where === "(1 = 0)") {
+            out.set(t.nombre, { t, vacia: true, vetados });
+            continue;
+          }
+          out.set(t.nombre, { t, where: f.where, params: f.params, vetados });
+        }
+        return out;
+      }
+      var idDe = (t, fila) => t.pk.length === 1 ? String(fila[t.pk[0]]) : JSON.stringify(t.pk.map((c) => canonica({ v: fila[c] }).v));
+      function filasDePersona(db, sesion, { esquema = leerEsquema(db) } = {}) {
+        const tablas = tablasDe(db, sesion, esquema);
+        const out = /* @__PURE__ */ new Map();
+        const poner = (t, f) => {
+          const datos = canonica(f);
+          const id = idDe(t, f);
+          out.set(clave(t.nombre, id), { tabla: t.nombre, id, datos, huella: huellaFila(datos) });
+        };
+        for (const x of tablas.values()) {
+          const t = x.t;
+          if (x.vacia) continue;
+          if (x.personas) {
+            for (const f of db.prepare(`SELECT * FROM ${q("personas")}${x.where ? ` WHERE ${x.where}` : ""}`).all(...x.params || [])) {
+              if (f.id === sesion.personaId) {
+                poner(t, f);
+                continue;
+              }
+              const c = {};
+              for (const k of Object.keys(f)) c[k] = COLUMNAS_PERSONA.includes(k) ? f[k] : null;
+              c.email = correoTapado(f.id);
+              poner(t, c);
+            }
+            continue;
+          }
+          for (const f of db.prepare(`SELECT * FROM ${q(t.nombre)} WHERE ${x.where}`).all(...x.params)) {
+            for (const k of x.vetados) if (k in f) f[k] = null;
+            if (ROLES.rol(sesion.rol).soloSuEmpresa && typeof f.lineas === "string") f.lineas = alcance.limpiarLineas(f.lineas);
+            poner(t, f);
+          }
+        }
+        return out;
+      }
+      function crearEspejoPersona({
+        db,
+        nube,
+        persona,
+        dispositivo,
+        estadoDb = db,
+        registro = () => {
+        },
+        alCambiar = () => {
+        },
+        haEntrado = () => true,
+        /* 6-nov-2026 (nube a 1.003/500 MB): las imágenes de planos y firmas van al
+           cubo en la carpeta de 'principal' y en la fila su referencia, la MISMA que
+           en 'principal': así la copia de cada uno va por referencia (0038) y la
+           imagen está una sola vez. La 0042 deja a cada web leer las de sus obras. */
+        imagenes = crearImagenes({ nube, espacio: "principal", subir: true, registro }),
+        quedaEnCasa = quedaEnCasaPorDefecto
+      }) {
+        if (!persona || !persona.id || !persona.rol) throw new Error("Falta la persona.");
+        if (!dispositivo) throw new Error("Falta el nombre de este equipo.");
+        const espacio = espacioWeb(persona.id);
+        const sesion = { personaId: persona.id, rol: persona.rol };
+        estadoDb.exec("CREATE TABLE IF NOT EXISTS _espejoPersonaVisto (espacio TEXT NOT NULL, tabla TEXT NOT NULL, id TEXT NOT NULL, huella TEXT NOT NULL, PRIMARY KEY (espacio, tabla, id))");
+        estadoDb.exec("CREATE TABLE IF NOT EXISTS _espejoPersonaEstado (clave TEXT PRIMARY KEY, valor TEXT)");
+        const leerEstado = (k) => {
+          const r = estadoDb.prepare("SELECT valor FROM _espejoPersonaEstado WHERE clave = ?").get(`${espacio}:${k}`);
+          return r ? r.valor : null;
+        };
+        const ponerEstado = (k, v) => estadoDb.prepare("INSERT INTO _espejoPersonaEstado (clave, valor) VALUES (?, ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor").run(`${espacio}:${k}`, v == null ? null : String(v));
+        const apuntar = (tabla, id, h) => estadoDb.prepare("INSERT INTO _espejoPersonaVisto (espacio, tabla, id, huella) VALUES (?, ?, ?, ?) ON CONFLICT(espacio, tabla, id) DO UPDATE SET huella = excluded.huella").run(espacio, tabla, id, h);
+        const olvidar = (tabla, id) => estadoDb.prepare("DELETE FROM _espejoPersonaVisto WHERE espacio = ? AND tabla = ? AND id = ?").run(espacio, tabla, id);
+        const vistos = () => {
+          const m = /* @__PURE__ */ new Map();
+          for (const v of estadoDb.prepare("SELECT tabla, id, huella FROM _espejoPersonaVisto WHERE espacio = ?").all(espacio)) m.set(clave(v.tabla, v.id), v.huella);
+          return m;
+        };
+        const entra = () => {
+          try {
+            return haEntrado() !== false;
+          } catch {
+            return true;
+          }
+        };
+        const olvidarTodo = () => estadoDb.prepare("DELETE FROM _espejoPersonaVisto WHERE espacio = ?").run(espacio).changes;
+        async function publicar() {
+          if (!entra()) {
+            const olvidadas = olvidarTodo();
+            if (olvidadas) registro(`Web de ${persona.nombre || persona.id}: no ha entrado nunca, no se le publica (${olvidadas} filas olvidadas).`);
+            return { filas: 0, subidas: 0, sinEntrar: true };
+          }
+          const esquema = leerEsquema(db);
+          const filas = filasDePersona(db, sesion, { esquema });
+          const visto = vistos();
+          const sello = (/* @__PURE__ */ new Date()).toISOString();
+          const suben = [];
+          for (const [k, f] of filas) {
+            if (quedaEnCasa && quedaEnCasa(f.tabla, f.datos)) {
+              filas.delete(k);
+              if (visto.has(k)) visto.delete(k);
+              continue;
+            }
+            const v = visto.get(k);
+            if (v === f.huella) continue;
+            if (v !== void 0 && soloColumnasNuevas(esquema.get(f.tabla), f.datos, v)) {
+              apuntar(f.tabla, f.id, f.huella);
+              continue;
+            }
+            suben.push({ fila: { espacio, tabla: f.tabla, id: f.id, datos: f.datos, sello, huella: f.huella, borrado: false, dispositivo }, huella: f.huella });
+          }
+          for (const k of visto.keys()) {
+            if (filas.has(k)) continue;
+            const [tabla, id] = k.split("\0");
+            suben.push({ fila: { espacio, tabla, id, datos: {}, sello, huella: null, borrado: true, dispositivo }, lapida: true });
+          }
+          let n = 0;
+          let lote = [];
+          let tam = 0;
+          const mandar = async () => {
+            if (!lote.length) return;
+            await nube.guardar("cx_espejo", lote.map((x) => x.fila), { conflicto: "espacio,tabla,id" });
+            for (const x of lote) {
+              if (x.lapida) olvidar(x.fila.tabla, x.fila.id);
+              else apuntar(x.fila.tabla, x.fila.id, x.huella);
+              n++;
+            }
+            lote = [];
+            tam = 0;
+          };
+          for (const x of suben) {
+            if (!x.lapida && imagenes) x.fila.datos = await imagenes.alSubir(x.fila.tabla, x.fila.datos);
+            const t = JSON.stringify(x.fila).length;
+            if (lote.length && (tam + t > MAX_LOTE || lote.length >= 300)) await mandar();
+            lote.push(x);
+            tam += t;
+          }
+          await mandar();
+          return { filas: filas.size, subidas: n };
+        }
+        async function traer({ techo: techoSabido = null } = {}) {
+          if (!entra()) return { llegan: 0, aceptadas: 0, rechazadas: 0, sinEntrar: true };
+          const cursor0 = Number(leerEstado("cursor") || 0);
+          if (techoSabido != null && Number.isFinite(Number(techoSabido)) && Number(techoSabido) <= cursor0) return { llegan: 0, aceptadas: 0, rechazadas: 0 };
+          const esquema = leerEsquema(db);
+          const tablas = tablasDe(db, sesion, esquema);
+          let cursor = cursor0;
+          let techo;
+          if (techoSabido != null && Number.isFinite(Number(techoSabido))) techo = Number(techoSabido);
+          else {
+            const tope = await nube.leer("cx_espejo", `select=seq&espacio=eq.${encodeURIComponent(espacio)}&order=seq.desc&limit=1`);
+            techo = tope && tope[0] ? Number(tope[0].seq) : cursor;
+          }
+          const llegan = [];
+          while (techo > cursor) {
+            const lista = await nube.leer(
+              "cx_espejo",
+              `select=tabla,id,datos,huella,borrado,seq,dispositivo&espacio=eq.${encodeURIComponent(espacio)}&seq=gt.${cursor}&seq=lte.${techo}&dispositivo=neq.${encodeURIComponent(dispositivo)}&order=seq.asc&limit=${POR_PAGINA}`
+            );
+            for (const r of lista || []) {
+              cursor = Math.max(cursor, Number(r.seq));
+              if (imagenes && !r.borrado && r.datos) r.datos = await imagenes.alBajar(r.tabla, r.datos);
+              llegan.push(r);
+            }
+            if (!lista || lista.length < POR_PAGINA) {
+              cursor = Math.max(cursor, techo);
+              break;
+            }
+          }
+          let aceptadas = 0;
+          let rechazadas = 0;
+          let acciones = 0;
+          const tocadas = /* @__PURE__ */ new Set();
+          const autor = { personaId: persona.id, rol: persona.rol, origen: "web", proceso: `web \xB7 ${persona.nombre || persona.id}` };
+          let TD = null;
+          try {
+            TD = require_trazaDirecta();
+            TD.instalar(db);
+          } catch {
+            TD = null;
+          }
+          const conAutor = (fn) => TD ? TD.conAutor(db, autor, fn) : fn();
+          for (const r of llegan) {
+            if (r.tabla === "historial") {
+              if (traerAccionWeb(r)) acciones++;
+              continue;
+            }
+            if (SOLO_SUYAS.has(r.tabla)) continue;
+            if (String(r.dispositivo || "").startsWith("relevo:")) continue;
+            const x = tablas.get(r.tabla);
+            let motivo;
+            try {
+              motivo = x ? conAutor(() => aplicarUna(x, r)) : "tabla que no ve";
+            } catch (e) {
+              motivo = `no se ha podido aplicar: ${e.message}`;
+            }
+            if (motivo === true) {
+              aceptadas++;
+              tocadas.add(r.tabla);
+              continue;
+            }
+            if (motivo === null) continue;
+            rechazadas++;
+            registro(`Web de ${persona.nombre || persona.id}: no se acepta ${r.tabla}/${r.id} (${motivo}).`);
+            apuntar(r.tabla, r.id, "rechazada");
+          }
+          if (cursor !== cursor0) ponerEstado("cursor", cursor);
+          if (tocadas.size) {
+            try {
+              alCambiar([...tocadas]);
+            } catch (e) {
+              registro(`alCambiar: ${e.message}`);
+            }
+          }
+          return { llegan: llegan.length, aceptadas, rechazadas, acciones };
+        }
+        function traerAccionWeb(r) {
+          try {
+            const d = r && !r.borrado && r.datos && typeof r.datos === "object" ? r.datos : null;
+            if (!d || d.entidad !== "accion" || !d.id || !d.accion || String(d.personaId || "") !== String(persona.id)) return false;
+            if (db.prepare("SELECT 1 AS x FROM historial WHERE id = ?").get(String(d.id))) return false;
+            const AUD = require_auditoria2();
+            const origen = d.origen === "iarvis" ? "iarvis" : "web";
+            const proceso = origen === "iarvis" ? `iarvis \xB7 web${d.proceso ? ` \xB7 ${String(d.proceso).replace(/^iarvis · \w+ · /, "")}` : ""}` : d.proceso || "web";
+            return Boolean(AUD.apuntar(db, {
+              id: String(d.id),
+              entidad: "accion",
+              registroId: d.registroId,
+              accion: String(d.accion),
+              campo: d.campo || null,
+              antes: d.valorAntes,
+              despues: d.valorDespues,
+              creadoEn: d.creadoEn || null,
+              obraId: d.obraId || null,
+              empresaId: d.empresaId || null,
+              sesion: { personaId: persona.id, rol: d.rol || persona.rol, origen, proceso }
+            }));
+          } catch {
+            return false;
+          }
+        }
+        function visible(x, pk) {
+          const w = x.t.pk.map((c) => `${q(c)} = ?`).join(" AND ");
+          return Boolean(db.prepare(`SELECT 1 AS si FROM ${q(x.t.nombre)} WHERE ${w} AND ${x.where}`).get(...pk, ...x.params));
+        }
+        function aplicarUna(x, r) {
+          if (x.personas) return "las personas solo se tocan en el escritorio";
+          if (x.vacia) return "fuera de su alcance";
+          const t = x.t;
+          let pk;
+          try {
+            pk = t.pk.length === 1 ? [r.id] : JSON.parse(r.id);
+          } catch {
+            return "id raro";
+          }
+          const escalar = (v) => v === null || ["string", "number"].includes(typeof v);
+          if (!Array.isArray(pk) || pk.length !== t.pk.length || !pk.every(escalar)) return "id raro";
+          const w = t.pk.map((c) => `${q(c)} = ?`).join(" AND ");
+          const local = db.prepare(`SELECT * FROM ${q(t.nombre)} WHERE ${w}`).get(...pk);
+          if (r.borrado) {
+            if (!local) return null;
+            if (!puedeEn(t.nombre, persona.rol, "borrar")) return "sin permiso de borrar";
+            if (!visible(x, pk)) return "fuera de su alcance";
+            db.prepare(`DELETE FROM ${q(t.nombre)} WHERE ${w}`).run(...pk);
+            olvidar(r.tabla, r.id);
+            return true;
+          }
+          const verbo = local ? "editar" : "crear";
+          if (!puedeEn(t.nombre, persona.rol, verbo)) return `sin permiso de ${verbo}`;
+          if (local && !visible(x, pk)) return "fuera de su alcance";
+          const datos = { ...r.datos && typeof r.datos === "object" ? r.datos : {} };
+          t.pk.forEach((c, i) => {
+            datos[c] = pk[i];
+          });
+          const cols = t.columnas.filter((c) => Object.prototype.hasOwnProperty.call(datos, c) && !x.vetados.has(c));
+          if (!t.pk.every((c) => cols.includes(c))) return "sin clave";
+          const fuera = require_redSubcontratas().validarDeLaWeb(db, persona, t.nombre, datos, local);
+          if (fuera) return fuera;
+          const valor = (v) => {
+            if (v && typeof v === "object" && typeof v.$b === "string") return new Uint8Array(Buffer.from(v.$b, "base64"));
+            if (v && typeof v === "object") return JSON.stringify(v);
+            if (typeof v === "boolean") return v ? 1 : 0;
+            return v;
+          };
+          if (local) {
+            const igual = cols.every((c) => JSON.stringify(canonica({ v: local[c] }).v) === JSON.stringify(datos[c] === void 0 ? null : datos[c]));
+            if (igual) return null;
+          }
+          const resto = cols.filter((c) => !t.pk.includes(c));
+          const sql = `INSERT INTO ${q(t.nombre)} (${cols.map(q).join(", ")}) VALUES (${cols.map(() => "?").join(", ")}) ON CONFLICT(${t.pk.map(q).join(", ")}) DO ${resto.length ? `UPDATE SET ${resto.map((c) => `${q(c)} = excluded.${q(c)}`).join(", ")}` : "NOTHING"}`;
+          db.exec("SAVEPOINT webPersona");
+          try {
+            db.prepare(sql).run(...cols.map((c) => valor(datos[c])));
+            if (!visible(x, pk)) {
+              db.exec("ROLLBACK TO webPersona");
+              db.exec("RELEASE webPersona");
+              return "quedar\xEDa fuera de su alcance";
+            }
+            db.exec("RELEASE webPersona");
+          } catch (e) {
+            try {
+              db.exec("ROLLBACK TO webPersona");
+              db.exec("RELEASE webPersona");
+            } catch {
+            }
+            return e.message;
+          }
+          return true;
+        }
+        let enMarcha = null;
+        async function ciclo() {
+          if (enMarcha) return enMarcha;
+          enMarcha = (async () => {
+            const traida = await traer();
+            const publicada = await publicar();
+            return { traida, publicada };
+          })();
+          try {
+            return await enMarcha;
+          } finally {
+            enMarcha = null;
+          }
+        }
+        return { espacio, publicar, traer, ciclo, filas: () => filasDePersona(db, sesion) };
+      }
+      module.exports = { crearEspejoPersona, filasDePersona, tablasDe, espacioWeb, correoWeb, SOLO_SUYAS, COMUNES, puedeEn, tieneModulo };
+    }
+  });
+
+  // shared/documentacion/buzon.js
+  var require_buzon = __commonJS({
+    "shared/documentacion/buzon.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function() {
+        const TIPOS = [
+          { id: "certificado", nombre: "Certificado", carpeta: "certificados", titulo: "Certificados de equipos, materiales, instalaci\xF3n o garant\xEDas" },
+          { id: "ipc", nombre: "IPC (cliente)", carpeta: "ipc-cliente", titulo: "Certificaci\xF3n al cliente (IPC, relaci\xF3n valorada)" },
+          { id: "boq", nombre: "BOQ / presupuesto", carpeta: "boq-presupuestos", titulo: "BOQ, presupuesto, mediciones u oferta" },
+          { id: "certSubcontrata", nombre: "Certificaci\xF3n de subcontrata", carpeta: "certificaciones-subcontrata", titulo: "La certificaci\xF3n mensual de un industrial" },
+          { id: "factura", nombre: "Factura", carpeta: "facturas", titulo: "Facturas y proformas" },
+          { id: "albaran", nombre: "Albar\xE1n / parte de horas", carpeta: "albaranes-partes", titulo: "Albaranes, partes de trabajo y de horas" },
+          /* Papeles de un equipo (commissioning): se cuelgan en su ficha por TAG (shared/documentacion/buzonCx.js). */
+          { id: "fichaTecnica", nombre: "Ficha t\xE9cnica (equipo)", carpeta: "cx-fichas-tecnicas", titulo: "Ficha t\xE9cnica del fabricante: va a la ficha del equipo y al \xEDndice de la DF", cx: true },
+          { id: "certEquipo", nombre: "Certificado CE (equipo)", carpeta: "cx-marcado-ce", titulo: "Declaraci\xF3n CE / de conformidad del equipo", cx: true },
+          { id: "manualEquipo", nombre: "Manual (equipo)", carpeta: "cx-manuales", titulo: "Manual de instalaci\xF3n, uso o mantenimiento del equipo", cx: true },
+          { id: "fichaPM", nombre: "Ficha de puesta en marcha", carpeta: "cx-puesta-en-marcha", titulo: "Hoja de puesta en marcha del equipo (su fecha no es la de puesta en marcha)", cx: true },
+          { id: "estanqueidad", nombre: "Estanqueidad", carpeta: "cx-estanqueidad", titulo: "Prueba de estanqueidad: foto del man\xF3metro, 41 bar y 24 h", cx: true },
+          { id: "pruebaEquipo", nombre: "Prueba / balanceo (equipo)", carpeta: "cx-pruebas-balanceo", titulo: "Balanceo, ensayo o prueba de un equipo", cx: true },
+          { id: "otro", nombre: "Otro", carpeta: "otros", titulo: "Cualquier otro documento" }
+        ];
+        const TIPOS_CX = TIPOS.filter((t) => t.cx).map((t) => t.id);
+        const esTipoCx = (t) => TIPOS_CX.includes(t);
+        const NOMBRE_TIPO = Object.fromEntries(TIPOS.map((t) => [t.id, t.nombre]));
+        const CARPETA_TIPO = Object.fromEntries(TIPOS.map((t) => [t.id, t.carpeta]));
+        const esTipo = (t) => Object.prototype.hasOwnProperty.call(NOMBRE_TIPO, t);
+        const ESTADOS = [
+          { id: "nube", nombre: "En la nube", titulo: "Subido: espera a que el Mac lo copie al TOSHIBA" },
+          { id: "cola", nombre: "En cola", titulo: "Guardado en el Mac: espera a que el TOSHIBA est\xE9 conectado" },
+          { id: "toshiba", nombre: "En el TOSHIBA", titulo: "Copiado y comprobado en el TOSHIBA; ya no est\xE1 en la nube" },
+          { id: "leido", nombre: "Le\xEDdo por la app", titulo: "La app lo ha le\xEDdo; lo de dinero queda pendiente de revisar" },
+          { id: "error", nombre: "Con error", titulo: "No se ha podido copiar o leer: ver el aviso" }
+        ];
+        const NOMBRE_ESTADO = Object.fromEntries(ESTADOS.map((e) => [e.id, e.nombre]));
+        const EXTENSIONES = ["pdf", "xlsx", "xlsm", "xls", "csv", "docx", "doc", "jpg", "jpeg", "png", "heic", "webp", "tif", "tiff", "zip"];
+        const MAX_BYTES = 300 * 1024 * 1024;
+        const sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+        const extension = (nombre) => {
+          const m = /\.([a-z0-9]{1,5})$/i.exec(String(nombre || ""));
+          return m ? m[1].toLowerCase() : "";
+        };
+        function tamanoLegible(b) {
+          const n = Number(b) || 0;
+          if (n < 1024) return `${n} B`;
+          if (n < 1048576) return `${Math.round(n / 1024)} KB`;
+          return `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0).replace(".", ",")} MB`;
+        }
+        function comprobar(nombre, bytes) {
+          const ext = extension(nombre);
+          if (!ext || !EXTENSIONES.includes(ext)) return { ok: false, error: `\xAB${nombre}\xBB: solo PDF, Excel, CSV, Word, im\xE1genes o ZIP.` };
+          if (!(Number(bytes) > 0)) return { ok: false, error: `\xAB${nombre}\xBB est\xE1 vac\xEDo.` };
+          if (Number(bytes) > MAX_BYTES) return { ok: false, error: `\xAB${nombre}\xBB pasa de ${tamanoLegible(MAX_BYTES)}: p\xE1salo por partes o d\xE9jalo en el SharePoint.` };
+          return { ok: true };
+        }
+        const REGLAS = [
+          ["ipc", /\bipc\b|\bipc[\s_.-]*\d|relacion valorada|certificacion (al |del )?cliente|certificacion n[ºo°]?\s*\d+ .*(cliente|propiedad)|cert[\s_.-]*cliente/],
+          ["certSubcontrata", /certificacion|\bcertif\b|\bcert[\s_.-]*(n[ºo°]?[\s_.-]*)?\d|\bcert\b/],
+          ["factura", /factura|invoice|proforma|\bfra[\s_.-]*\d|\bfra\b/],
+          ["albaran", /albaran|delivery note|parte(s)? de (horas|trabajo)|partes? horas|timesheet|\bhoras\b/],
+          ["boq", /\bboq\b|presupuesto|mediciones|\boferta\b|bill of quantities|costs? ?plan|\bppto\b|\bbc3\b/],
+          ["estanqueidad", /estanqu?eidad|leak test|prueba de (presion|estanqu?eidad)|pressure test/],
+          ["fichaPM", /puesta en marcha|\bpm[\s_.-]|checklist|check list|start ?up/],
+          ["certEquipo", /declaracion (ce|ue|de conformidad)|marcado ce|declaration of conformity|\bddc\b/],
+          ["manualEquipo", /\bmanual\b|instrucciones|\biom\b/],
+          ["fichaTecnica", /ficha tecnica|data ?sheet|technical data/],
+          ["pruebaEquipo", /balanceo|equilibrado/],
+          ["certificado", /certificado|\bcertificate\b|declaracion (ce|de conformidad)|marcado ce|garantia|\bensayo\b|prueba de presion/]
+        ];
+        const MESES = {
+          enero: 1,
+          ene: 1,
+          jan: 1,
+          january: 1,
+          febrero: 2,
+          feb: 2,
+          february: 2,
+          marzo: 3,
+          mar: 3,
+          march: 3,
+          abril: 4,
+          abr: 4,
+          apr: 4,
+          april: 4,
+          mayo: 5,
+          may: 5,
+          junio: 6,
+          jun: 6,
+          june: 6,
+          julio: 7,
+          jul: 7,
+          july: 7,
+          agosto: 8,
+          ago: 8,
+          aug: 8,
+          august: 8,
+          septiembre: 9,
+          setiembre: 9,
+          sep: 9,
+          sept: 9,
+          september: 9,
+          octubre: 10,
+          oct: 10,
+          october: 10,
+          noviembre: 11,
+          nov: 11,
+          november: 11,
+          diciembre: 12,
+          dic: 12,
+          dec: 12,
+          december: 12
+        };
+        const dos = (n) => String(n).padStart(2, "0");
+        const anioBueno = (a) => a >= 2e3 && a <= 2099;
+        function buscarMes(texto) {
+          const t = sinTildes(texto).replace(/_/g, " ");
+          let m = /\b(20\d\d)[\s.\-/]?(0[1-9]|1[0-2])\b/.exec(t);
+          if (m) return `${m[1]}-${m[2]}`;
+          m = /\b(0?[1-9]|1[0-2])[\s.\-/](20\d\d)\b/.exec(t);
+          if (m) return `${m[2]}-${dos(Number(m[1]))}`;
+          m = /\b([a-z]{3,10})[\s.\-/']*(20\d\d|\d\d)\b/.exec(t);
+          while (m) {
+            if (MESES[m[1]]) {
+              const a = m[2].length === 2 ? 2e3 + Number(m[2]) : Number(m[2]);
+              if (anioBueno(a)) return `${a}-${dos(MESES[m[1]])}`;
+            }
+            const resto = t.slice(m.index + m[0].length);
+            const sig = /\b([a-z]{3,10})[\s.\-/']*(20\d\d|\d\d)\b/.exec(resto);
+            if (!sig) break;
+            sig.index += t.length - resto.length;
+            m = sig;
+          }
+          return null;
+        }
+        const palabras = (t) => sinTildes(t).replace(/[^a-z0-9]+/g, " ").trim();
+        const RUIDO = /* @__PURE__ */ new Set(["sl", "sa", "slu", "sau", "grupo", "instalaciones", "servicios", "ingenieria", "obras", "empresa", "sociedad", "limitada"]);
+        function nucleo(nombre) {
+          return palabras(nombre).split(" ").filter((p) => p.length >= 3 && !RUIDO.has(p));
+        }
+        function buscarIndustrial(texto, proveedores = []) {
+          const t = ` ${palabras(texto)} `;
+          let mejor = null;
+          for (const p of proveedores || []) {
+            for (const campo of [p.nombre, p.razonSocial]) {
+              if (!campo) continue;
+              const entero = palabras(campo);
+              if (entero.length >= 4 && t.includes(` ${entero} `)) {
+                if (!mejor || entero.length > mejor.peso) mejor = { p, peso: entero.length + 100 };
+                continue;
+              }
+              for (const w of nucleo(campo)) {
+                if (w.length >= 4 && t.includes(` ${w} `) && (!mejor || w.length > mejor.peso)) mejor = { p, peso: w.length };
+              }
+            }
+          }
+          return mejor ? { id: mejor.p.id || null, nombre: mejor.p.nombre || mejor.p.razonSocial } : null;
+        }
+        function buscarObra(texto, obras = []) {
+          const t = ` ${palabras(texto)} `;
+          for (const o of obras || []) {
+            const c = palabras(o.codigo);
+            if (c.length >= 3 && t.includes(` ${c} `)) return o.id;
+          }
+          return null;
+        }
+        function tipoDeTexto(texto) {
+          const t = palabras(texto);
+          for (const [tipo, rx] of REGLAS) if (rx.test(t)) return tipo;
+          return null;
+        }
+        function sugerir(nombre, { texto = "", proveedores = [], obras = [] } = {}) {
+          const base = String(nombre || "").replace(/\.[a-z0-9]{1,5}$/i, "");
+          let tipo = tipoDeTexto(base);
+          let porContenido = false;
+          if (!tipo && texto) {
+            tipo = tipoDeTexto(String(texto).slice(0, 4e3));
+            porContenido = Boolean(tipo);
+          }
+          if (!tipo) tipo = "otro";
+          const mes = buscarMes(base) || (texto ? buscarMes(String(texto).slice(0, 4e3)) : null);
+          const ind = tipo === "ipc" ? null : buscarIndustrial(base, proveedores) || (texto ? buscarIndustrial(String(texto).slice(0, 4e3), proveedores) : null);
+          return { tipo, porContenido, mes, industrial: ind ? ind.nombre : null, proveedorId: ind ? ind.id : null, obraId: buscarObra(base, obras) };
+        }
+        function trozo(t, porDefecto) {
+          const s = String(t || "").normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/^\.+/, "").replace(/\s+/g, " ").trim().slice(0, 80);
+          return s || porDefecto;
+        }
+        const esMes = (m) => /^20\d\d-(0[1-9]|1[0-2])$/.test(String(m || ""));
+        function carpetaDestino({ obra, tipo, mes, industrial }) {
+          const o = obra && typeof obra === "object" ? [obra.codigo, obra.nombre].filter(Boolean).join(" ") || obra.id : obra;
+          return [trozo(o, "sin-obra"), CARPETA_TIPO[tipo] || CARPETA_TIPO.otro, esMes(mes) ? mes : "sin-mes", trozo(industrial, tipo === "ipc" ? "cliente" : "sin-industrial")];
+        }
+        const nombreFichero = (nombre) => trozo(String(nombre || "").split(/[\\/]/).pop(), "documento");
+        const txt = (v, n) => v === null || v === void 0 || v === "" ? null : String(v).slice(0, n);
+        const lista = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
+        const SEGURIDAD = ["alta", "media", "baja"];
+        function propuestaLimpia(p) {
+          if (!p || typeof p !== "object" || !p.cx) return null;
+          return {
+            cx: true,
+            tipoCx: esTipoCx(p.tipoCx) ? p.tipoCx : null,
+            seguridad: SEGURIDAD.includes(p.seguridad) ? p.seguridad : "baja",
+            tags: lista(p.tags, 200).filter((t) => t && t.equipoId).map((t) => ({ equipoId: txt(t.equipoId, 40), tag: txt(t.tag, 80), seguridad: SEGURIDAD.includes(t.seguridad) ? t.seguridad : "baja", por: txt(t.por, 120) })),
+            porConfirmar: lista(p.porConfirmar, 20).map((t) => txt(t, 80)).filter(Boolean),
+            dudas: lista(p.dudas, 5).map((d) => ({
+              id: txt(d && d.id, 20),
+              pregunta: txt(d && d.pregunta, 300),
+              opciones: lista(d && d.opciones, 12).map((o) => ({ valor: txt(o && o.valor, 4e3), texto: txt(o && o.texto, 160) }))
+            })),
+            avisos: lista(p.avisos, 10).map((a) => txt(a, 300)).filter(Boolean),
+            por: txt(p.por, 20),
+            iarvis: p.iarvis ? { motivo: txt(p.iarvis.motivo, 400), modelo: txt(p.iarvis.modelo, 60) } : null
+          };
+        }
+        function confirmadoLimpio(c) {
+          if (!c || typeof c !== "object") return null;
+          const tipo = c.tipo === "otro" || esTipoCx(c.tipo) ? c.tipo : null;
+          const ids = (Array.isArray(c.equipoIds) ? c.equipoIds : String(c.equipoIds || "").split(",")).map((x) => String(x).trim()).filter(Boolean).slice(0, 200);
+          return { tipo, equipoIds: ids.map((x) => x.slice(0, 40)), foto: ["si", "no"].includes(c.foto) ? c.foto : null, por: txt(c.por, 80), en: txt(c.en, 30) };
+        }
+        function metaLimpia(m = {}) {
+          const out = {
+            tipo: esTipo(m.tipo) ? m.tipo : "otro",
+            mes: esMes(m.mes) ? m.mes : null,
+            industrial: m.industrial ? String(m.industrial).slice(0, 120) : null,
+            proveedorId: m.proveedorId ? String(m.proveedorId).slice(0, 80) : null
+          };
+          const p = propuestaLimpia(m.propuesta);
+          if (p) out.propuesta = p;
+          const c = confirmadoLimpio(m.confirmado);
+          if (c) out.confirmado = c;
+          return out;
+        }
+        const API = {
+          TIPOS,
+          TIPOS_CX,
+          NOMBRE_TIPO,
+          CARPETA_TIPO,
+          ESTADOS,
+          NOMBRE_ESTADO,
+          EXTENSIONES,
+          MAX_BYTES,
+          esTipo,
+          esTipoCx,
+          propuestaLimpia,
+          confirmadoLimpio,
+          esMes,
+          extension,
+          tamanoLegible,
+          comprobar,
+          buscarMes,
+          buscarIndustrial,
+          buscarObra,
+          sugerir,
+          carpetaDestino,
+          nombreFichero,
+          metaLimpia
+        };
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.BUZON_REGLAS = API;
+      })();
+    }
+  });
+
+  // shared/sync/buzonNube.js
+  var require_buzonNube = __commonJS({
+    "shared/sync/buzonNube.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var PM = require_puenteMac();
+      var B = require_buzon();
+      var CUBO = "buzon-docs";
+      var RX_MANIFIESTO = PM.RX_MANIFIESTO;
+      var claveTrozo = PM.claveTrozo;
+      var claveManifiesto = PM.claveManifiesto;
+      function manifiesto({ obraId, nombre, bytes, sha256: sha2562, meta = {}, subidoPor, ahora = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+        const trozos = PM.numTrozos(bytes);
+        return {
+          version: 1,
+          clase: "buzon",
+          obraId,
+          nombre: String(nombre),
+          bytes: Number(bytes),
+          trozos,
+          tamTrozo: PM.TROZO,
+          sha256: sha2562,
+          ...B.metaLimpia(meta),
+          subidoPor: subidoPor || null,
+          subidoEn: ahora(),
+          claves: Array.from({ length: trozos }, (_, i) => claveTrozo(obraId, sha2562, i))
+        };
+      }
+      function manifiestoValido(m, claveM) {
+        if (!m || typeof m !== "object") return "manifiesto ilegible";
+        if (!/^[0-9a-f]{64}$/.test(String(m.sha256 || ""))) return "sin sha256";
+        if (!(Number(m.bytes) > 0)) return "sin tama\xF1o";
+        const c = B.comprobar(m.nombre, m.bytes);
+        if (!c.ok) return c.error;
+        if (Number(m.trozos) !== PM.numTrozos(m.bytes) || !Array.isArray(m.claves) || m.claves.length !== Number(m.trozos)) return "los trozos no cuadran con el tama\xF1o";
+        for (let i = 0; i < m.claves.length; i++) if (m.claves[i] !== claveTrozo(m.obraId, m.sha256, i)) return `clave de trozo inesperada (${m.claves[i]})`;
+        if (claveM && claveM !== claveManifiesto(m.obraId, m.sha256)) return "el manifiesto no est\xE1 donde dice";
+        return null;
+      }
+      async function subir({ nube, obraId, fichero, meta = {}, subidoPor, alProgreso = () => {
+      }, sha = null }) {
+        try {
+          if (!nube) return { ok: false, error: "sin conexi\xF3n con la nube" };
+          if (!obraId) return { ok: false, error: "falta la obra" };
+          const c = B.comprobar(fichero && fichero.name, fichero && fichero.size);
+          if (!c.ok) return { ok: false, error: c.error };
+          alProgreso({ fase: "Calculando la huella", hechos: 0, total: fichero.size });
+          const sha2562 = sha || await PM.shaDeBlob(fichero, { alAvance: (h, t) => alProgreso({ fase: "Calculando la huella", hechos: h, total: t }) });
+          const hueco = await nube.rpc("cx_buzon_hueco", { p_obra: obraId });
+          if (!PM.cabe({ usado: hueco && hueco.usado, nuevo: fichero.size })) {
+            return { enCola: true, sha256: sha2562, motivo: `no cabe en la nube ahora (${Math.round((hueco && hueco.buzon || 0) / 1048576)} MB esperando a que el Mac los copie al TOSHIBA)` };
+          }
+          const m = manifiesto({ obraId, nombre: fichero.name, bytes: fichero.size, sha256: sha2562, meta, subidoPor });
+          for (let i = 0; i < m.trozos; i++) {
+            alProgreso({ fase: "Subiendo", hechos: i * PM.TROZO, total: fichero.size });
+            const trozo = new Uint8Array(await fichero.slice(i * PM.TROZO, Math.min((i + 1) * PM.TROZO, fichero.size)).arrayBuffer());
+            await nube.subirArchivo(CUBO, m.claves[i], trozo, "application/octet-stream", { plazo: 6e5 });
+          }
+          await nube.subirArchivo(CUBO, claveManifiesto(obraId, sha2562), new TextEncoder().encode(JSON.stringify(m)), "application/json");
+          alProgreso({ fase: "En la nube", hechos: fichero.size, total: fichero.size });
+          return { ok: true, clave: claveManifiesto(obraId, sha2562), sha256: sha2562 };
+        } catch (e) {
+          return { ok: false, error: e && e.message || String(e) };
+        }
+      }
+      async function manifiestosEnCubo(nube, { obraId = null } = {}) {
+        const out = [];
+        const carpetas = obraId ? [{ name: PM.limpio(obraId) }] : (await nube.listarArchivos(CUBO, "") || []).filter((c) => !c.id);
+        for (const carpeta of carpetas) {
+          const dentro = await nube.listarArchivos(CUBO, `${carpeta.name}/`);
+          for (const o of dentro || []) if (RX_MANIFIESTO.test(o.name)) out.push({ obraId: carpeta.name, claveM: `${carpeta.name}/${o.name}` });
+        }
+        return out;
+      }
+      async function enLaNube(nube, obraId) {
+        try {
+          const lista = await manifiestosEnCubo(nube, { obraId });
+          const out = [];
+          for (const { claveM } of lista) {
+            try {
+              const m = JSON.parse(new TextDecoder().decode(await nube.bajarArchivo(CUBO, claveM)));
+              if (!manifiestoValido(m, claveM)) {
+                out.push({
+                  sha256: m.sha256,
+                  nombre: m.nombre,
+                  bytes: m.bytes,
+                  tipo: m.tipo,
+                  mes: m.mes,
+                  industrial: m.industrial,
+                  subidoEn: m.subidoEn,
+                  propuesta: m.propuesta || null,
+                  confirmado: m.confirmado || null
+                });
+              }
+            } catch {
+            }
+          }
+          return out;
+        } catch {
+          return [];
+        }
+      }
+      async function confirmarEnNube(nube, obraId, sha2562, confirmado) {
+        try {
+          const claveM = claveManifiesto(obraId, sha2562);
+          let m;
+          try {
+            m = JSON.parse(new TextDecoder().decode(await nube.bajarArchivo(CUBO, claveM)));
+          } catch {
+            return { ok: false, recogido: true, error: "Ya ha llegado al TOSHIBA: conf\xEDrmalo en la lista." };
+          }
+          const mal = manifiestoValido(m, claveM);
+          if (mal) return { ok: false, error: mal };
+          const limpio = B.confirmadoLimpio(confirmado);
+          if (!limpio) return { ok: false, error: "Respuesta vac\xEDa." };
+          const nuevo = { ...m, confirmado: limpio };
+          await nube.subirArchivo(CUBO, claveM, new TextEncoder().encode(JSON.stringify(nuevo)), "application/json");
+          return { ok: true };
+        } catch (e) {
+          return { ok: false, error: e && e.message || String(e) };
+        }
+      }
+      module.exports = { CUBO, manifiesto, manifiestoValido, subir, manifiestosEnCubo, enLaNube, confirmarEnNube, claveManifiesto, claveTrozo };
+    }
+  });
+
+  // shared/documentacion/buzonCx.js
+  var require_buzonCx = __commonJS({
+    "shared/documentacion/buzonCx.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function() {
+        const D = typeof module !== "undefined" && module.exports ? require_documentos() : typeof window !== "undefined" ? window.DOCUMENTOS_CX : null;
+        const TIPOS_CX = [
+          { id: "fichaTecnica", clase: "FT", campo: "docFichaTecnica", columna: "ft", nombre: "Ficha t\xE9cnica", carpeta: "cx-fichas-tecnicas" },
+          { id: "certEquipo", clase: "CE", campo: "docMarcadoCE", columna: "ce", nombre: "Certificado / marcado CE", carpeta: "cx-marcado-ce" },
+          { id: "manualEquipo", clase: "MI", campo: "docManual", columna: "manual", nombre: "Manual del equipo", carpeta: "cx-manuales" },
+          { id: "fichaPM", clase: "PM", campo: "docFichaPM", columna: "fichaPM", nombre: "Ficha de puesta en marcha", carpeta: "cx-puesta-en-marcha" },
+          { id: "estanqueidad", clase: "EST", campo: "docEstanqueidad", columna: "estanqueidad", nombre: "Prueba de estanqueidad", carpeta: "cx-estanqueidad" },
+          { id: "pruebaEquipo", clase: "BAL", campo: "docBalanceo", columna: null, nombre: "Prueba / balanceo", carpeta: "cx-pruebas-balanceo" }
+        ];
+        const POR_ID = Object.fromEntries(TIPOS_CX.map((t) => [t.id, t]));
+        const POR_CLASE = Object.fromEntries(TIPOS_CX.map((t) => [t.clase, t]));
+        const esTipoCx = (t) => Object.prototype.hasOwnProperty.call(POR_ID, t);
+        const SEGURIDADES = ["alta", "media", "baja"];
+        const sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+        const palabras = (t) => sinTildes(t).replace(/[^a-z0-9]+/g, " ").trim();
+        const EXT_IMAGEN = /\.(jpe?g|png|heic|webp|tiff?)$/i;
+        const PISTAS = [
+          ["estanqueidad", /\bestanqu?eidad\b|\bleak ?test\b|\bprueba de (presion|estanqu?eidad|hermeticidad)\b|\bpressure test\b|\btightness test\b/],
+          ["fichaPM", /\bpuesta en marcha\b|\bstart ?up\b|\bcommissioning (check ?list|report|sheet)\b|\bacta de arranque\b|\bhoja de arranque\b|\btoma de datos\b/],
+          ["certEquipo", /\bdeclaracion (ce|de conformidad|ue)\b|\bdeclaration of conformity\b|\beu declaration\b|\bmarcado ce\b|\bce marking\b|\bdeclaracion de prestaciones\b/],
+          ["manualEquipo", /\bmanual de (instalacion|instrucciones|uso|usuario|mantenimiento|servicio)\b|\binstallation manual\b|\boperating (instructions|manual)\b|\bowner s manual\b|\bservice manual\b/],
+          ["fichaTecnica", /\bficha tecnica\b|\bdata ?sheet\b|\btechnical (data|specifications?)\b|\bcaracteristicas tecnicas\b|\bficha de producto\b/],
+          ["pruebaEquipo", /\bbalanceo\b|\bequilibrado\b|\bcaudales medidos\b|\bmedicion de caudales\b|\bprueba de funcionamiento\b|\bensayo\b/]
+        ];
+        function pista(texto) {
+          const t = palabras(texto);
+          if (!t) return null;
+          for (const [id, rx] of PISTAS) if (rx.test(t)) return id;
+          return null;
+        }
+        function tipoCx(nombre, texto = "") {
+          const c = D && D.clasificar ? D.clasificar(String(nombre || "")) : null;
+          const pNombre = pista(String(nombre || "").replace(/\.[a-z0-9]{1,5}$/i, ""));
+          if (c && c.tipo !== "FT") return { tipo: POR_CLASE[c.tipo].id, por: "nombre", seguro: true };
+          if (pNombre) return { tipo: pNombre, por: "nombre", seguro: true };
+          if (c && c.tipo === "FT" && c.cal >= 5) return { tipo: "fichaTecnica", por: "nombre", seguro: true };
+          const pTexto = pista(String(texto || "").slice(0, 6e3));
+          if (pTexto) return { tipo: pTexto, por: "texto", seguro: false };
+          return null;
+        }
+        const RX_TAG = /\b(UTA|UI|UE|EX|VI|HRU|FC|FCU|CTA|RT|CL|BC|EF|IF|AHU|ERV|VEX|VIM|CEX|SPLIT)[\s_-]+N?\d{2}(?:[\s_-]+[A-Z0-9.]+){0,4}/gi;
+        function candidatosTag(texto) {
+          const out = /* @__PURE__ */ new Set();
+          const t = String(texto || "").replace(/\.[a-z0-9]{1,5}$/i, "");
+          for (const m of t.matchAll(RX_TAG)) {
+            const v = m[0].replace(/[\s_]+/g, " ").replace(/[-\s.]+$/, "").trim();
+            if (v.length >= 5) out.add(v.toUpperCase());
+          }
+          return [...out];
+        }
+        function tagsDe(nombre, texto, equipos = []) {
+          const N = D.norm;
+          const kn = N(String(nombre || "").replace(/\.[a-z0-9]{1,5}$/i, ""));
+          const kt = N(String(texto || "").slice(0, 2e5));
+          const plantas = [...new Set(equipos.map((e) => String(e.planta || "").trim()).filter(Boolean))];
+          const unicas = D.unicasSinPlanta(equipos, plantas);
+          const claves = D.clavesNombre(equipos, plantas);
+          const hallados = /* @__PURE__ */ new Map();
+          const apuntar = (e, seguridad, por, k) => {
+            const ya = hallados.get(e.id);
+            if (ya && SEGURIDADES.indexOf(ya.seguridad) <= SEGURIDADES.indexOf(seguridad)) return;
+            hallados.set(e.id, { equipoId: e.id, tag: e.tag, seguridad, por, k });
+          };
+          const vecesSerie = /* @__PURE__ */ new Map();
+          for (const e of equipos) {
+            const k = e && N(e.numSerie);
+            if (k) vecesSerie.set(k, (vecesSerie.get(k) || 0) + 1);
+          }
+          const serieValida = (raw, k) => k.length >= 6 && (k.match(/[0-9]/g) || []).length >= 3 && vecesSerie.get(k) === 1 && !/(no\s*visible|ilegible|sin\s*placa|s\/?n\b|pendiente|desconocid|no\s*aplica|n\/?a\b)/i.test(String(raw || ""));
+          for (const e of equipos) {
+            if (!e || !e.tag) continue;
+            const ktag = N(e.tag);
+            const kser = serieValida(e.numSerie, N(e.numSerie)) ? N(e.numSerie) : "";
+            if (ktag.length >= 5 && kn.includes(ktag)) apuntar(e, "alta", "TAG en el nombre", ktag);
+            else if (ktag.length >= 6 && kt.includes(ktag)) apuntar(e, "alta", "TAG en el texto", ktag);
+            if (kser.length >= 6 && (kn.includes(kser) || kt.includes(kser))) apuntar(e, "alta", "n\xBA de serie", kser);
+            if (hallados.has(e.id)) continue;
+            const kbase = N(D.baseTag(e.tag));
+            const sp = D.sinPlanta(e.tag, plantas);
+            const cn = claves.get(e.tag);
+            if (kbase.length >= 6 && kbase !== ktag && kn.includes(kbase)) apuntar(e, "media", "TAG sin sufijo en el nombre", kbase);
+            else if (unicas.has(sp) && sp.length >= 6 && D.pad2(kn).includes(sp)) apuntar(e, "media", "TAG sin planta en el nombre", sp);
+            else if (cn && cn.clave.length >= 4 && D.pad2(kn).includes(cn.clave)) apuntar(e, "media", "clave \xFAnica del TAG en el nombre", cn.clave);
+          }
+          if (!hallados.size) {
+            let mejor = null;
+            const modelos2 = /* @__PURE__ */ new Map();
+            for (const e of equipos) if (e && e.modelo) {
+              const k = String(e.modelo).trim();
+              if (!modelos2.has(k)) modelos2.set(k, []);
+              modelos2.get(k).push(e);
+            }
+            for (const [modelo, es] of modelos2) {
+              for (const raw of [String(modelo), String(modelo).split(/\s+/)[0]]) {
+                const k = N(raw);
+                if (k.length < 5 || !/[0-9]/.test(raw) || !/[A-Za-z]/.test(raw)) continue;
+                const enNombre = kn.includes(k);
+                if (!enNombre && !kt.includes(k)) continue;
+                if (!mejor || k.length > mejor.k.length) mejor = { k, modelo, es, donde: enNombre ? "nombre" : "texto" };
+                break;
+              }
+            }
+            if (mejor) for (const e of mejor.es) apuntar(e, "media", `modelo \xAB${mejor.modelo}\xBB en el ${mejor.donde}`, N(e.tag));
+          }
+          const lista = [...hallados.values()];
+          const largos = lista.filter((h) => h.seguridad === "alta" && h.por !== "n\xBA de serie");
+          const tags = lista.filter((h) => !largos.some((o) => o !== h && o.k.length > h.k.length && o.k.includes(h.k))).map(({ k, ...h }) => h).sort((a, b) => SEGURIDADES.indexOf(a.seguridad) - SEGURIDADES.indexOf(b.seguridad) || String(a.tag).localeCompare(String(b.tag)));
+          const conocidos = new Set(equipos.map((e) => N(e.tag)));
+          const porConfirmar = candidatosTag(nombre).filter((c) => !conocidos.has(N(c)) && !tags.some((t) => N(t.tag).includes(N(c)) || N(c).includes(N(t.tag))));
+          return { tags, porConfirmar };
+        }
+        const PRESION_EXIGIDA = 41;
+        const HORAS_EXIGIDAS = 24;
+        function revisarEstanqueidad(texto = "", { nombre = "", esImagen = false, escaneado = false } = {}) {
+          const t = sinTildes(`${nombre} ${texto}`).replace(/,/g, ".");
+          let presion = null;
+          for (const m of t.matchAll(/(\d{1,3}(?:\.\d{1,2})?)\s*(bar|kg\/cm2|kgf\/cm2)\b/g)) {
+            const v = Number(m[1]);
+            if (v > 0 && v < 200 && (presion === null || v > presion)) presion = v;
+          }
+          for (const m of t.matchAll(/(\d{3,5}(?:\.\d)?)\s*kpa\b/g)) {
+            const v = Number(m[1]) / 100;
+            if (v > 0 && v < 200 && (presion === null || v > presion)) presion = v;
+          }
+          let horas = null;
+          for (const m of t.matchAll(/(\d{1,3})\s*(h|hr|hrs|horas|hours)\b/g)) {
+            const v = Number(m[1]);
+            if (v > 0 && v <= 168 && (horas === null || v > horas)) horas = v;
+          }
+          if (horas === null && /\b(un dia|1 dia|one day|24h)\b/.test(t)) horas = 24;
+          const foto = esImagen ? true : /\bfoto(grafia)?s?\b.*\bmanometro\b|\bmanometro\b.*\bfoto(grafia)?s?\b|\bphoto\b/.test(t) ? true : escaneado ? null : false;
+          const falta = [];
+          if (presion === null) falta.push("no se ve la presi\xF3n de prueba");
+          else if (presion < PRESION_EXIGIDA) falta.push(`la presi\xF3n es ${String(presion).replace(".", ",")} bar (hacen falta ${PRESION_EXIGIDA})`);
+          if (horas === null) falta.push("no se ve la duraci\xF3n");
+          else if (horas < HORAS_EXIGIDAS) falta.push(`dura ${horas} h (hacen falta ${HORAS_EXIGIDAS})`);
+          if (foto === false) falta.push("falta la foto del man\xF3metro");
+          return { completa: falta.length === 0 && foto === true, presion, horas, foto, falta };
+        }
+        function avisosFechas(texto = "", tipo) {
+          const t = String(texto || "");
+          const av = [];
+          if (tipo === "fichaPM") av.push("La fecha de esta hoja no es la puesta en marcha: la manda la toma de datos de Cx. No se cambia ninguna fecha.");
+          const dia1 = /\b2025[-/.](0?[1-9]|1[0-2])[-/.]0?1\b|\b0?1[-/.](0?[1-9]|1[0-2])[-/.]2025\b/.test(t);
+          if (dia1) av.push("Lleva fechas de d\xEDa 1 de 2025: valen solo para la garant\xEDa, no como toma de datos.");
+          return av;
+        }
+        const MAX_OPCIONES = 6;
+        function propuesta({ nombre = "", texto = "", equipos = [], escaneado = false, tipoElegido = null } = {}) {
+          const esImagen = EXT_IMAGEN.test(nombre);
+          let tc = esTipoCx(tipoElegido) ? { tipo: tipoElegido, por: "persona", seguro: true } : tipoCx(nombre, texto);
+          const { tags, porConfirmar } = tagsDe(nombre, texto, equipos);
+          if (!tc && esImagen && /manometro|estanq/i.test(sinTildes(nombre))) tc = { tipo: "estanqueidad", por: "nombre", seguro: false };
+          if (!tc && !tags.length && !porConfirmar.length) return null;
+          const T2 = tc ? POR_ID[tc.tipo] : null;
+          const dudas = [];
+          const avisos = [];
+          if (!T2) {
+            dudas.push({
+              id: "tipo",
+              pregunta: `\xAB${nombre}\xBB lleva un TAG pero no s\xE9 qu\xE9 papel es. \xBFQu\xE9 es?`,
+              opciones: [...TIPOS_CX.map((x) => ({ valor: x.id, texto: x.nombre })), { valor: "otro", texto: "No es papel de un equipo" }]
+            });
+          } else if (!tc.seguro) {
+            dudas.push({
+              id: "tipo",
+              pregunta: `Por el texto parece \xAB${T2.nombre}\xBB. \xBFLo es?`,
+              opciones: [{ valor: T2.id, texto: `S\xED, ${T2.nombre.toLowerCase()}` }, ...TIPOS_CX.filter((x) => x.id !== T2.id).map((x) => ({ valor: x.id, texto: x.nombre })), { valor: "otro", texto: "No es papel de un equipo" }]
+            });
+          }
+          const altas = tags.filter((x) => x.seguridad === "alta");
+          if (!tags.length) {
+            dudas.push({
+              id: "tags",
+              pregunta: porConfirmar.length ? `El nombre dice ${porConfirmar.map((c) => `\xAB${c}\xBB`).join(", ")}, pero ese TAG no est\xE1 en la obra. \xBFDe qu\xE9 equipo es?` : "\xBFDe qu\xE9 equipo es? No encuentro ning\xFAn TAG ni n\xBA de serie de la obra.",
+              opciones: [{ valor: "porConfirmar", texto: "D\xE9jalo \xABpor confirmar\xBB (no se crea ning\xFAn equipo)" }]
+            });
+          } else if (!altas.length) {
+            dudas.push({
+              id: "tags",
+              pregunta: tags.length === 1 ? `\xBFEs de ${tags[0].tag}? (${tags[0].por})` : `\xBFDe cu\xE1l de estos equipos es? (${tags[0].por})`,
+              opciones: [
+                ...tags.length > 1 ? [{ valor: tags.map((x) => x.equipoId).join(","), texto: `De todos (${tags.length})` }] : [],
+                ...tags.slice(0, MAX_OPCIONES).map((x) => ({ valor: x.equipoId, texto: x.tag })),
+                { valor: "porConfirmar", texto: "De ninguno: d\xE9jalo \xABpor confirmar\xBB" }
+              ]
+            });
+          }
+          if (porConfirmar.length && tags.length) avisos.push(`Por confirmar (no est\xE1n en la obra; no se crean): ${porConfirmar.join(", ")}.`);
+          let estanqueidad = null;
+          if (T2 && T2.id === "estanqueidad") {
+            estanqueidad = revisarEstanqueidad(texto, { nombre, esImagen, escaneado });
+            if (estanqueidad.foto === null) {
+              dudas.push({ id: "foto", pregunta: "\xBFLleva la foto del man\xF3metro (al empezar y al acabar)?", opciones: [{ valor: "si", texto: "S\xED, la lleva" }, { valor: "no", texto: "No la lleva" }] });
+            }
+            if (estanqueidad.falta.length) avisos.push(`Estanqueidad incompleta: ${estanqueidad.falta.join("; ")}. Se cuelga como incompleta y no cambia el estado del equipo.`);
+          }
+          if (T2) avisos.push(...avisosFechas(texto, T2.id));
+          if (T2 && !T2.columna) avisos.push("El balanceo y las pruebas no tienen columna propia en el \xEDndice de la DF: van al papel de balanceo del equipo.");
+          const seguridad = dudas.length ? T2 && (altas.length || tags.length) ? "media" : "baja" : tc.seguro && altas.length === tags.length ? "alta" : "media";
+          return {
+            cx: true,
+            tipoCx: T2 ? T2.id : null,
+            nombreTipo: T2 ? T2.nombre : null,
+            columna: T2 ? T2.columna : null,
+            campo: T2 ? T2.campo : null,
+            tags,
+            porConfirmar,
+            seguridad,
+            dudas,
+            avisos,
+            estanqueidad,
+            por: tc ? tc.por : null
+          };
+        }
+        function resolver(prop, respuestas = {}, equipos = []) {
+          if (!prop) return { error: "No hay propuesta." };
+          const tipo = respuestas.tipo || prop.tipoCx;
+          if (tipo === "otro") return { noEsCx: true };
+          if (!esTipoCx(tipo)) return { error: "Falta decir qu\xE9 papel es." };
+          let ids = Array.isArray(respuestas.equipoIds) ? respuestas.equipoIds : String(respuestas.equipoIds || "").split(",").map((x) => x.trim()).filter(Boolean);
+          if (respuestas.equipoIds === "porConfirmar" || ids.length === 1 && ids[0] === "porConfirmar") ids = [];
+          else if (!ids.length) ids = prop.tags.map((x) => x.equipoId);
+          const deObra = new Map(equipos.map((e) => [e.id, e]));
+          const tags = ids.filter((id) => deObra.has(id)).map((id) => ({ equipoId: id, tag: deObra.get(id).tag, seguridad: "alta", por: "confirmado" }));
+          const T2 = POR_ID[tipo];
+          let estanqueidad = prop.estanqueidad;
+          if (T2.id === "estanqueidad") {
+            estanqueidad = { ...estanqueidad || { falta: [] } };
+            if (respuestas.foto === "si") estanqueidad.foto = true;
+            if (respuestas.foto === "no") estanqueidad.foto = false;
+            const falta = (estanqueidad.falta || []).filter((f) => !/foto/.test(f));
+            if (estanqueidad.foto === false) falta.push("falta la foto del man\xF3metro");
+            estanqueidad.falta = falta;
+            estanqueidad.completa = falta.length === 0 && estanqueidad.foto === true;
+          }
+          return {
+            ...prop,
+            tipoCx: T2.id,
+            nombreTipo: T2.nombre,
+            columna: T2.columna,
+            campo: T2.campo,
+            tags,
+            estanqueidad,
+            dudas: [],
+            seguridad: "alta",
+            porConfirmar: tags.length ? prop.porConfirmar : [.../* @__PURE__ */ new Set([...prop.porConfirmar || [], "(sin equipo)"])]
+          };
+        }
+        const origenDe = (campo) => `origen${campo.slice(3)}`;
+        function planColgar(filas = [], prop, enlace) {
+          const out = { cambios: [], versiones: [], iguales: [], porConfirmar: prop ? prop.porConfirmar || [] : [] };
+          if (!prop || !prop.campo || !enlace) return out;
+          const campo = prop.campo;
+          const porId = new Map(filas.map((f) => [f.id, f]));
+          for (const t of prop.tags || []) {
+            const f = porId.get(t.equipoId);
+            if (!f) continue;
+            const actual = f[campo];
+            if (actual === enlace) {
+              out.iguales.push({ equipoId: f.id, tag: f.tag });
+              continue;
+            }
+            if (!D.vacio(actual)) {
+              out.versiones.push({ equipoId: f.id, tag: f.tag, campo, vigente: actual });
+              continue;
+            }
+            out.cambios.push({ equipoId: f.id, tag: f.tag, cambios: { [campo]: enlace, [origenDe(campo)]: "buzon", [`punt${campo.slice(3)}`]: t.seguridad === "alta" ? 10 : 9 } });
+          }
+          return out;
+        }
+        function sugerirConCx(nombre, { texto = "", equipos = [], proveedores = [], obras = [], escaneado = false, B = null } = {}) {
+          const R = B || (typeof module !== "undefined" && module.exports ? require_buzon() : typeof window !== "undefined" ? window.BUZON_REGLAS : null);
+          const base = R ? R.sugerir(nombre, { texto, proveedores, obras }) : { tipo: "otro", porContenido: false, mes: null, industrial: null, proveedorId: null, obraId: null };
+          const tipoElegido = esTipoCx(base.tipo) ? base.tipo : null;
+          const p = propuesta({ nombre, texto, equipos, escaneado, tipoElegido });
+          if (!p) return { ...base, propuesta: null };
+          const generico = ["otro", "certificado", "certSubcontrata"].includes(base.tipo) || esTipoCx(base.tipo);
+          if (p.tipoCx && (p.tags.length || esTipoCx(base.tipo)) && generico) return { ...base, tipo: p.tipoCx, industrial: null, proveedorId: null, propuesta: p };
+          if (esTipoCx(base.tipo)) return { ...base, propuesta: p };
+          return { ...base, propuesta: generico ? p : null };
+        }
+        function resumenPropuesta(p) {
+          if (!p) return "";
+          const quien = p.tags.length ? p.tags.slice(0, 3).map((x) => x.tag).join(", ") + (p.tags.length > 3 ? ` y ${p.tags.length - 3} m\xE1s` : "") : "sin equipo";
+          const que = p.nombreTipo || "papel sin tipo";
+          const dudas = p.dudas && p.dudas.length ? ` \xB7 ${p.dudas.length === 1 ? "1 pregunta" : `${p.dudas.length} preguntas`}` : "";
+          return `${que} \u2192 ${quien}${p.columna ? ` (\xEDndice DF: ${p.columna})` : ""} \xB7 seguridad ${p.seguridad}${dudas}`;
+        }
+        const API = {
+          TIPOS_CX,
+          POR_ID,
+          POR_CLASE,
+          PRESION_EXIGIDA,
+          HORAS_EXIGIDAS,
+          esTipoCx,
+          tipoCx,
+          pista,
+          candidatosTag,
+          tagsDe,
+          revisarEstanqueidad,
+          avisosFechas,
+          propuesta,
+          resolver,
+          planColgar,
+          resumenPropuesta,
+          sugerirConCx
+        };
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.BUZON_CX = API;
+      })();
+    }
+  });
+
+  // shared/importacion/clasificarDocumento.js
+  var require_clasificarDocumento = __commonJS({
+    "shared/importacion/clasificarDocumento.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      var EXT_HOJA = /\.(xlsx|xlsm)$/i;
+      var EXT_TEXTO = /\.(pdf|docx|doc|xlsx|xlsm|txt)$/i;
+      var ES_FICHA = /fichas? tecnicas?|marcados? ce|declaracion ce|\bmanual(es)?\b|\bdatasheet\b|certificado de conformidad|instrucciones de (instalacion|uso)/;
+      var BASURA = /(^|\/)(~\$|\.|__macosx)|\.(tmp|bak)$/i;
+      var REGLAS = [
+        { tipo: "punchlist", ext: EXT_HOJA, re: /punch ?-?list|snag ?-?list|lista de pendientes de (obra|calidad)/ },
+        { tipo: "claim", ext: EXT_TEXTO, re: /\bclaim\b|reclamacion|reclamaciones|\bhechos\b/ },
+        { tipo: "legal", ext: EXT_TEXTO, re: /legaliza|ritsic|\bite\b|boletin(es)? (de )?(instalacion|electrico)|inscripcion|certificado de instalacion|puesta en servicio oficial|\bocas?\b/ },
+        { tipo: "acta", ext: EXT_TEXTO, re: /(^|[^a-z])actas?([^a-z]|$)|minutas?|\bminutes\b|reunion(es)?\b|\bmeeting\b|puntos a resolver/ },
+        { tipo: "gantt", ext: /\.(xlsx|xlsm|pdf|mpp)$/i, re: /gantt|planning|planificacion|cronograma|programa de obra|tasks ?(&|y|and) ?deadlines|calendario de obra/ },
+        { tipo: "alcance", ext: EXT_TEXTO, re: /alcance|\bscope\b|\bannex\b|\banexo\b|\baddend|\badenda\b/ },
+        { tipo: "presupuesto", ext: /\.(xlsx|xlsm|bc3)$/i, re: /presupuesto|\bboq\b|bill of quantit|\bbudget\b|costs? ?plan|\boferta\b|\bcostes\b|tender/ }
+      ];
+      var ETIQUETAS = {
+        punchlist: "Punch List",
+        presupuesto: "Presupuesto",
+        acta: "Acta",
+        gantt: "Gantt / planning",
+        claim: "Claim",
+        legal: "Legalizaci\xF3n",
+        alcance: "Alcance"
+      };
+      function clasificarDocumento(ruta) {
+        const r = String(ruta || "").replace(/\\/g, "/").trim();
+        if (!r || BASURA.test(r)) return null;
+        const nombre = r.split("/").pop();
+        const norm = sinTildes(r);
+        if (ES_FICHA.test(sinTildes(nombre)) && !/punch|acta|claim/.test(sinTildes(nombre))) return null;
+        if (/\.zip\//i.test(r)) return null;
+        const formato = (nombre.match(/\.([a-z0-9]+)$/i) || [, ""])[1].toLowerCase();
+        for (const texto of [sinTildes(nombre), norm]) {
+          for (const regla of REGLAS) {
+            if (regla.ext.test(nombre) && regla.re.test(texto)) {
+              return { tipo: regla.tipo, etiqueta: ETIQUETAS[regla.tipo], nombre, formato };
+            }
+          }
+        }
+        return null;
+      }
+      function clasificarLista(rutas) {
+        const fuera = [];
+        for (const ruta of rutas || []) {
+          const c = clasificarDocumento(ruta);
+          if (c) fuera.push({ ruta, ...c });
+        }
+        return fuera;
+      }
+      module.exports = { clasificarDocumento, clasificarLista, ETIQUETAS };
+    }
+  });
+
+  // electron/data/importadoresAuto.js
+  var require_importadoresAuto = __commonJS({
+    "electron/data/importadoresAuto.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var fs = require_fs();
+      var path = require_path();
+      var { clasificarLista, ETIQUETAS } = require_clasificarDocumento();
+      var { leerXlsx } = require_xlsx();
+      var motorNcr = require_motor();
+      var reconocedor = require_reconocer();
+      var ncr = require_ncr();
+      var fuente = require_fuenteDocumentos();
+      var MAX_BYTES = 40 * 1024 * 1024;
+      var MAX_POR_PASADA = 25;
+      var DESTINO = {
+        punchlist: "Calidad \u203A NCR",
+        presupuesto: "Presupuesto \u203A Importar",
+        acta: "Actas de obra",
+        gantt: "Planificaci\xF3n \u203A Diagrama",
+        claim: "Reclamaciones",
+        legal: "Legalizaciones",
+        alcance: "Hoja de alcance"
+      };
+      var plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+      function marcaFichero(abs) {
+        try {
+          const st = fs.statSync(abs);
+          return st.isFile() ? `${Math.round(st.mtimeMs)}:${st.size}` : null;
+        } catch {
+          return null;
+        }
+      }
+      function localizar(rel, raices) {
+        for (const raiz of raices) {
+          const abs = path.join(raiz, rel);
+          if (marcaFichero(abs)) return abs;
+        }
+        return null;
+      }
+      function importarPunchlist(repo, sesion, obraId, abs, nombre) {
+        const libro = leerXlsx(fs.readFileSync(abs));
+        const analisis = motorNcr.analizarPunchlist(libro, nombre);
+        if (!analisis.filas.length) {
+          return { estado: "revisar", resumen: "El Excel no trae ninguna NCR con c\xF3digo: \xBFes la punchlist?" };
+        }
+        const r = ncr.importar(repo, sesion, obraId, analisis);
+        if (!r.ok) return { estado: "error", resumen: r.error };
+        const s = r.resumen || {};
+        const partes = [plural(s.nuevas || 0, "NCR nueva", "NCR nuevas"), plural(s.actualizadas || 0, "actualizada", "actualizadas")];
+        if (s.conflictos) partes.push(plural(s.conflictos, "choque con lo editado a mano", "choques con lo editado a mano"));
+        return { estado: "importada", resumen: partes.join(", "), importacionId: r.importacionId };
+      }
+      function proponerPresupuesto(abs) {
+        const libro = leerXlsx(fs.readFileSync(abs));
+        const propuestas = [];
+        for (const hoja of libro.hojas || []) {
+          if (!hoja.filas || hoja.filas.length < 8) continue;
+          const rec = reconocedor.reconocer(hoja);
+          if (rec.confianza === "baja" || rec.filaCabecera === null) continue;
+          let arbol;
+          try {
+            arbol = reconocedor.aArbol(hoja, { ...rec, columnas: rec.columnas });
+          } catch {
+            continue;
+          }
+          if (!arbol.resumen || !arbol.resumen.partidas) continue;
+          propuestas.push({ hoja: hoja.nombre, confianza: rec.confianza, perfil: rec.perfil, partidas: arbol.resumen.partidas, capitulos: arbol.resumen.capitulos, importe: Math.round(arbol.resumen.importe * 100) / 100 });
+        }
+        if (!propuestas.length) return { estado: "revisar", resumen: "Ninguna hoja se parece a un presupuesto con seguridad: mapear a mano." };
+        const mejor = propuestas.sort((a, b) => b.partidas - a.partidas)[0];
+        const euros = mejor.importe.toLocaleString("es-ES", { maximumFractionDigits: 0 });
+        return {
+          estado: "revisar",
+          resumen: `Hoja \xAB${mejor.hoja}\xBB: ${plural(mejor.partidas, "partida", "partidas")} y ${euros} \u20AC (confianza ${mejor.confianza}). Falta aprobar el mapeo.`,
+          propuestas
+        };
+      }
+      function crearAlmacenImportaciones(ruta = null) {
+        let datos = null;
+        const leer = () => {
+          if (datos) return datos;
+          datos = {};
+          if (ruta) {
+            try {
+              datos = JSON.parse(fs.readFileSync(ruta, "utf8")) || {};
+            } catch {
+              datos = {};
+            }
+          }
+          return datos;
+        };
+        return {
+          obra: (id) => leer()[id] || {},
+          poner(id, rutas) {
+            leer()[id] = rutas;
+            if (!ruta) return;
+            try {
+              fs.mkdirSync(path.dirname(ruta), { recursive: true });
+              fs.writeFileSync(`${ruta}.tmp`, JSON.stringify(datos));
+              fs.renameSync(`${ruta}.tmp`, ruta);
+            } catch (e) {
+              console.error("Importadores autom\xE1ticos: no se guarda su estado:", e.message);
+            }
+          }
+        };
+      }
+      function crearImportadores({ repo, raicesExtra = () => [], almacen: almacen2 = crearAlmacenImportaciones(), ahora = Date.now, avisar = () => {
+      } }) {
+        function procesar(sesion, cfg, rutas) {
+          const obraId = cfg.obraId;
+          const carpeta = String(cfg.carpetaDocs || "").trim();
+          const raices = [...carpeta && !fuente.esLista(carpeta) ? [carpeta] : [], ...raicesExtra(obraId)];
+          const previo = almacen2.obra(obraId);
+          const nuevo = { ...previo };
+          const hechos = [];
+          let cambio = false;
+          let trabajo = 0;
+          for (const doc of clasificarLista(rutas)) {
+            const antes = previo[doc.ruta];
+            const abs = localizar(doc.ruta, raices);
+            const marca = abs ? marcaFichero(abs) : null;
+            if (antes && antes.marca === marca && ["importada", "revisar"].includes(antes.estado)) continue;
+            if (antes && !abs && antes.estado === "sinLeer") continue;
+            if (trabajo >= MAX_POR_PASADA) break;
+            let r;
+            if (!abs) {
+              r = { estado: "sinLeer", resumen: `${DESTINO[doc.tipo]}: el fichero no est\xE1 en este equipo (solo la ruta).` };
+            } else if (fs.statSync(abs).size > MAX_BYTES) {
+              r = { estado: "revisar", resumen: "Pesa demasiado para leerlo solo." };
+            } else {
+              trabajo += 1;
+              try {
+                if (doc.tipo === "punchlist" && doc.formato !== "xlsm") r = importarPunchlist(repo, sesion, obraId, abs, doc.nombre);
+                else if (doc.tipo === "presupuesto" && /^xlsx$/.test(doc.formato)) r = proponerPresupuesto(abs);
+                else r = { estado: "revisar", resumen: `Detectado: va a ${DESTINO[doc.tipo]}.` };
+              } catch (e) {
+                r = { estado: "error", resumen: `No se ha podido leer: ${e.message}` };
+              }
+            }
+            const entrada = { tipo: doc.tipo, etiqueta: doc.etiqueta, nombre: doc.nombre, destino: DESTINO[doc.tipo], marca, cuando: new Date(ahora()).toISOString(), ...r };
+            if (!(antes && antes.estado === entrada.estado && antes.resumen === entrada.resumen && antes.marca === marca)) {
+              nuevo[doc.ruta] = entrada;
+              hechos.push({ ruta: doc.ruta, ...entrada });
+              cambio = true;
+            }
+          }
+          if (cambio) almacen2.poner(obraId, nuevo);
+          const noticia = hechos.filter((h) => h.estado === "importada" || h.estado === "revisar");
+          if (noticia.length) avisar({ obraId, hechos: noticia });
+          return { hechos };
+        }
+        function bandeja(obraId) {
+          const todo = almacen2.obra(obraId);
+          return Object.entries(todo).map(([ruta, e]) => ({ ruta, ...e })).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando))).slice(0, 60);
+        }
+        return { procesar, bandeja };
+      }
+      module.exports = { crearImportadores, crearAlmacenImportaciones, proponerPresupuesto, DESTINO, ETIQUETAS };
+    }
+  });
+
+  // electron/data/buzonDocumentos.js
+  var require_buzonDocumentos = __commonJS({
+    "electron/data/buzonDocumentos.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var fs = require_fs();
+      var os = require_os();
+      var path = require_path();
+      var crypto2 = require_crypto();
+      var B = require_buzon();
+      var BN = require_buzonNube();
+      var { puede } = require_roles();
+      var DISCO = "/Volumes/TOSHIBA EXT";
+      var LOG = path.join(os.homedir(), "Library", "Logs", "vidaire-buzon.log");
+      var REINTENTO_MS = 36e5;
+      var disco = () => process.env.VIDAIRE_BUZON_DISCO || DISCO;
+      var raiz = () => process.env.VIDAIRE_BUZON_RAIZ || path.join(disco(), "Vidaire", "Documentos");
+      var dirCola = () => process.env.VIDAIRE_BUZON_COLA || path.join(os.homedir(), ".config", "cxobra", "buzon-cola");
+      var ahoraIso = () => (/* @__PURE__ */ new Date()).toISOString();
+      var idDe = (obraId, sha) => `bz-${String(sha).slice(0, 16)}-${String(obraId).replace(/[^A-Za-z0-9_-]/g, "_")}`;
+      function montado() {
+        const d = disco();
+        try {
+          if (/hard drive/i.test(d)) return false;
+          return fs.statSync(d).isDirectory();
+        } catch {
+          return false;
+        }
+      }
+      function crearRegistro(ruta = LOG) {
+        return (texto) => {
+          try {
+            fs.mkdirSync(path.dirname(ruta), { recursive: true });
+            fs.appendFileSync(ruta, `${ahoraIso()} ${texto}
+`);
+          } catch {
+          }
+        };
+      }
+      var oyentes = /* @__PURE__ */ new Set();
+      function alRecibir(fn) {
+        oyentes.add(fn);
+        return () => oyentes.delete(fn);
+      }
+      function avisarRecibido(doc, registro) {
+        for (const fn of [...oyentes]) {
+          try {
+            const r = fn(doc);
+            if (r && r.catch) r.catch((e) => registro(`Aviso de ${doc.nombre}: ${e.message}`));
+          } catch (e) {
+            registro(`Aviso de ${doc.nombre}: ${e.message}`);
+          }
+        }
+      }
+      function nombreLibre(carpeta, nombre) {
+        const base = B.nombreFichero(nombre);
+        const ext = path.extname(base);
+        const raizN = base.slice(0, base.length - ext.length);
+        let n = 1;
+        let candidato = base;
+        while (fs.existsSync(path.join(carpeta, candidato))) {
+          n += 1;
+          candidato = `${raizN} (${n})${ext}`;
+        }
+        return path.join(carpeta, candidato);
+      }
+      function shaDeFichero(ruta) {
+        const h = crypto2.createHash("sha256");
+        const fd = fs.openSync(ruta, "r");
+        const buf = Buffer.alloc(8 * 1024 * 1024);
+        try {
+          let n;
+          while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) h.update(buf.subarray(0, n));
+        } finally {
+          fs.closeSync(fd);
+        }
+        return h.digest("hex");
+      }
+      var obraDe = (db, obraId) => db.prepare("SELECT id, codigo, nombre FROM obras WHERE id = ?").get(obraId);
+      var filaDe = (db, id) => db.prepare("SELECT * FROM buzonDocumentos WHERE id = ?").get(id);
+      function guardarFila(db, f) {
+        const ya = filaDe(db, f.id);
+        const ahora = ahoraIso();
+        if (ya) {
+          const cols = Object.keys(f).filter((k) => k !== "id");
+          db.prepare(`UPDATE buzonDocumentos SET ${cols.map((c) => `${c} = ?`).join(", ")}, modificadoEn = ? WHERE id = ?`).run(...cols.map((c) => f[c] ?? null), ahora, f.id);
+        } else {
+          const fila = { creadoEn: ahora, modificadoEn: ahora, ...f };
+          const cols = Object.keys(fila);
+          db.prepare(`INSERT INTO buzonDocumentos (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`).run(...cols.map((c) => fila[c] ?? null));
+        }
+        return filaDe(db, f.id);
+      }
+      function colocar(db, { tmp, sha256: sha2562, nombre, obraId, meta, bytes, origen, subidoPor, subidoEn }, { registro }) {
+        const obra = obraDe(db, obraId);
+        if (!obra) return { ok: false, error: `obra desconocida (${obraId})` };
+        const m = B.metaLimpia(meta);
+        const id = idDe(obraId, sha2562);
+        const ya = filaDe(db, id);
+        if (ya && (ya.estado === "toshiba" || ya.estado === "leido") && ya.ruta && fs.existsSync(path.join(raiz(), ya.ruta))) {
+          try {
+            fs.rmSync(tmp, { force: true });
+          } catch {
+          }
+          return { ok: true, fila: ya, ruta: path.join(raiz(), ya.ruta), repetido: true };
+        }
+        const carpeta = path.join(raiz(), ...B.carpetaDestino({ obra, tipo: m.tipo, mes: m.mes, industrial: m.industrial }));
+        fs.mkdirSync(carpeta, { recursive: true });
+        let enCarpeta = tmp;
+        try {
+          if (path.dirname(tmp) !== carpeta) {
+            enCarpeta = path.join(carpeta, `.${sha2562.slice(0, 16)}.buzon-tmp`);
+            fs.copyFileSync(tmp, enCarpeta);
+          }
+          const enDisco = shaDeFichero(enCarpeta);
+          if (enDisco !== sha2562) throw new Error("lo escrito en el TOSHIBA no coincide con el sha256");
+        } catch (e) {
+          if (enCarpeta !== tmp) {
+            try {
+              fs.rmSync(enCarpeta, { force: true });
+            } catch {
+            }
+          }
+          return { ok: false, error: e.message };
+        }
+        const ruta = nombreLibre(carpeta, nombre);
+        fs.renameSync(enCarpeta, ruta);
+        if (enCarpeta !== tmp) {
+          try {
+            fs.rmSync(tmp, { force: true });
+          } catch {
+          }
+        }
+        const fila = guardarFila(db, {
+          id,
+          obraId,
+          nombre: String(nombre).slice(0, 300),
+          tipo: m.tipo,
+          mes: m.mes,
+          industrial: m.industrial,
+          proveedorId: m.proveedorId,
+          bytes: Number(bytes) || fs.statSync(ruta).size,
+          sha256: sha2562,
+          estado: "toshiba",
+          origen,
+          ruta: path.relative(raiz(), ruta),
+          subidoPor: subidoPor || null,
+          subidoEn: subidoEn || ahoraIso(),
+          enToshibaEn: ahoraIso(),
+          aviso: null,
+          ...m.propuesta ? { propuesta: JSON.stringify(m.propuesta) } : {},
+          ...m.confirmado ? { confirmado: JSON.stringify(m.confirmado) } : {}
+        });
+        registro(`Al TOSHIBA: ${nombre} (${bytes} B, sha256 ${sha2562.slice(0, 12)}\u2026, obra ${obraId}, ${m.tipo}) \u2192 ${ruta}`);
+        avisarRecibido({ id, obraId, tipo: m.tipo, mes: m.mes, industrial: m.industrial, proveedorId: m.proveedorId, nombre: fila.nombre, ruta, sha256: sha2562, bytes: fila.bytes, origen }, registro);
+        return { ok: true, fila, ruta };
+      }
+      async function recogerUna(nube, claveM, { db, registro }) {
+        let m;
+        try {
+          m = JSON.parse(Buffer.from(await nube.bajarArchivo(BN.CUBO, claveM)).toString("utf8"));
+        } catch (e) {
+          return { ok: false, error: `manifiesto ilegible: ${e.message}` };
+        }
+        const malo = BN.manifiestoValido(m, claveM);
+        if (malo) return { ok: false, error: malo };
+        const obra = obraDe(db, m.obraId);
+        if (!obra) return { ok: false, error: `la obra ${m.obraId} no est\xE1 en este Mac` };
+        const carpeta = path.join(raiz(), ...B.carpetaDestino({ obra, ...B.metaLimpia(m) }));
+        fs.mkdirSync(carpeta, { recursive: true });
+        const tmp = path.join(carpeta, `.${m.sha256.slice(0, 16)}.buzon-tmp`);
+        const h = crypto2.createHash("sha256");
+        let total = 0;
+        try {
+          fs.writeFileSync(tmp, Buffer.alloc(0));
+          for (const k of m.claves) {
+            const b = Buffer.from(await nube.bajarArchivo(BN.CUBO, k, { plazo: 6e5 }));
+            h.update(b);
+            total += b.length;
+            fs.appendFileSync(tmp, b);
+          }
+          if (total !== Number(m.bytes)) throw new Error(`tama\xF1o ${total} en vez de ${m.bytes}`);
+          const sha = h.digest("hex");
+          if (sha !== m.sha256) throw new Error(`sha256 no coincide (${sha.slice(0, 12)}\u2026 en vez de ${m.sha256.slice(0, 12)}\u2026)`);
+        } catch (e) {
+          try {
+            fs.rmSync(tmp, { force: true });
+          } catch {
+          }
+          return { ok: false, error: e.message };
+        }
+        const subidoPor = m.subidoPor && (m.subidoPor.personaId || m.subidoPor.nombre) ? String(m.subidoPor.personaId || m.subidoPor.nombre) : null;
+        const r = colocar(db, { tmp, sha256: m.sha256, nombre: m.nombre, obraId: m.obraId, meta: m, bytes: m.bytes, origen: "web", subidoPor, subidoEn: m.subidoEn }, { registro });
+        if (!r.ok) return r;
+        try {
+          await nube.borrarArchivos(BN.CUBO, [...m.claves, claveM]);
+          registro(`Borrados del cubo ${m.claves.length} trozos y el manifiesto de ${m.nombre}.`);
+        } catch (e) {
+          registro(`OJO: ${m.nombre} ya est\xE1 en ${r.ruta}, pero no se ha podido borrar del cubo: ${e.message}`);
+        }
+        return { ok: true, id: r.fila.id, ruta: r.ruta, repetido: Boolean(r.repetido) };
+      }
+      async function recogerNube({ nube, db, registro = crearRegistro(), fallidos = /* @__PURE__ */ new Map(), ahora = Date.now } = {}) {
+        const res = { recogidos: [], fallos: [], esperan: 0 };
+        if (!nube || !db) return res;
+        let lista;
+        try {
+          lista = await BN.manifiestosEnCubo(nube);
+        } catch (e) {
+          if (!e.sinRed) registro(`No se puede mirar el buz\xF3n de la nube: ${e.message}`);
+          return res;
+        }
+        if (!lista.length) return res;
+        if (!montado()) {
+          res.esperan = lista.length;
+          registro(`El TOSHIBA no est\xE1 conectado: ${lista.length} ${lista.length === 1 ? "documento espera" : "documentos esperan"} en la nube. No se borra nada.`);
+          return res;
+        }
+        for (const { claveM } of lista) {
+          const t = fallidos.get(claveM);
+          if (t && ahora() - t < REINTENTO_MS) continue;
+          const r = await recogerUna(nube, claveM, { db, registro });
+          if (r.ok) {
+            fallidos.delete(claveM);
+            res.recogidos.push(r);
+          } else {
+            fallidos.set(claveM, ahora());
+            registro(`NO copiado ${claveM}: ${r.error}. Sigue en la nube.`);
+            res.fallos.push({ claveM, error: r.error });
+          }
+        }
+        return res;
+      }
+      var puedeSubir = (sesion) => Boolean(sesion && puede(sesion.rol, "documentos", "crear") && puede(sesion.rol, "certificaciones", "ver") && !["subcontrata", "operarioSubcontrata"].includes(sesion.rol));
+      var puedeVer = (sesion) => Boolean(sesion && puede(sesion.rol, "certificaciones", "ver"));
+      function guardarDirecto(repo, sesion, { obraId, nombre, bytes, meta = {} } = {}, { registro = crearRegistro() } = {}) {
+        if (!puedeSubir(sesion)) return { ok: false, error: "Tu rol no mete documentos en el buz\xF3n." };
+        if (!obraId || !repo.leer("obras", sesion, obraId)) return { ok: false, error: "No se encuentra la obra." };
+        const buf = Buffer.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []));
+        const c = B.comprobar(nombre, buf.length);
+        if (!c.ok) return { ok: false, error: c.error };
+        const sha2562 = crypto2.createHash("sha256").update(buf).digest("hex");
+        const db = repo.db;
+        const base = { sha256: sha2562, nombre: B.nombreFichero(nombre), obraId, meta, bytes: buf.length, origen: "escritorio", subidoPor: sesion.personaId, subidoEn: ahoraIso() };
+        if (montado()) {
+          const obra = obraDe(db, obraId);
+          const carpeta = path.join(raiz(), ...B.carpetaDestino({ obra, ...B.metaLimpia(meta) }));
+          fs.mkdirSync(carpeta, { recursive: true });
+          const tmp = path.join(carpeta, `.${sha2562.slice(0, 16)}.buzon-tmp`);
+          fs.writeFileSync(tmp, buf);
+          const r = colocar(db, { ...base, tmp }, { registro });
+          return r.ok ? { ok: true, id: r.fila.id, estado: "toshiba", repetido: Boolean(r.repetido) } : { ok: false, error: r.error };
+        }
+        const id = idDe(obraId, sha2562);
+        fs.mkdirSync(dirCola(), { recursive: true });
+        const enCola = path.join(dirCola(), `${id}.bin`);
+        fs.writeFileSync(enCola, buf);
+        if (shaDeFichero(enCola) !== sha2562) {
+          fs.rmSync(enCola, { force: true });
+          return { ok: false, error: "No se ha podido guardar en la cola del Mac." };
+        }
+        fs.writeFileSync(path.join(dirCola(), `${id}.json`), JSON.stringify({ ...base, meta: B.metaLimpia(meta) }));
+        const m = B.metaLimpia(meta);
+        guardarFila(db, {
+          id,
+          obraId,
+          nombre: base.nombre,
+          tipo: m.tipo,
+          mes: m.mes,
+          industrial: m.industrial,
+          proveedorId: m.proveedorId,
+          bytes: buf.length,
+          sha256: sha2562,
+          estado: "cola",
+          origen: "escritorio",
+          ruta: null,
+          subidoPor: sesion.personaId,
+          subidoEn: base.subidoEn,
+          aviso: "El TOSHIBA no est\xE1 conectado: espera en el Mac.",
+          ...m.propuesta ? { propuesta: JSON.stringify(m.propuesta) } : {},
+          ...m.confirmado ? { confirmado: JSON.stringify(m.confirmado) } : {}
+        });
+        registro(`En cola (sin TOSHIBA): ${base.nombre} \u2192 ${enCola}`);
+        return { ok: true, id, estado: "cola", aviso: "El TOSHIBA no est\xE1 conectado: se guarda en el Mac y se copia en cuanto lo conectes." };
+      }
+      function vaciarCola({ db, registro = crearRegistro() } = {}) {
+        const res = { pasados: 0, fallos: [] };
+        if (!db || !montado()) return res;
+        let fichas = [];
+        try {
+          fichas = fs.readdirSync(dirCola()).filter((f) => /\.json$/.test(f));
+        } catch {
+          return res;
+        }
+        for (const f of fichas) {
+          const ficha = path.join(dirCola(), f);
+          const bin = ficha.replace(/\.json$/, ".bin");
+          try {
+            const x = JSON.parse(fs.readFileSync(ficha, "utf8"));
+            const r = colocar(db, { ...x, tmp: bin }, { registro });
+            if (!r.ok) throw new Error(r.error);
+            fs.rmSync(ficha, { force: true });
+            res.pasados += 1;
+          } catch (e) {
+            res.fallos.push({ ficha: f, error: e.message });
+            registro(`Cola: ${f}: ${e.message}`);
+          }
+        }
+        return res;
+      }
+      function crearVigia({ nube, db, registro = crearRegistro(), cada = 18e4, alTerminar = null } = {}) {
+        let enMarcha = false;
+        let ultima = 0;
+        const fallidos = /* @__PURE__ */ new Map();
+        return {
+          tocar() {
+            if (enMarcha || Date.now() - ultima < cada || !db) return false;
+            enMarcha = true;
+            ultima = Date.now();
+            (async () => {
+              const c = vaciarCola({ db, registro });
+              const r = await recogerNube({ nube, db, registro, fallidos });
+              if (alTerminar && (c.pasados || r.recogidos.length)) alTerminar({ cola: c, nube: r });
+            })().catch((e) => registro(`Buz\xF3n: ${e.message}`)).finally(() => {
+              enMarcha = false;
+            });
+            return true;
+          }
+        };
+      }
+      var LEE_TABLAS = /\.(xlsx|xlsm|pdf)$/i;
+      var resumenTipo = (t) => B.NOMBRE_TIPO[t] || t;
+      var json = (t) => {
+        try {
+          return t ? JSON.parse(t) : null;
+        } catch {
+          return null;
+        }
+      };
+      var puedeColgar = (sesion) => Boolean(sesion && puedeVer(sesion) && puede(sesion.rol, "commissioning", "editar"));
+      var equiposDe = (repo, sesion, obraId) => repo.listar("equiposObra", sesion, { condicion: "obraId = ?", params: [obraId] });
+      var enlaceDe = (fila) => path.join(raiz(), fila.ruta || "");
+      function textoDe(abs, nombre) {
+        const ext = path.extname(nombre).toLowerCase();
+        try {
+          if (ext === ".pdf") {
+            try {
+              require_pdfFuentes();
+            } catch {
+            }
+            const r = require_pdf().leerPdf(fs.readFileSync(abs));
+            return { texto: String(r.texto || "").slice(0, 2e5), escaneado: Boolean(r.escaneado) };
+          }
+          if (/\.(xlsx|xlsm|xls)$/.test(ext)) {
+            const l = require_entradaCertIndustriales().leerDocumento(fs.readFileSync(abs), nombre);
+            const t = (l.hojas || []).map((h) => (h.filas || []).slice(0, 300).map((f) => (f || []).filter((c) => c !== null && c !== "").join(" ")).join("\n")).join("\n");
+            return { texto: t.slice(0, 2e5), escaneado: false };
+          }
+          if (ext === ".csv") return { texto: fs.readFileSync(abs, "utf8").slice(0, 2e5), escaneado: false };
+        } catch {
+        }
+        return { texto: "", escaneado: false };
+      }
+      var miraCx = (tipo) => B.esTipoCx(tipo) || tipo === "certificado" || tipo === "otro";
+      function propuestaCx(repo, sesion, fila, abs) {
+        const CX = require_buzonCx();
+        const { texto, escaneado } = abs ? textoDe(abs, fila.nombre) : { texto: "", escaneado: false };
+        const p = CX.propuesta({ nombre: fila.nombre, texto, equipos: equiposDe(repo, sesion, fila.obraId), escaneado, tipoElegido: B.esTipoCx(fila.tipo) ? fila.tipo : null });
+        const previa = json(fila.propuesta);
+        if (p && previa && previa.iarvis) p.iarvis = previa.iarvis;
+        return p;
+      }
+      function confirmar(repo, sesion, id, respuestas = {}, { registro = crearRegistro() } = {}) {
+        if (!puedeColgar(sesion)) return { ok: false, error: "Tu rol no cuelga papeles en las fichas de los equipos." };
+        const fila = repo.leer("buzonDocumentos", sesion, id);
+        if (!fila) return { ok: false, error: "No se encuentra el documento." };
+        if (!fila.ruta || !["toshiba", "leido"].includes(fila.estado)) return { ok: false, error: "El documento a\xFAn no est\xE1 en el TOSHIBA: la confirmaci\xF3n se guarda en la nube y se cuelga al copiarlo." };
+        const CX = require_buzonCx();
+        const equipos = equiposDe(repo, sesion, fila.obraId);
+        let prop = json(fila.propuesta);
+        if (!prop) {
+          const abs = enlaceDe(fila);
+          prop = propuestaCx(repo, sesion, fila, fs.existsSync(abs) ? abs : null);
+        }
+        if (!prop) prop = { cx: true, tipoCx: null, tags: [], porConfirmar: [], dudas: [], avisos: [], seguridad: "baja" };
+        const r = CX.resolver(prop, respuestas, equipos);
+        const confirmado = { tipo: respuestas.tipo || prop.tipoCx, equipoIds: r.tags ? r.tags.map((t) => t.equipoId) : [], foto: respuestas.foto || null, por: sesion.personaId || sesion.rol, en: ahoraIso() };
+        if (r.error) return { ok: false, error: r.error };
+        if (r.noEsCx) {
+          const resumen2 = "No es papel de un equipo: queda archivado en el TOSHIBA.";
+          guardarFila(repo.db, {
+            id,
+            confirmado: JSON.stringify(confirmado),
+            colgado: JSON.stringify({ noEsCx: true }),
+            estado: "leido",
+            leidoEn: fila.leidoEn || ahoraIso(),
+            resultado: JSON.stringify({ que: "archivado", resumen: resumen2 })
+          });
+          return { ok: true, id, resumen: resumen2, colgados: 0, versiones: 0 };
+        }
+        const enlace = enlaceDe(fila);
+        const filas = r.tags.map((t) => equipos.find((e) => e.id === t.equipoId)).filter(Boolean);
+        const plan = CX.planColgar(filas, r, enlace);
+        const hechos = [];
+        for (const c of plan.cambios) {
+          try {
+            repo.modificar("equiposObra", sesion, c.equipoId, c.cambios);
+            hechos.push({ equipoId: c.equipoId, tag: c.tag });
+          } catch (e) {
+            registro(`Buz\xF3n: no se ha podido colgar ${fila.nombre} en ${c.tag}: ${e.message}`);
+            plan.versiones.push({ equipoId: c.equipoId, tag: c.tag, campo: r.campo, vigente: null, error: e.message });
+          }
+        }
+        const colgado = {
+          tipoCx: r.tipoCx,
+          nombreTipo: r.nombreTipo,
+          columna: r.columna,
+          campo: r.campo,
+          enlace,
+          en: hechos,
+          versiones: plan.versiones,
+          iguales: plan.iguales,
+          porConfirmar: r.tags.length ? r.porConfirmar || [] : [.../* @__PURE__ */ new Set([...prop.porConfirmar || []])],
+          estanqueidad: r.estanqueidad || null,
+          incompleta: Boolean(r.estanqueidad && !r.estanqueidad.completa),
+          avisos: r.avisos || [],
+          cuando: ahoraIso()
+        };
+        const partes = [];
+        if (hechos.length) partes.push(`${r.nombreTipo}: colgado en ${hechos.length === 1 ? hechos[0].tag : `${hechos.length} equipos`}${r.columna ? ` (\xEDndice DF: ${r.columna})` : ""}`);
+        if (plan.versiones.length) partes.push(`${plan.versiones.length === 1 ? `${plan.versiones[0].tag} ya ten\xEDa uno` : `${plan.versiones.length} ya ten\xEDan uno`}: queda como versi\xF3n, no se pisa`);
+        if (plan.iguales.length) partes.push(`${plan.iguales.length} ya lo ten\xEDan colgado`);
+        if (!r.tags.length) partes.push("sin equipo: por confirmar (no se crea ninguno)");
+        if (colgado.incompleta) partes.push("estanqueidad incompleta: no cambia su estado");
+        const resumen = `${partes.join(" \xB7 ")}.`;
+        guardarFila(repo.db, {
+          id,
+          tipo: r.tipoCx,
+          confirmado: JSON.stringify(confirmado),
+          colgado: JSON.stringify(colgado),
+          propuesta: JSON.stringify({ ...prop, dudas: [] }),
+          estado: "leido",
+          leidoEn: fila.leidoEn || ahoraIso(),
+          resultado: JSON.stringify({ que: "colgado", modulo: "commissioning", resumen }),
+          aviso: null
+        });
+        registro(`Buz\xF3n: ${fila.nombre} \u2192 ${resumen}`);
+        return { ok: true, id, resumen, colgados: hechos.length, versiones: plan.versiones.length, iguales: plan.iguales.length, porConfirmar: colgado.porConfirmar };
+      }
+      function versionesDeEquipo(repo, sesion, obraId, equipoId) {
+        if (!puedeVer(sesion)) return [];
+        return repo.listar("buzonDocumentos", sesion, { condicion: "obraId = ? AND colgado IS NOT NULL", params: [obraId] }).map((f) => ({ f, c: json(f.colgado) })).filter(({ c }) => c && (c.versiones || []).some((v) => v.equipoId === equipoId)).map(({ f, c }) => ({ id: f.id, nombre: f.nombre, tipo: c.nombreTipo, campo: c.campo, enlace: c.enlace, cuando: c.cuando }));
+      }
+      function leerUno(repo, sesion, fila, abs) {
+        const ext = path.extname(fila.nombre).toLowerCase();
+        if (miraCx(fila.tipo)) {
+          const p = propuestaCx(repo, sesion, fila, abs);
+          if (p) {
+            guardarFila(repo.db, { id: fila.id, propuesta: JSON.stringify(p) });
+            const conf = json(fila.confirmado);
+            if (conf && puedeColgar(sesion)) {
+              const r = confirmar(repo, sesion, fila.id, conf);
+              if (r.ok) return { que: "colgado", modulo: "commissioning", resumen: r.resumen, yaGuardado: true };
+            }
+            const CX = require_buzonCx();
+            const cola = p.dudas.length ? `: ${p.dudas.length === 1 ? "una pregunta" : `${p.dudas.length} preguntas`} antes de colgarlo` : ": conf\xEDrmalo con un toque";
+            return { que: "propuesta", modulo: "commissioning", resumen: `Propuesta \u2014 ${CX.resumenPropuesta(p)}${cola}. No se cuelga solo.` };
+          }
+        }
+        if (fila.tipo === "certSubcontrata" && LEE_TABLAS.test(ext)) {
+          const EC = require_entradaCertIndustriales();
+          const r = EC.recibir(repo, sesion, fila.obraId, {
+            nombre: fila.nombre,
+            bytes: fs.readFileSync(abs),
+            fuente: "archivo",
+            ruta: abs,
+            copia: abs,
+            huella: fila.sha256,
+            periodo: fila.mes || void 0,
+            pedidoId: void 0,
+            guardarOriginal: false
+          });
+          if (!r.ok) return { espera: true, aviso: r.error };
+          return {
+            que: "propuesta",
+            modulo: "certIndustrialesEntradas",
+            entradaId: r.id,
+            resumen: r.error ? `Propuesta sin lectura: ${r.error}` : `Propuesta en Certificaciones de industriales${r.pedido ? ` (pedido ${r.pedido})` : ""}, ${r.lineas || 0} l\xEDneas: no cuenta hasta validarla.`
+          };
+        }
+        if (fila.tipo === "boq" && /\.(xlsx|xlsm)$/i.test(ext)) {
+          const p = require_importadoresAuto().proponerPresupuesto(abs);
+          return { que: "propuesta", modulo: "presupuestos", resumen: `${p.resumen} No se toca el presupuesto: queda por revisar.` };
+        }
+        if (fila.tipo === "ipc" && LEE_TABLAS.test(ext)) {
+          const EC = require_entradaCertIndustriales();
+          const l = EC.leerDocumento(fs.readFileSync(abs), fila.nombre);
+          const filas = l.hojas ? l.hojas.reduce((n, h) => n + h.filas.length, 0) : 0;
+          return { que: "pendiente", modulo: "certificaciones", resumen: l.error ? `IPC guardado; no se ha podido leer: ${l.error}` : `IPC${fila.mes ? ` de ${fila.mes}` : ""} le\xEDdo (${filas} filas): pendiente de revisar en Certificaciones; no se aplica solo.` };
+        }
+        return { que: "archivado", resumen: `${resumenTipo(fila.tipo)} guardado en el TOSHIBA; este tipo no tiene lectura autom\xE1tica.` };
+      }
+      function procesar(repo, sesion, id) {
+        if (!puedeVer(sesion)) return { ok: false, error: "Tu rol no ve el buz\xF3n." };
+        const fila = repo.leer("buzonDocumentos", sesion, id);
+        if (!fila) return { ok: false, error: "No se encuentra el documento." };
+        if (fila.estado !== "toshiba") return { ok: true, igual: true, estado: fila.estado };
+        const abs = path.join(raiz(), fila.ruta || "");
+        if (!fila.ruta || !fs.existsSync(abs)) return { ok: false, error: montado() ? "El fichero ya no est\xE1 en el TOSHIBA." : "El TOSHIBA no est\xE1 conectado." };
+        let r;
+        try {
+          r = leerUno(repo, sesion, fila, abs);
+        } catch (e) {
+          r = { que: "error", resumen: `No se ha podido leer: ${e.message}` };
+        }
+        if (r.espera) {
+          guardarFila(repo.db, { id, aviso: `Sin leer: ${r.aviso}` });
+          return { ok: true, espera: true, aviso: r.aviso };
+        }
+        if (r.yaGuardado) return { ok: true, id, que: r.que, modulo: r.modulo, resumen: r.resumen };
+        guardarFila(repo.db, { id, estado: r.que === "error" ? "error" : "leido", leidoEn: ahoraIso(), resultado: JSON.stringify(r), aviso: r.que === "error" ? r.resumen : null });
+        return { ok: true, id, ...r };
+      }
+      function procesarNuevos(repo, sesion, { obraId = null } = {}) {
+        if (!puedeVer(sesion)) return { ok: false, error: "Tu rol no ve el buz\xF3n." };
+        const filas = repo.listar("buzonDocumentos", sesion, obraId ? { condicion: "obraId = ? AND estado = ?", params: [obraId, "toshiba"] } : { condicion: "estado = ?", params: ["toshiba"] });
+        const res = { ok: true, leidos: 0, esperan: 0, errores: 0, detalle: [] };
+        for (const f of filas) {
+          const r = procesar(repo, sesion, f.id);
+          if (!r.ok || r.que === "error") res.errores += 1;
+          else if (r.espera) res.esperan += 1;
+          else if (!r.igual) res.leidos += 1;
+          res.detalle.push({ nombre: f.nombre, tipo: f.tipo, resumen: r.resumen || r.aviso || r.error || null });
+        }
+        return res;
+      }
+      function listar(repo, sesion, obraId, { enNavegador = false } = {}) {
+        if (!puedeVer(sesion)) return { ok: false, error: "Tu rol no ve el buz\xF3n de documentos." };
+        if (!obraId || !repo.leer("obras", sesion, obraId)) return { ok: false, error: "No se encuentra la obra." };
+        const filas = repo.listar("buzonDocumentos", sesion, { condicion: "obraId = ?", params: [obraId], orden: "creadoEn DESC" }).map((f) => {
+          let resultado = null;
+          try {
+            resultado = f.resultado ? JSON.parse(f.resultado) : null;
+          } catch {
+            resultado = null;
+          }
+          const propuesta = json(f.propuesta);
+          const colgado = json(f.colgado);
+          return {
+            id: f.id,
+            nombre: f.nombre,
+            tipo: f.tipo,
+            mes: f.mes,
+            industrial: f.industrial,
+            bytes: f.bytes,
+            sha256: f.sha256,
+            estado: f.estado,
+            origen: f.origen,
+            carpeta: f.ruta ? String(f.ruta).replace(/\\/g, "/").replace(/\/[^/]*$/, "") : null,
+            subidoEn: f.subidoEn,
+            enToshibaEn: f.enToshibaEn,
+            leidoEn: f.leidoEn,
+            resumen: resultado && resultado.resumen,
+            aviso: f.aviso,
+            /* Commissioning: lo que propone la app (o Iarvis), lo que falta por decir y dónde quedó colgado. */
+            propuesta: propuesta && !colgado ? propuesta : null,
+            colgado,
+            porConfirmar: Boolean(propuesta && !colgado && ["toshiba", "leido"].includes(f.estado))
+          };
+        });
+        const cuenta = Object.fromEntries(B.ESTADOS.map((e) => [e.id, filas.filter((f) => f.estado === e.id).length]));
+        return { ok: true, filas, cuenta, toshiba: enNavegador ? null : montado(), puede: { subir: puedeSubir(sesion), procesar: puedeVer(sesion) && !enNavegador, colgar: puedeColgar(sesion) } };
+      }
+      module.exports = {
+        DISCO,
+        LOG,
+        disco,
+        raiz,
+        dirCola,
+        montado,
+        idDe,
+        alRecibir,
+        crearRegistro,
+        nombreLibre,
+        colocar,
+        recogerUna,
+        recogerNube,
+        guardarDirecto,
+        vaciarCola,
+        crearVigia,
+        procesar,
+        procesarNuevos,
+        listar,
+        puedeSubir,
+        puedeVer,
+        confirmar,
+        versionesDeEquipo,
+        puedeColgar,
+        textoDe
+      };
+    }
+  });
+
+  // shared/compras/pedidosPdf.js
+  var require_pedidosPdf = __commonJS({
+    "shared/compras/pedidosPdf.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function iniciarPedidosPdf() {
+        const llano = (v) => String(v ?? "").trim();
+        const normal = (v) => llano(v).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
+        const euros = (v) => v === null || v === void 0 || !Number.isFinite(v) ? null : Math.round(v * 100) / 100;
+        const redondear = (v, d = 4) => v === null || v === void 0 || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d;
+        const TOLERANCIA_TOTAL = 0.05;
+        function numero(v) {
+          if (typeof v === "number") return Number.isFinite(v) ? v : null;
+          let t = llano(v).replace(/[\s€$]|EUR/gi, "");
+          if (!t) return null;
+          const negativo = /^-|^\(.*\)$|-$/.test(t);
+          t = t.replace(/^[-(]|[)-]$/g, "");
+          if (!/^[\d.,]+$/.test(t)) return null;
+          if (t.includes(",") && t.includes(".")) {
+            t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
+          } else if (t.includes(",")) {
+            t = (t.match(/,/g) || []).length > 1 ? t.replace(/,/g, "") : t.replace(",", ".");
+          } else if ((t.match(/\./g) || []).length > 1 || /^\d{1,3}\.\d{3}$/.test(t)) {
+            t = t.replace(/\./g, "");
+          }
+          const n = Number(t);
+          if (!Number.isFinite(n)) return null;
+          return negativo ? -n : n;
+        }
+        function cantidadYUnidad(v) {
+          const m = llano(v).match(/^(-?[\d.,]+)\s*([a-zA-Zµ²³.\/]{1,8})?$/);
+          if (!m) return { cantidad: numero(v), unidad: null };
+          return { cantidad: numero(m[1]), unidad: m[2] ? m[2].replace(/\.$/, "") : null };
+        }
+        const RE_FECHA = /\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})\b/;
+        function fechaIso(t) {
+          const iso = llano(t).match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+          if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+          const m = llano(t).match(RE_FECHA);
+          if (!m) return null;
+          const d = Number(m[1]);
+          const mes = Number(m[2]);
+          let a = Number(m[3]);
+          if (a < 100) a += 2e3;
+          if (d < 1 || d > 31 || mes < 1 || mes > 12 || a < 2e3 || a > 2100) return null;
+          return `${a}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        }
+        const CAMPOS = [
+          ["referencia", /^(c[oó]d(igo)?\.?|ref(erencia)?\.?|art[ií]culo|art\.|item|n[º°o]\s*art\.?|code|part\s*n(o|umber)\.?)$/i],
+          ["descripcion", /^(descripci[oó]n|concepto|material|denominaci[oó]n|description|designaci[oó]n|producto|detalle)$/i],
+          ["unidad", /^(ud\.?|uds\.?\s*med\.?|unidad|u\.?\s*m\.?|unit|um)$/i],
+          ["cantidad", /^(cant(idad)?\.?|cdad\.?|uds\.?|unidades|qty|quantity|n[º°o]\s*uds\.?|medici[oó]n)$/i],
+          ["precio", /^(precio(\s*(unitario|ud\.?|unit\.?|neto))?|p\.?\s*u\.?|pvp|€\s*\/\s*ud|unit\s*price|precio\s*\/\s*ud)$/i],
+          ["descuento", /^(dto\.?|desc(uento)?\.?|%\s*dto\.?|dto\.?\s*%|bonif\.?)$/i],
+          ["importe", /^(importe(\s*(neto|total|l[ií]nea))?|total(\s*l[ií]nea)?|subtotal|amount|neto)$/i]
+        ];
+        function campoDe(texto, reglas = []) {
+          const t = llano(texto).replace(/[:]+$/, "");
+          for (const [campo, re] of reglas) if (re.test(t)) return campo;
+          for (const [campo, re] of CAMPOS) if (re.test(t)) return campo;
+          return null;
+        }
+        function cabecera(linea, reglasColumnas = []) {
+          const cols = [];
+          const vistos = /* @__PURE__ */ new Set();
+          for (const c of linea.columnas || []) {
+            const campo = campoDe(c.texto, reglasColumnas);
+            if (campo && !vistos.has(campo)) {
+              cols.push({ campo, x: c.x });
+              vistos.add(campo);
+            }
+          }
+          const utiles = cols.filter((c) => ["referencia", "descripcion", "unidad", "cantidad", "precio", "importe"].includes(c.campo));
+          if (utiles.length < 3 || !vistos.has("cantidad") || !(vistos.has("descripcion") || vistos.has("referencia"))) return null;
+          return cols.sort((a, b) => a.x - b.x);
+        }
+        const RE_FIN_TABLA = /^(total|subtotal|suma|base\s*imponible|importe\s*total|i\.?v\.?a\.?|neto|observaciones|forma\s*de\s*pago|condiciones)\b/i;
+        function repartir(linea, cols) {
+          const fila = {};
+          for (const c of linea.columnas || []) {
+            let mejor = null;
+            let dist = Infinity;
+            for (const h of cols) {
+              const d = Math.abs(c.x - h.x);
+              if (d < dist) {
+                dist = d;
+                mejor = h;
+              }
+            }
+            if (!mejor) continue;
+            fila[mejor.campo] = fila[mejor.campo] ? `${fila[mejor.campo]} ${c.texto}` : c.texto;
+          }
+          return fila;
+        }
+        const REGLAS_PROVEEDOR = [];
+        function compilarRegla(r) {
+          if (!r || !r.nombre || !r.detectar) return null;
+          const re = (t) => t instanceof RegExp ? t : t ? new RegExp(t, "i") : null;
+          try {
+            return {
+              nombre: llano(r.nombre),
+              detectar: re(r.detectar),
+              numero: re(r.numero),
+              fecha: re(r.fecha),
+              columnas: Object.entries(r.columnas || {}).map(([campo, t]) => [campo, re(t)]).filter(([, x]) => x)
+            };
+          } catch {
+            return null;
+          }
+        }
+        const RE_NUMERO = [
+          /\b(?:n[º°o]\.?\s*(?:de\s*)?pedido|pedido\s*(?:de\s*compra\s*)?(?:n[º°o]\.?|num(?:ero)?\.?|#)?|purchase\s*order(?:\s*n[º°o]\.?)?|order\s*(?:n[º°o]\.?|number|#)|p\.?\s*o\.?\s*(?:n[º°o]\.?|#))\s*[:.\-]?\s*([A-Z0-9][A-Z0-9\-\/._]{1,30})/i
+        ];
+        const RE_PROVEEDOR = /\b(?:proveedor|supplier|vendor|raz[oó]n\s*social\s*proveedor)\s*[:.]?\s*(.*)$/i;
+        const RE_ETIQUETA_FECHA = /\b(?:fecha(?:\s*(?:de\s*)?(?:pedido|emisi[oó]n|documento))?|date|order\s*date)\s*[:.]?\s*(.*)$/i;
+        const ETIQUETAS_TOTAL = [
+          ["baseImponible", /^(base\s*imponible|total\s*base|base)\b/i],
+          ["totalNeto", /^(total\s*neto|importe\s*neto|neto|subtotal|suma)\b/i],
+          ["totalPedido", /^(total\s*(del\s*)?pedido|importe\s*total|total\s*importe|total\s*sin\s*iva|total)\b/i]
+        ];
+        function ultimoNumero(cols) {
+          for (let i = cols.length - 1; i >= 0; i -= 1) {
+            const n = numero(cols[i].texto);
+            if (n !== null) return n;
+            const m = llano(cols[i].texto).match(/(-?[\d.,]+)\s*€?$/);
+            if (m && numero(m[1]) !== null) return numero(m[1]);
+          }
+          return null;
+        }
+        function leerCabecera(lineas, regla) {
+          const r = { proveedor: null, numero: null, fecha: null, totales: {} };
+          const texto = lineas.map((l) => l.texto).join("\n");
+          if (regla) {
+            r.proveedor = regla.nombre;
+            if (regla.numero) {
+              const m = texto.match(regla.numero);
+              if (m) r.numero = llano(m[1] || m[0]);
+            }
+            if (regla.fecha) {
+              const m = texto.match(regla.fecha);
+              if (m) r.fecha = fechaIso(m[1] || m[0]);
+            }
+          }
+          for (let i = 0; i < lineas.length; i += 1) {
+            const l = lineas[i];
+            const t = l.texto;
+            if (!r.numero) {
+              for (const re of RE_NUMERO) {
+                const m = t.match(re);
+                if (m && /\d/.test(m[1]) && !RE_FECHA.test(m[1])) {
+                  r.numero = m[1].replace(/[.:]$/, "");
+                  break;
+                }
+              }
+            }
+            if (!r.proveedor) {
+              const m = t.match(RE_PROVEEDOR);
+              if (m) {
+                const col = (l.columnas || []).findIndex((c) => RE_PROVEEDOR.test(c.texto));
+                const resto = llano(col >= 0 ? (l.columnas[col].texto.match(RE_PROVEEDOR) || [])[1] : m[1]);
+                const sig = col >= 0 && l.columnas[col + 1] ? llano(l.columnas[col + 1].texto) : "";
+                const debajo = lineas[i + 1] ? llano(lineas[i + 1].columnas && lineas[i + 1].columnas[0] ? lineas[i + 1].columnas[0].texto : lineas[i + 1].texto) : "";
+                const v = resto || sig || debajo;
+                if (v && !RE_FECHA.test(v) && v.length <= 120) r.proveedor = v.replace(/^[:.\s]+/, "");
+              }
+            }
+            if (!r.fecha) {
+              const m = t.match(RE_ETIQUETA_FECHA);
+              if (m) {
+                const f = fechaIso(m[1]) || fechaIso((lineas[i + 1] || {}).texto);
+                if (f) r.fecha = f;
+              }
+            }
+            const primera = llano(l.columnas && l.columnas[0] && l.columnas[0].texto || t);
+            for (const [clave, re] of ETIQUETAS_TOTAL) {
+              if (re.test(primera) && !/iva\b|i\.v\.a/i.test(primera.replace(/sin\s*iva/i, "")) && r.totales[clave] === void 0) {
+                const n = ultimoNumero(l.columnas && l.columnas.length ? l.columnas : [{ texto: t }]);
+                if (n !== null) r.totales[clave] = n;
+                break;
+              }
+            }
+          }
+          if (!r.fecha) {
+            const m = texto.match(RE_FECHA);
+            if (m) r.fecha = fechaIso(m[0]);
+          }
+          return r;
+        }
+        function leerTabla(paginas, regla) {
+          const lineas = [];
+          const noLeido = [];
+          let cols = null;
+          let terminada = false;
+          for (const pag of paginas) {
+            let enTabla = Boolean(cols);
+            let previa = null;
+            for (const l of pag.lineas || []) {
+              if (terminada) break;
+              const cab = cabecera(l, regla ? regla.columnas : []);
+              if (cab) {
+                cols = cab;
+                enTabla = true;
+                previa = null;
+                continue;
+              }
+              if (!cols || !enTabla) continue;
+              const primera = llano((l.columnas[0] || {}).texto);
+              if (RE_FIN_TABLA.test(primera) || RE_FIN_TABLA.test(l.texto)) {
+                terminada = true;
+                break;
+              }
+              const f = repartir(l, cols);
+              const { cantidad, unidad } = cantidadYUnidad(f.cantidad);
+              const tieneNumeros = ["cantidad", "precio", "importe"].some((k) => f[k] && numero(f[k]) !== null);
+              if ((f.descripcion || f.referencia) && cantidad !== null && cantidad > 0) {
+                const precioBruto = f.precio !== void 0 ? numero(f.precio) : null;
+                const dto = f.descuento !== void 0 ? numero(String(f.descuento).replace("%", "")) : null;
+                const importe = f.importe !== void 0 ? numero(f.importe) : null;
+                const precio = importe !== null ? importe / cantidad : precioBruto !== null ? precioBruto * (1 - (dto || 0) / 100) : null;
+                const linea = {
+                  referencia: llano(f.referencia) || null,
+                  descripcion: llano(f.descripcion) || llano(f.referencia),
+                  unidad: llano(f.unidad) || unidad || null,
+                  cantidad: redondear(cantidad),
+                  precio: redondear(precio),
+                  importe: importe !== null ? euros(importe) : precio !== null ? euros(precio * cantidad) : null,
+                  precioTarifa: precioBruto,
+                  descuento: dto,
+                  avisos: []
+                };
+                if (importe !== null && precioBruto !== null) {
+                  const esperado = precioBruto * cantidad * (1 - (dto || 0) / 100);
+                  if (Math.abs(esperado - importe) > Math.max(0.05, Math.abs(importe) * 5e-3)) {
+                    linea.avisos.push(`cantidad \xD7 precio${dto ? " \u2212 dto" : ""} = ${euros(esperado)} y el importe dice ${euros(importe)}`);
+                  }
+                }
+                if (precio === null) linea.avisos.push("sin precio");
+                lineas.push(linea);
+                previa = linea;
+                continue;
+              }
+              const soloTexto = !tieneNumeros && Object.keys(f).every((k) => k === "descripcion" || k === "referencia");
+              if (previa && soloTexto && f.descripcion && llano(f.descripcion).length < 300) {
+                previa.descripcion = `${previa.descripcion} ${llano(f.descripcion)}`.slice(0, 500);
+                continue;
+              }
+              if (/^p[aá]g(ina)?\.?\s*\d|^page\s*\d|^\d+\s*(\/|de)\s*\d+$/i.test(l.texto)) continue;
+              noLeido.push(l.texto);
+              previa = null;
+            }
+          }
+          return { lineas, noLeido, conCabecera: Boolean(cols) };
+        }
+        function leerPedido(pdf = {}, { reglas = [], nombreArchivo = "" } = {}) {
+          const paginas = Array.isArray(pdf.paginas) && pdf.paginas.length ? pdf.paginas : [{ lineas: pdf.lineas || [] }];
+          const todas = paginas.flatMap((p) => p.lineas || []);
+          const texto = todas.map((l) => l.texto).join("\n");
+          const avisos = [...pdf.avisos || []];
+          const noLeido = [];
+          const compiladas = [...reglas, ...REGLAS_PROVEEDOR].map(compilarRegla).filter(Boolean);
+          const regla = compiladas.find((r) => r.detectar.test(texto)) || null;
+          if (!todas.length) {
+            return {
+              proveedor: null,
+              numero: null,
+              fecha: null,
+              lineas: [],
+              total: null,
+              totales: {},
+              sumaLineas: 0,
+              cuadra: false,
+              regla: null,
+              modo: "vacio",
+              noLeido: ["todo: el PDF no tiene texto (\xBFescaneado?)"],
+              avisos
+            };
+          }
+          const cab = leerCabecera(todas, regla);
+          if (!cab.numero && nombreArchivo) {
+            const m = llano(nombreArchivo).match(/(?:pedido|ped|po|oc)[\s_\-.]*n?[º°o]?[\s_\-.]*([A-Z0-9][A-Z0-9\-_]{2,})/i);
+            if (m) {
+              cab.numero = m[1];
+              avisos.push("El n\xBA de pedido sale del nombre del archivo.");
+            }
+          }
+          const tabla = leerTabla(paginas, regla);
+          noLeido.push(...tabla.noLeido.map((t2) => `fila: ${t2}`));
+          if (!cab.proveedor) noLeido.push("proveedor");
+          if (!cab.numero) noLeido.push("n\xBA de pedido");
+          if (!cab.fecha) noLeido.push("fecha");
+          if (!tabla.conCabecera) noLeido.push("la tabla de l\xEDneas: no se encuentra la fila de cabecera (c\xF3digo, descripci\xF3n, cantidad, precio, importe)");
+          else if (!tabla.lineas.length) noLeido.push("ninguna l\xEDnea con descripci\xF3n y cantidad");
+          const sumaLineas = euros(tabla.lineas.reduce((s, l) => s + (l.importe || 0), 0));
+          const t = cab.totales;
+          const total = t.baseImponible ?? t.totalNeto ?? t.totalPedido ?? null;
+          const candidatos = [t.baseImponible, t.totalNeto, t.totalPedido].filter((v) => v !== void 0 && v !== null);
+          const cuadra = candidatos.some((v) => Math.abs(v - sumaLineas) <= TOLERANCIA_TOTAL);
+          if (total === null) avisos.push("No se encuentra el total del pedido: no se puede comprobar la suma de las l\xEDneas.");
+          else if (!cuadra) avisos.push(`La suma de las l\xEDneas (${sumaLineas}) no cuadra con el total del PDF (${total}): diferencia ${euros(sumaLineas - total)}.`);
+          const sinPrecio = tabla.lineas.filter((l) => l.precio === null).length;
+          if (sinPrecio) avisos.push(`${sinPrecio} l\xEDnea(s) sin precio.`);
+          for (const [i, l] of tabla.lineas.entries()) for (const a of l.avisos) avisos.push(`L\xEDnea ${i + 1}: ${a}.`);
+          if (tabla.lineas.length > 300) avisos.push("M\xE1s de 300 l\xEDneas: el pedido se partir\xE1 al guardarlo.");
+          return {
+            proveedor: cab.proveedor,
+            numero: cab.numero,
+            fecha: cab.fecha,
+            lineas: tabla.lineas.map(({ avisos: _a, ...l }) => l),
+            total,
+            totales: t,
+            sumaLineas,
+            cuadra,
+            regla: regla ? regla.nombre : null,
+            modo: regla ? "regla" : "generico",
+            noLeido,
+            avisos
+          };
+        }
+        function completo(r) {
+          return Boolean(r && r.proveedor && r.numero && r.lineas && r.lineas.length);
+        }
+        (function exportar(API) {
+          if (typeof module !== "undefined" && module.exports) module.exports = API;
+          if (typeof window !== "undefined") window.PEDIDOS_PDF = API;
+        })({ leerPedido, completo, numero, fechaIso, cabecera, REGLAS_PROVEEDOR, compilarRegla });
+      })();
+    }
+  });
+
+  // shared/compras/conciliacion.js
+  var require_conciliacion = __commonJS({
+    "shared/compras/conciliacion.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function iniciarConciliacion() {
+        const TOL = 1e-3;
+        const llano = (v) => String(v ?? "").trim();
+        const normal = (v) => llano(v).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
+        const codigoNormal = (v) => normal(v).replace(/[^a-z0-9]/g, "");
+        const red = (v, d = 3) => v === null || v === void 0 || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d;
+        const euros = (v) => red(v, 2);
+        function numero(v) {
+          if (typeof v === "number") return Number.isFinite(v) ? v : null;
+          let t = llano(v).replace(/[\s€]/g, "");
+          if (!t) return null;
+          if (t.includes(",") && t.includes(".")) t = t.lastIndexOf(",") > t.lastIndexOf(".") ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
+          else if (t.includes(",")) t = t.replace(",", ".");
+          else if ((t.match(/\./g) || []).length > 1) t = t.replace(/\./g, "");
+          const n = Number(t);
+          return Number.isFinite(n) ? n : null;
+        }
+        const SINONIMOS_UNIDAD = {
+          u: "ud",
+          ud: "ud",
+          uds: "ud",
+          un: "ud",
+          und: "ud",
+          unidad: "ud",
+          unidades: "ud",
+          pza: "ud",
+          pzas: "ud",
+          pieza: "ud",
+          piezas: "ud",
+          pc: "ud",
+          pcs: "ud",
+          ea: "ud",
+          m: "m",
+          ml: "m",
+          mts: "m",
+          metro: "m",
+          metros: "m",
+          mlineal: "m",
+          m2: "m2",
+          "m\xB2": "m2",
+          m3: "m3",
+          "m\xB3": "m3",
+          kg: "kg",
+          kgs: "kg",
+          l: "l",
+          litro: "l",
+          litros: "l"
+        };
+        function unidad(v) {
+          const t = normal(v).replace(/[.\s]/g, "");
+          if (!t) return null;
+          return SINONIMOS_UNIDAD[t] || t;
+        }
+        const chocan = (a, b) => Boolean(unidad(a) && unidad(b) && unidad(a) !== unidad(b));
+        const VACIAS = /* @__PURE__ */ new Set([
+          "de",
+          "del",
+          "la",
+          "el",
+          "los",
+          "las",
+          "y",
+          "e",
+          "o",
+          "en",
+          "con",
+          "para",
+          "por",
+          "a",
+          "al",
+          "un",
+          "una",
+          "sin",
+          "tipo",
+          "ud",
+          "uds",
+          "segun",
+          "incluso",
+          "incl",
+          "p",
+          "pp",
+          "mm",
+          "of",
+          "the",
+          "and",
+          "for",
+          "with"
+        ]);
+        function palabras(t) {
+          return [...new Set(normal(t).split(/[^a-z0-9]+/).filter((w) => w && !VACIAS.has(w) && (w.length > 1 || /\d/.test(w))))];
+        }
+        function parecido(a, b) {
+          const A = Array.isArray(a) ? a : palabras(a);
+          const B = Array.isArray(b) ? b : palabras(b);
+          if (!A.length || !B.length) return 0;
+          const sb = new Set(B);
+          const comun = A.filter((w) => sb.has(w)).length;
+          if (!comun) return 0;
+          const dice = 2 * comun / (A.length + B.length);
+          const solape = comun / Math.min(A.length, B.length);
+          return red(0.5 * dice + 0.5 * solape, 3);
+        }
+        const preparadas = typeof WeakMap === "function" ? /* @__PURE__ */ new WeakMap() : null;
+        function prepararPartidas(partidas) {
+          const ya = preparadas && preparadas.get(partidas);
+          if (ya && ya.n === partidas.length) return ya;
+          const x = {
+            n: partidas.length,
+            porCodigo: new Map(partidas.map((p) => [codigoNormal(p.codigo), p])),
+            codigos: partidas.map((p) => normal(p.codigo)),
+            palabras: partidas.map((p) => palabras(p.resumen)),
+            indice: /* @__PURE__ */ new Map()
+          };
+          x.palabras.forEach((ws, i) => {
+            for (const w of ws) {
+              const l = x.indice.get(w);
+              if (l) l.push(i);
+              else x.indice.set(w, [i]);
+            }
+          });
+          if (preparadas) preparadas.set(partidas, x);
+          return x;
+        }
+        function proponerPartida(linea = {}, partidas = [], { minimo = 0.34, cuantas = 3 } = {}) {
+          const prep = prepararPartidas(partidas);
+          const porCodigo = prep.porCodigo;
+          const fuera = (p, por, puntos, alternativas = []) => ({ codigo: String(p.codigo), resumen: p.resumen || "", unidad: p.unidad || null, por, puntos, alternativas });
+          const ya = linea.partidaCodigo && porCodigo.get(codigoNormal(linea.partidaCodigo));
+          if (ya) return fuera(ya, "pedido", 1);
+          const ref = codigoNormal(linea.referencia);
+          if (ref && porCodigo.has(ref)) return fuera(porCodigo.get(ref), "codigo", 1);
+          const enTexto = normal(linea.descripcion);
+          for (let i = 0; i < partidas.length; i += 1) {
+            const p = partidas[i];
+            const c = prep.codigos[i];
+            if (c.length >= 5 && /\d/.test(c) && enTexto.includes(c)) return fuera(p, "codigo", 1);
+          }
+          const pal = palabras(`${linea.descripcion || ""} ${linea.referencia || ""}`);
+          const comunes = /* @__PURE__ */ new Map();
+          for (const w of pal) for (const i of prep.indice.get(w) || []) comunes.set(i, (comunes.get(i) || 0) + 1);
+          const puntuadas = [...comunes.keys()].sort((a, b) => a - b).map((i) => {
+            const p = partidas[i];
+            const nb = prep.palabras[i].length;
+            const comun = comunes.get(i);
+            let s = red(0.5 * (2 * comun / (pal.length + nb)) + 0.5 * (comun / Math.min(pal.length, nb)), 3);
+            if (s && chocan(linea.unidad, p.unidad)) s = red(s * 0.8);
+            return { p, s };
+          }).filter((x) => x.s >= minimo).sort((a, b) => b.s - a.s);
+          if (!puntuadas.length) return null;
+          const [mejor, ...resto] = puntuadas;
+          return fuera(
+            mejor.p,
+            "descripcion",
+            mejor.s,
+            resto.slice(0, cuantas - 1).map((x) => ({ codigo: String(x.p.codigo), resumen: x.p.resumen || "", puntos: x.s }))
+          );
+        }
+        function leerCsv(texto = "") {
+          const t = String(texto || "").replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+          const primera = t.split("\n").find((l) => l.trim()) || "";
+          const sep = ["	", ";", ","].map((s) => [s, primera.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
+          const filas = [];
+          let fila = [];
+          let celda = "";
+          let comillas = false;
+          for (let i = 0; i < t.length; i += 1) {
+            const c = t[i];
+            if (comillas) {
+              if (c === '"' && t[i + 1] === '"') {
+                celda += '"';
+                i += 1;
+              } else if (c === '"') comillas = false;
+              else celda += c;
+            } else if (c === '"') comillas = true;
+            else if (c === sep) {
+              fila.push(celda);
+              celda = "";
+            } else if (c === "\n") {
+              fila.push(celda);
+              filas.push(fila);
+              fila = [];
+              celda = "";
+            } else celda += c;
+          }
+          if (celda !== "" || fila.length) {
+            fila.push(celda);
+            filas.push(fila);
+          }
+          return filas.filter((f) => f.some((x) => llano(x) !== ""));
+        }
+        function leerTablaFlexible(filas = [], campos = []) {
+          let mejor = null;
+          for (let i = 0; i < Math.min(filas.length, 40); i += 1) {
+            const cols = {};
+            (filas[i] || []).forEach((c, j) => {
+              const t = normal(c);
+              if (!t) return;
+              for (const [campo, re] of campos) {
+                if (cols[campo] === void 0 && re.test(t)) {
+                  cols[campo] = j;
+                  break;
+                }
+              }
+            });
+            const n = Object.keys(cols).length;
+            if (n >= 2 && (!mejor || n > mejor.n)) mejor = { i, cols, n };
+          }
+          if (!mejor) return { filas: [], columnas: {}, filaCabecera: null };
+          const salida = [];
+          for (let i = mejor.i + 1; i < filas.length; i += 1) {
+            const f = filas[i] || [];
+            if (f.every((c) => llano(c instanceof Date ? c.toISOString() : c) === "")) continue;
+            const o = { _fila: i + 1 };
+            for (const [campo, j] of Object.entries(mejor.cols)) o[campo] = f[j] instanceof Date ? f[j].toISOString().slice(0, 10) : f[j];
+            salida.push(o);
+          }
+          return { filas: salida, columnas: mejor.cols, filaCabecera: mejor.i + 1 };
+        }
+        const CAMPOS_RECUENTO = [
+          ["codigo", /^(c[oó]d(igo)?\.?|ref(erencia)?\.?|art[ií]culo|cod\.?\s*art|item|sku|code)\b/],
+          ["descripcion", /^(descripci[oó]n|denominaci[oó]n|material|concepto|producto|nombre|articulo\s*descr|description)/],
+          ["cantidad", /^(cant(idad)?\.?|uds\.?|unidades|stock|existencias?|recuento|contad[oa]s?|en\s*almac[eé]n|qty|quantity|real)\b/],
+          ["unidad", /^(ud\.?|unidad(\s*de\s*medida)?|u\.?\s*m\.?|unit)$/],
+          ["ubicacion", /^(ubicaci[oó]n|almac[eé]n|zona|estanter[ií]a|pasillo|lugar|location)/],
+          ["notas", /^(notas?|observaciones?|comentarios?)/]
+        ];
+        function lineasRecuento(filas = []) {
+          const t = leerTablaFlexible(filas, CAMPOS_RECUENTO);
+          if (t.filaCabecera === null || t.columnas.cantidad === void 0 || t.columnas.codigo === void 0 && t.columnas.descripcion === void 0) {
+            return { lineas: [], descartadas: [], error: "No se encuentra la fila de cabecera: hace falta una columna de cantidad y otra de c\xF3digo o de descripci\xF3n." };
+          }
+          const lineas = [];
+          const descartadas = [];
+          for (const f of t.filas) {
+            const cantidad = numero(f.cantidad);
+            const codigo = llano(f.codigo);
+            const descripcion = llano(f.descripcion);
+            if (!codigo && !descripcion || cantidad === null || cantidad < 0) {
+              descartadas.push({ fila: f._fila, motivo: !codigo && !descripcion ? "sin c\xF3digo ni descripci\xF3n" : "cantidad que no se entiende" });
+              continue;
+            }
+            lineas.push({ codigo: codigo || null, descripcion: descripcion || null, unidad: llano(f.unidad) || null, cantidad, ubicacion: llano(f.ubicacion) || null, notas: llano(f.notas) || null });
+          }
+          return { lineas, descartadas, columnas: t.columnas, filaCabecera: t.filaCabecera };
+        }
+        const CAMPOS_CERTIFICADO = [
+          ["codigo", /^(c[oó]d(igo)?\.?(\s*partida)?|partida|item|n[º°o]\s*partida|ref(erencia)?\.?|code)$/],
+          ["descripcion", /^(descripci[oó]n|resumen|concepto|denominaci[oó]n|description)/],
+          ["unidad", /^(ud\.?|unidad|u\.?\s*m\.?|unit)$/],
+          /* La CANTIDAD a origen; las columnas de importe (€) no valen. */
+          ["aOrigen", /^(?!.*(importe|€|eur|amount|precio|price))(.*\b(a\s*)?origen\b.*|.*acumulad[oa].*|cumulative.*qty|qty.*to\s*date|.*to\s*date.*)$/],
+          ["cantidad", /^(?!.*(importe|€|eur|amount|precio|price))(cant(idad)?\.?(\s*certificada)?|medici[oó]n(\s*certificada)?|certificad[oa]|quantity|qty)$/]
+        ];
+        function leerCertificado(filas = []) {
+          const t = leerTablaFlexible(filas, CAMPOS_CERTIFICADO);
+          const col = t.columnas.aOrigen !== void 0 ? "aOrigen" : t.columnas.cantidad !== void 0 ? "cantidad" : null;
+          if (t.filaCabecera === null || t.columnas.codigo === void 0 || !col) {
+            return { lineas: [], porCodigo: {}, error: "No se encuentra la cabecera: hace falta una columna de c\xF3digo de partida y otra de cantidad a origen." };
+          }
+          const lineas = [];
+          const porCodigo = {};
+          for (const f of t.filas) {
+            const codigo = llano(f.codigo);
+            const q = numero(f[col]);
+            if (!codigo || q === null) continue;
+            lineas.push({ codigo, descripcion: llano(f.descripcion) || null, unidad: llano(f.unidad) || null, aOrigen: q });
+            porCodigo[codigo] = red((porCodigo[codigo] || 0) + q);
+          }
+          return { lineas, porCodigo, columna: col, aviso: col === "cantidad" ? "No hay columna \xABa origen\xBB: se ha tomado la de cantidad; comprueba que es lo acumulado y no solo lo del mes." : null, filaCabecera: t.filaCabecera };
+        }
+        const MOTIVOS = {
+          sinPartida: "Sin partida: no se sabe cu\xE1nto se ha certificado",
+          unidadDistinta: "La unidad del pedido no es la de la partida",
+          unidadRecuento: "El recuento est\xE1 en otra unidad que el pedido",
+          sinPedido: "Est\xE1 en el almac\xE9n pero no sale de ning\xFAn pedido",
+          dudoso: "Cruzado por descripci\xF3n con poca seguridad"
+        };
+        function claveMaterial(f) {
+          const ref = codigoNormal(f.referencia);
+          if (ref) return `r:${ref}`;
+          return `d:${palabras(f.descripcion).join("-")}|${unidad(f.unidad) || ""}`;
+        }
+        function diferencias({ filas = [], recuento = [], certificado = null } = {}) {
+          const grupos = /* @__PURE__ */ new Map();
+          for (const f of filas) {
+            const k = claveMaterial(f);
+            if (!grupos.has(k)) grupos.set(k, { clave: k, filas: [], recuento: [], avisos: /* @__PURE__ */ new Set() });
+            grupos.get(k).filas.push(f);
+          }
+          const padre = new Map([...grupos.keys()].map((k) => [k, k]));
+          const raiz = (k) => {
+            while (padre.get(k) !== k) k = padre.get(k);
+            return k;
+          };
+          const unir = (ks) => {
+            const [a, ...r] = ks.map(raiz).sort();
+            for (const b of r) padre.set(b, a);
+            return a;
+          };
+          const porRef = /* @__PURE__ */ new Map();
+          const porPartida = /* @__PURE__ */ new Map();
+          const descripciones = [];
+          for (const [k, g] of grupos) {
+            for (const f of g.filas) {
+              const ref = codigoNormal(f.referencia);
+              if (ref) porRef.set(ref, k);
+              const pc = codigoNormal(f.partidaCodigo);
+              if (pc) {
+                if (!porPartida.has(pc)) porPartida.set(pc, /* @__PURE__ */ new Set());
+                porPartida.get(pc).add(k);
+              }
+            }
+            descripciones.push({ k, pal: palabras(g.filas.map((f) => f.descripcion).join(" ")) });
+          }
+          const sueltas = [];
+          const asignadas = [];
+          for (const r of recuento) {
+            const cod = codigoNormal(r.codigo);
+            let destino = null;
+            let por = null;
+            let puntos = 1;
+            let dudoso = false;
+            if (cod && porRef.has(cod)) {
+              destino = porRef.get(cod);
+              por = "codigo";
+            } else if (cod && porPartida.has(cod)) {
+              destino = unir([...porPartida.get(cod)]);
+              por = "partida";
+            } else {
+              const pal = palabras(`${r.descripcion || ""} ${r.codigo || ""}`);
+              const p = descripciones.map((d) => ({ k: d.k, s: parecido(pal, d.pal) })).filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s);
+              if (p.length) {
+                destino = p[0].k;
+                por = "descripcion";
+                puntos = p[0].s;
+                dudoso = p[0].s < 0.7 || p[1] && raiz(p[1].k) !== raiz(p[0].k) && p[1].s >= p[0].s - 0.05;
+              }
+            }
+            if (destino) asignadas.push({ r, destino, por, puntos, dudoso });
+            else sueltas.push(r);
+          }
+          const finales = /* @__PURE__ */ new Map();
+          for (const [k, g] of grupos) {
+            const rk = raiz(k);
+            if (!finales.has(rk)) finales.set(rk, { clave: rk, filas: [], recuento: [], avisos: /* @__PURE__ */ new Set() });
+            finales.get(rk).filas.push(...g.filas);
+          }
+          for (const a of asignadas) {
+            const g = finales.get(raiz(a.destino));
+            g.recuento.push({ ...a.r, cruzadoPor: a.por, puntos: a.puntos });
+            if (a.dudoso) g.avisos.add("dudoso");
+          }
+          for (const r of sueltas) {
+            const k = `s:${codigoNormal(r.codigo) || palabras(r.descripcion).join("-")}|${unidad(r.unidad) || ""}`;
+            if (!finales.has(k)) finales.set(k, { clave: k, filas: [], recuento: [], avisos: /* @__PURE__ */ new Set(["sinPedido"]) });
+            finales.get(k).recuento.push({ ...r, cruzadoPor: null, puntos: 0 });
+          }
+          const salida = [];
+          for (const g of finales.values()) {
+            const f0 = g.filas[0] || {};
+            const r0 = g.recuento[0] || {};
+            const unidadGrupo = f0.unidad || r0.unidad || null;
+            for (const f of g.filas) {
+              if ((f.avisos || []).some((a) => a === "sinPartida" || a === "partidaNoExiste")) g.avisos.add("sinPartida");
+              if ((f.avisos || []).includes("unidadDistinta")) g.avisos.add("unidadDistinta");
+            }
+            for (const r of g.recuento) if (g.filas.length && chocan(r.unidad, unidadGrupo)) g.avisos.add("unidadRecuento");
+            let teorico = 0;
+            let pesoCoste = 0;
+            let sumaCoste = 0;
+            let pesoVenta = 0;
+            let sumaVenta = 0;
+            let pedida = 0;
+            let recibida = 0;
+            let certificada = 0;
+            let teoricoSabido = true;
+            for (const f of g.filas) {
+              const pend = f.pendiente;
+              if (pend === null || pend === void 0) teoricoSabido = false;
+              teorico += pend || 0;
+              pedida += f.pedida || 0;
+              recibida += f.recibida || 0;
+              certificada += f.certificada || 0;
+              const peso = f.recibida || f.pedida || 0;
+              if (Number.isFinite(f.precioCoste) && f.precioCoste !== null) {
+                pesoCoste += peso;
+                sumaCoste += peso * f.precioCoste;
+              }
+              if (Number.isFinite(f.precio) && f.precio !== null && !(f.avisos || []).includes("unidadDistinta")) {
+                pesoVenta += peso;
+                sumaVenta += peso * f.precio;
+              }
+            }
+            const real = g.recuento.reduce((s, r) => s + (numero(r.cantidad) || 0), 0);
+            const diferencia = red(teorico - real);
+            const coste = pesoCoste > 0 ? red(sumaCoste / pesoCoste, 4) : null;
+            const venta = pesoVenta > 0 ? red(sumaVenta / pesoVenta, 4) : null;
+            const bloquean = ["sinPartida", "unidadDistinta", "unidadRecuento", "sinPedido"];
+            let estado;
+            if (!teoricoSabido || [...g.avisos].some((a) => bloquean.includes(a))) estado = "sinCruzar";
+            else if (diferencia > TOL) estado = "falta";
+            else if (diferencia < -TOL) estado = "sobra";
+            else estado = "cuadra";
+            salida.push({
+              clave: g.clave,
+              referencia: f0.referencia || r0.codigo || null,
+              descripcion: f0.descripcion || r0.descripcion || "",
+              unidad: unidadGrupo,
+              partidaCodigo: [...new Set(g.filas.map((f) => f.partidaCodigo).filter(Boolean))].join(", ") || null,
+              proveedor: [...new Set(g.filas.map((f) => f.proveedor).filter(Boolean))].join(", ") || null,
+              pedida: red(pedida),
+              recibida: red(recibida),
+              certificada: red(certificada),
+              teorico: teoricoSabido ? red(teorico) : null,
+              real: red(real),
+              diferencia,
+              falta: diferencia > TOL ? diferencia : 0,
+              sobra: diferencia < -TOL ? red(-diferencia) : 0,
+              coste,
+              venta,
+              importeCoste: coste !== null ? euros(diferencia * coste) : null,
+              importeVenta: venta !== null ? euros(diferencia * venta) : null,
+              estado,
+              avisos: [...g.avisos],
+              supuesto: g.filas.some((f) => f.recibidaSupuesta),
+              rastro: {
+                pedidos: g.filas.map((f) => ({
+                  clave: f.clave,
+                  pedidoId: f.pedidoId,
+                  pedido: f.pedido,
+                  lineaPedido: f.lineaPedido,
+                  proveedor: f.proveedor || null,
+                  pedida: f.pedida,
+                  recibida: f.recibida,
+                  recibidaSupuesta: Boolean(f.recibidaSupuesta),
+                  certificada: f.certificada,
+                  partidaCodigo: f.partidaCodigo || null,
+                  precioCoste: f.precioCoste ?? null,
+                  precioVenta: f.precio ?? null
+                })),
+                recuento: g.recuento.map((r) => ({ id: r.id || null, recuentoId: r.recuentoId || null, codigo: r.codigo || null, descripcion: r.descripcion || null, cantidad: r.cantidad, ubicacion: r.ubicacion || null, cruzadoPor: r.cruzadoPor, puntos: r.puntos })),
+                certificado: certificado || null
+              }
+            });
+          }
+          const orden = { falta: 0, sinCruzar: 1, sobra: 2, cuadra: 3 };
+          salida.sort((a, b) => orden[a.estado] - orden[b.estado] || (b.importeCoste || 0) - (a.importeCoste || 0) || String(a.descripcion).localeCompare(String(b.descripcion), "es"));
+          return { grupos: salida, totales: totalesDiferencias(salida) };
+        }
+        function totalesDiferencias(grupos = []) {
+          const t = { grupos: grupos.length, falta: 0, sobra: 0, cuadra: 0, sinCruzar: 0, faltaCoste: 0, faltaVenta: 0, sobraCoste: 0, sobraVenta: 0, faltaSinPrecio: 0 };
+          for (const g of grupos) {
+            t[g.estado] += 1;
+            if (g.estado === "falta") {
+              if (g.importeCoste === null) t.faltaSinPrecio += 1;
+              else t.faltaCoste += g.importeCoste;
+              if (g.importeVenta !== null) t.faltaVenta += g.importeVenta;
+            }
+            if (g.estado === "sobra") {
+              t.sobraCoste += -(g.importeCoste || 0);
+              t.sobraVenta += -(g.importeVenta || 0);
+            }
+          }
+          for (const k of ["faltaCoste", "faltaVenta", "sobraCoste", "sobraVenta"]) t[k] = euros(t[k]);
+          return t;
+        }
+        const ESTADOS = {
+          falta: { texto: "Falta (posible robo)", nivel: "mal" },
+          sobra: { texto: "Sobra", nivel: "aviso" },
+          cuadra: { texto: "Cuadra", nivel: "bien" },
+          sinCruzar: { texto: "Sin cruzar", nivel: "neutra" }
+        };
+        function tsvDiferencias(grupos = [], { conImporte = true } = {}) {
+          const n = (v, d = 3) => v === null || v === void 0 ? "" : String(red(Number(v), d)).replace(".", ",");
+          const cab = [
+            "Estado",
+            "C\xF3digo",
+            "Descripci\xF3n",
+            "Ud",
+            "Partida",
+            "Proveedor",
+            "Pedido",
+            "Recibido",
+            "Certificado",
+            "Deber\xEDa haber",
+            "Hay",
+            "Diferencia",
+            ...conImporte ? ["Coste ud", "Venta ud", "Importe a coste", "Importe a venta"] : [],
+            "Pedidos",
+            "Avisos"
+          ];
+          const filas = grupos.map((g) => [
+            (ESTADOS[g.estado] || {}).texto || g.estado,
+            g.referencia || "",
+            g.descripcion,
+            g.unidad || "",
+            g.partidaCodigo || "",
+            g.proveedor || "",
+            n(g.pedida),
+            n(g.recibida),
+            n(g.certificada),
+            n(g.teorico),
+            n(g.real),
+            n(g.diferencia),
+            ...conImporte ? [n(g.coste, 4), n(g.venta, 4), n(g.importeCoste, 2), n(g.importeVenta, 2)] : [],
+            [...new Set(g.rastro.pedidos.map((p) => p.pedido).filter(Boolean))].join(", "),
+            g.avisos.map((a) => MOTIVOS[a] || a).join("; ")
+          ].map((v) => String(v ?? "").replace(/[\t\r\n]+/g, " ")).join("	"));
+          return [cab.join("	"), ...filas].join("\n");
+        }
+        (function exportar(API) {
+          if (typeof module !== "undefined" && module.exports) module.exports = API;
+          if (typeof window !== "undefined") window.CONCILIACION_MOTOR = API;
+        })({
+          ESTADOS,
+          MOTIVOS,
+          numero,
+          unidad,
+          palabras,
+          parecido,
+          proponerPartida,
+          leerCsv,
+          leerTablaFlexible,
+          lineasRecuento,
+          leerCertificado,
+          diferencias,
+          totalesDiferencias,
+          tsvDiferencias,
+          claveMaterial
+        });
+      })();
+    }
+  });
+
+  // electron/data/conciliacionInventario.js
+  var require_conciliacionInventario = __commonJS({
+    "electron/data/conciliacionInventario.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var fs = require_fs();
+      var path = require_path();
+      var crypto2 = require_crypto();
+      var PP = require_pedidosPdf();
+      var C = require_conciliacion();
+      var INV = require_inventario2();
+      var P = require_pedidos2();
+      var RM = require_motor5();
+      var { puede } = require_roles();
+      var llano = (v) => String(v ?? "").trim();
+      var hoy = () => require_fecha().hoyLocal();
+      var no = (error) => ({ ok: false, error });
+      var leerJson = (t, d) => {
+        try {
+          const v = JSON.parse(t || "");
+          return v ?? d;
+        } catch {
+          return d;
+        }
+      };
+      var gestiona = (ses) => puede(ses.rol, "pedidos", "crear") && puede(ses.rol, "pedidos", "editar");
+      var MAX_PDF = 40 * 1024 * 1024;
+      var MAX_ARCHIVOS = 2e3;
+      function huellaDe(bytes) {
+        return crypto2.createHash("sha256").update(bytes).digest("hex");
+      }
+      function obraDe(repo, ses, obraId) {
+        return obraId ? repo.leer("obras", ses, obraId) : null;
+      }
+      function config(repo, obraId) {
+        try {
+          return repo.db.prepare("SELECT * FROM pedidosConfig WHERE obraId = ?").get(obraId) || null;
+        } catch {
+          return null;
+        }
+      }
+      function guardarConfig(repo, ses, obraId, cambios) {
+        const c = config(repo, obraId);
+        if (c) repo.modificar("pedidosConfig", ses, c.id, cambios, { verbo: "editar" });
+        else repo.crear("pedidosConfig", ses, { obraId, ...cambios }, { verbo: "editar" });
+      }
+      function reglasDe(repo, obraId) {
+        const r = leerJson((config(repo, obraId) || {}).reglasPdf, []);
+        return Array.isArray(r) ? r : [];
+      }
+      function guardarReglas(repo, ses, obraId, reglas) {
+        if (!gestiona(ses)) return no("Las reglas de lectura las pone quien gestiona los pedidos.");
+        if (!obraDe(repo, ses, obraId)) return no("No se encuentra la obra.");
+        const lista = (Array.isArray(reglas) ? reglas : []).filter((r) => r && llano(r.nombre) && llano(r.detectar));
+        for (const r of lista) if (!PP.compilarRegla(r)) return no(`La regla de \xAB${r.nombre}\xBB tiene una expresi\xF3n que no se entiende.`);
+        guardarConfig(repo, ses, obraId, { reglasPdf: JSON.stringify(lista) });
+        return { ok: true, reglas: lista.length };
+      }
+      function pdfsDe(rutas = []) {
+        const fuera = [];
+        const ver = (r, prof = 0) => {
+          if (fuera.length >= MAX_ARCHIVOS || prof > 8) return;
+          let st;
+          try {
+            st = fs.statSync(r);
+          } catch {
+            return;
+          }
+          if (st.isDirectory()) {
+            for (const n of fs.readdirSync(r).sort((a, b) => a.localeCompare(b, "es", { numeric: true }))) {
+              if (!n.startsWith(".")) ver(path.join(r, n), prof + 1);
+            }
+          } else if (/\.pdf$/i.test(r)) fuera.push(r);
+        };
+        for (const r of Array.isArray(rutas) ? rutas : [rutas]) if (llano(r)) ver(llano(r));
+        return fuera;
+      }
+      function leerPdfDe(bytes) {
+        require_pdfFuentes();
+        return require_pdf().leerPdf(bytes);
+      }
+      function yaImportados(repo, obraId) {
+        const filas = repo.db.prepare("SELECT id, codigo, proveedorId, numPedidoProveedor, pdfHuella FROM pedidosCompra WHERE obraId = ?").all(obraId);
+        const prov = new Map(repo.db.prepare("SELECT id, nombre FROM proveedores").all().map((p) => [p.id, p.nombre]));
+        const norm = (t) => llano(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+        return {
+          huellas: new Map(filas.filter((f) => f.pdfHuella).map((f) => [f.pdfHuella, f])),
+          numeros: new Map(filas.filter((f) => f.numPedidoProveedor).map((f) => [`${norm(prov.get(f.proveedorId))}|${norm(f.numPedidoProveedor)}`, f])),
+          clave: (proveedor, numero) => `${norm(proveedor)}|${norm(numero)}`
+        };
+      }
+      function importarPdfs(repo, ses, obraId, { rutas = [], guardar = false, correcciones = {}, reglas = [], leer = leerPdfDe } = {}) {
+        if (!puede(ses.rol, "pedidos", "ver")) return no("Tu rol no ve las compras.");
+        if (guardar && !gestiona(ses)) return no("Importar pedidos es de quien gestiona los pedidos de la obra.");
+        const o = obraDe(repo, ses, obraId);
+        if (!o) return no("No se encuentra la obra.");
+        const archivos2 = pdfsDe(rutas);
+        if (!archivos2.length) return no("No hay ning\xFAn PDF en lo elegido.");
+        const todas = [...reglasDe(repo, obraId), ...Array.isArray(reglas) ? reglas : []];
+        const ya = yaImportados(repo, obraId);
+        const vistos = /* @__PURE__ */ new Set();
+        const resultado = [];
+        for (const ruta of archivos2) {
+          const nombre = path.basename(ruta);
+          const fila = { ruta, nombre, estado: "error", huella: null, pedido: null, noLeido: [], avisos: [] };
+          resultado.push(fila);
+          try {
+            const st = fs.statSync(ruta);
+            if (st.size > MAX_PDF) {
+              fila.error = "El PDF pasa de 40 MB.";
+              continue;
+            }
+            const bytes = fs.readFileSync(ruta);
+            fila.huella = huellaDe(bytes);
+            const r = PP.leerPedido(leer(bytes), { reglas: todas, nombreArchivo: nombre });
+            const cor = correcciones[fila.huella] || {};
+            if (llano(cor.proveedor)) r.proveedor = llano(cor.proveedor);
+            if (llano(cor.numero)) r.numero = llano(cor.numero);
+            if (llano(cor.fecha)) r.fecha = PP.fechaIso(cor.fecha) || r.fecha;
+            r.noLeido = r.noLeido.filter((x) => !(x === "proveedor" && r.proveedor || x === "n\xBA de pedido" && r.numero || x === "fecha" && r.fecha));
+            fila.pedido = { proveedor: r.proveedor, numero: r.numero, fecha: r.fecha, total: r.total, sumaLineas: r.sumaLineas, cuadra: r.cuadra, regla: r.regla, lineas: r.lineas };
+            fila.noLeido = r.noLeido;
+            fila.avisos = r.avisos;
+            if (r.fecha && r.fecha > hoy()) {
+              fila.avisos.push(`La fecha le\xEDda (${r.fecha}) es futura: no se guarda.`);
+              fila.pedido.fecha = null;
+            }
+            const dup = ya.huellas.get(fila.huella) || (r.proveedor && r.numero ? ya.numeros.get(ya.clave(r.proveedor, r.numero)) : null);
+            const repetidoAqui = vistos.has(fila.huella) || r.proveedor && r.numero && vistos.has(ya.clave(r.proveedor, r.numero));
+            if (dup) {
+              fila.estado = "duplicado";
+              fila.duplicadoDe = dup.codigo;
+              continue;
+            }
+            if (repetidoAqui) {
+              fila.estado = "duplicado";
+              fila.duplicadoDe = "otro PDF de esta misma importaci\xF3n";
+              continue;
+            }
+            vistos.add(fila.huella);
+            if (r.proveedor && r.numero) vistos.add(ya.clave(r.proveedor, r.numero));
+            fila.estado = PP.completo(r) ? "nuevo" : "incompleto";
+            if (guardar && fila.estado === "nuevo") {
+              const g = guardarPedido(repo, ses, o, fila, r);
+              if (g.ok) {
+                fila.estado = "guardado";
+                fila.pedidoId = g.id;
+                fila.codigos = g.codigos;
+              } else {
+                fila.estado = "error";
+                fila.error = g.error;
+              }
+            }
+          } catch (e) {
+            fila.error = e.message;
+          }
+        }
+        const cuenta = (e) => resultado.filter((f) => f.estado === e).length;
+        return {
+          ok: true,
+          archivos: resultado,
+          resumen: {
+            archivos: resultado.length,
+            nuevos: cuenta("nuevo"),
+            guardados: cuenta("guardado"),
+            incompletos: cuenta("incompleto"),
+            duplicados: cuenta("duplicado"),
+            errores: cuenta("error"),
+            noCuadran: resultado.filter((f) => f.pedido && !f.pedido.cuadra).length,
+            lineas: resultado.reduce((s, f) => s + (f.pedido ? f.pedido.lineas.length : 0), 0)
+          }
+        };
+      }
+      function guardarPedido(repo, ses, o, fila, r) {
+        const trozos = [];
+        for (let i = 0; i < r.lineas.length; i += 300) trozos.push(r.lineas.slice(i, i + 300));
+        const ids = [];
+        const codigos = [];
+        for (const [n, trozo] of trozos.entries()) {
+          const sufijo = trozos.length > 1 ? ` (${n + 1}/${trozos.length})` : "";
+          const entrada = {
+            titulo: `${r.proveedor} \xB7 pedido ${r.numero}${sufijo}`.slice(0, 200),
+            proveedorNombre: r.proveedor,
+            numPedidoProveedor: `${r.numero}${sufijo}`.slice(0, 80),
+            lineas: trozo.map((l) => ({ referencia: l.referencia, descripcion: l.descripcion, unidad: l.unidad, cantidad: l.cantidad, precio: l.precio === null ? "" : l.precio })),
+            observaciones: `Importado del PDF \xAB${fila.nombre}\xBB${r.cuadra ? "" : " \u2014 la suma de las l\xEDneas no cuadra con el total del PDF"}.`
+          };
+          if (r.fecha) {
+            entrada.fechaSolicitud = r.fecha;
+            entrada.fechaConfirmacion = r.fecha;
+          }
+          if (INV.verDinero(ses)) {
+            const total = trozos.length > 1 ? trozo.reduce((s, l) => s + (l.importe || 0), 0) : r.total ?? r.sumaLineas;
+            if (total !== null && total !== void 0) entrada.importe = Math.round(total * 100) / 100;
+          }
+          const c = P.crear(repo, ses, o.id, entrada);
+          if (!c.ok) return c;
+          repo.modificar("pedidosCompra", ses, c.id, { pdfRuta: fila.ruta, pdfHuella: n === 0 ? fila.huella : `${fila.huella}#${n + 1}`, origenImportacion: "pdf" });
+          P.crearDocumento(
+            repo,
+            ses,
+            { id: c.id, obraId: o.id },
+            "otro",
+            { ruta: fila.ruta, nombre: fila.nombre },
+            { fecha: r.fecha || hoy(), notas: "PDF del pedido (importado para la conciliaci\xF3n del almac\xE9n)" }
+          );
+          ids.push(c.id);
+          codigos.push(c.codigo);
+        }
+        return { ok: true, id: ids[0], ids, codigos };
+      }
+      function porCruzar(repo, ses, o, partidas) {
+        const pedidos = repo.listar("pedidosCompra", ses, { condicion: "obraId = ?", params: [o.id], orden: "numero" }).filter((p) => !p.fechaAnulacion && !llano(p.motivoAnulacion));
+        const codigos = new Set(partidas.map((p) => String(p.codigo)));
+        const prov = P.proveedoresPorId(repo);
+        const fuera = [];
+        for (const p of pedidos) {
+          P.lineasDe(p).forEach((l, i) => {
+            if (l.partidaCodigo && codigos.has(String(l.partidaCodigo)) || l.referencia && codigos.has(String(l.referencia))) return;
+            const prop = C.proponerPartida(l, partidas);
+            fuera.push({
+              pedidoId: p.id,
+              pedido: p.codigo,
+              proveedor: (prov.get(p.proveedorId) || {}).nombre || null,
+              linea: i,
+              referencia: l.referencia || null,
+              descripcion: l.descripcion,
+              unidad: l.unidad || null,
+              cantidad: l.cantidad,
+              partidaActual: l.partidaCodigo || null,
+              propuesta: prop
+            });
+          });
+        }
+        return fuera;
+      }
+      function cruzar(repo, ses, obraId, cruces = []) {
+        if (!gestiona(ses)) return no("Cruzar l\xEDneas con partidas es de quien gestiona los pedidos.");
+        const o = obraDe(repo, ses, obraId);
+        if (!o) return no("No se encuentra la obra.");
+        const lista = Array.isArray(cruces) ? cruces : [];
+        if (!lista.length) return no("No hay nada que cruzar.");
+        const codigos = new Set(INV.partidasDeLaObra(repo, o).map((p) => String(p.codigo)));
+        const porPedido = /* @__PURE__ */ new Map();
+        for (const c of lista) {
+          const codigo = llano(c.partidaCodigo);
+          if (codigo && !codigos.has(codigo)) return no(`No hay ninguna partida \xAB${codigo}\xBB en el presupuesto de la obra.`);
+          if (!porPedido.has(c.pedidoId)) porPedido.set(c.pedidoId, []);
+          porPedido.get(c.pedidoId).push({ linea: Number(c.linea), codigo });
+        }
+        let cambiadas = 0;
+        repo.db.exec("BEGIN");
+        try {
+          for (const [pedidoId, cs] of porPedido) {
+            const p = repo.leer("pedidosCompra", ses, pedidoId);
+            if (!p || p.obraId !== obraId) throw new Error("Ese pedido no es de esta obra.");
+            const lineas = P.lineasDe(p);
+            for (const { linea, codigo } of cs) {
+              if (!lineas[linea]) throw new Error(`El pedido ${p.codigo} no tiene la l\xEDnea ${linea + 1}.`);
+              if (codigo) lineas[linea].partidaCodigo = codigo;
+              else delete lineas[linea].partidaCodigo;
+              cambiadas += 1;
+            }
+            repo.modificar("pedidosCompra", ses, pedidoId, { lineas: JSON.stringify(lineas) }, { verbo: "editar" });
+          }
+          repo.db.exec("COMMIT");
+        } catch (e) {
+          repo.db.exec("ROLLBACK");
+          return no(e.message);
+        }
+        return { ok: true, cambiadas };
+      }
+      function aceptarPropuestas(repo, ses, obraId, { minimo = 0.6, soloCodigo = false } = {}) {
+        const o = obraDe(repo, ses, obraId);
+        if (!o) return no("No se encuentra la obra.");
+        const lista = porCruzar(repo, ses, o, INV.partidasDeLaObra(repo, o)).filter((f) => f.propuesta && (f.propuesta.por !== "descripcion" ? true : !soloCodigo && f.propuesta.puntos >= minimo)).map((f) => ({ pedidoId: f.pedidoId, linea: f.linea, partidaCodigo: f.propuesta.codigo }));
+        if (!lista.length) return { ok: true, cambiadas: 0 };
+        return cruzar(repo, ses, obraId, lista);
+      }
+      function filasDeArchivo(ruta) {
+        const bytes = fs.readFileSync(ruta);
+        if (/\.(xlsx|xlsm)$/i.test(ruta)) {
+          const { leerXlsx } = require_xlsx();
+          return { hojas: leerXlsx(bytes).hojas.map((h) => ({ nombre: h.nombre, filas: h.filas || [] })), bytes };
+        }
+        if (/\.(csv|txt|tsv)$/i.test(ruta)) {
+          let texto = bytes.toString("utf8");
+          if (texto.includes("\uFFFD")) texto = bytes.toString("latin1");
+          return { hojas: [{ nombre: path.basename(ruta), filas: C.leerCsv(texto) }], bytes };
+        }
+        throw new Error("Va en Excel (.xlsx) o en CSV. Un .xls antiguo, gu\xE1rdalo antes como .xlsx.");
+      }
+      function excelMasReciente(carpeta) {
+        const lista = [];
+        const ver = (d, prof = 0) => {
+          if (prof > 6) return;
+          for (const n of fs.readdirSync(d)) {
+            if (n.startsWith(".") || n.startsWith("~$")) continue;
+            const r = path.join(d, n);
+            const st = fs.statSync(r);
+            if (st.isDirectory()) ver(r, prof + 1);
+            else if (/\.(xlsx|xlsm)$/i.test(n)) lista.push({ r, t: st.mtimeMs, cert: /certif|ipc|valuation|valoraci/i.test(n) });
+          }
+        };
+        ver(carpeta);
+        lista.sort((a, b) => Number(b.cert) - Number(a.cert) || b.t - a.t);
+        return lista[0] ? lista[0].r : null;
+      }
+      function configurarCertificacion(repo, ses, obraId, ruta) {
+        if (!gestiona(ses)) return no("Lo pone quien gestiona los pedidos de la obra.");
+        if (!obraDe(repo, ses, obraId)) return no("No se encuentra la obra.");
+        guardarConfig(repo, ses, obraId, { rutaCertificacion: llano(ruta) || null });
+        return { ok: true };
+      }
+      function importarCertificado(repo, ses, obraId, { ruta = "", fecha = "", nombre = "" } = {}) {
+        if (!gestiona(ses)) return no("Importar lo certificado es de quien gestiona los pedidos de la obra.");
+        const o = obraDe(repo, ses, obraId);
+        if (!o) return no("No se encuentra la obra.");
+        let r = llano(ruta) || llano((config(repo, obraId) || {}).rutaCertificacion);
+        if (!r) return no("Elige el Excel de certificaci\xF3n (o pon su carpeta del SharePoint en la configuraci\xF3n).");
+        if (!fs.existsSync(r)) return no(`No se encuentra \xAB${r}\xBB.`);
+        if (fs.statSync(r).isDirectory()) {
+          const x = excelMasReciente(r);
+          if (!x) return no("En esa carpeta no hay ning\xFAn Excel.");
+          r = x;
+        }
+        const { hojas, bytes } = filasDeArchivo(r);
+        const codigos = new Set(INV.partidasDeLaObra(repo, o).map((p) => String(p.codigo)));
+        let mejor = null;
+        for (const h of hojas) {
+          const c = C.leerCertificado(h.filas);
+          if (!c.lineas.length) continue;
+          const casan = c.lineas.filter((l) => codigos.has(l.codigo)).length;
+          if (!mejor || casan > mejor.casan || casan === mejor.casan && c.lineas.length > mejor.c.lineas.length) mejor = { h, c, casan };
+        }
+        if (!mejor) return no("No se encuentra en ninguna hoja una columna de c\xF3digo de partida y otra de cantidad a origen.");
+        const sha = huellaDe(bytes);
+        const ahora = (/* @__PURE__ */ new Date()).toISOString();
+        repo.db.exec("BEGIN");
+        try {
+          const id = repo.crear("inventarioCertificados", ses, {
+            obraId,
+            fecha: PP.fechaIso(fecha) || hoy(),
+            nombre: llano(nombre) || path.basename(r),
+            hoja: mejor.h.nombre,
+            ruta: r,
+            sha256: sha,
+            creadoPor: ses.personaId
+          }, { verbo: "crear" });
+          const ins = repo.db.prepare("INSERT INTO inventarioCertificadoLineas (id, obraId, certificadoId, codigo, descripcion, unidad, aOrigen, creadoEn, modificadoEn) VALUES (?,?,?,?,?,?,?,?,?)");
+          for (const l of mejor.c.lineas) ins.run(crypto2.randomUUID(), obraId, id, l.codigo, l.descripcion, l.unidad, l.aOrigen, ahora, ahora);
+          repo.db.exec("COMMIT");
+          return { ok: true, id, ruta: r, hoja: mejor.h.nombre, lineas: mejor.c.lineas.length, casan: mejor.casan, aviso: mejor.c.aviso };
+        } catch (e) {
+          repo.db.exec("ROLLBACK");
+          throw e;
+        }
+      }
+      function certificadoParaConciliar(repo, obraId, partidas) {
+        const app = INV.certificadoDeLaObra(repo, obraId, partidas);
+        if (app.ultima) {
+          return { certificado: app.certificado, fuente: { tipo: "app", id: app.ultima.id, nombre: `Certificaci\xF3n n\xBA ${app.ultima.numero}${app.ultima.periodo ? ` (${app.ultima.periodo})` : ""}` } };
+        }
+        const x = repo.db.prepare("SELECT * FROM inventarioCertificados WHERE obraId = ? ORDER BY creadoEn DESC LIMIT 1").get(obraId);
+        if (!x) return { certificado: {}, fuente: null };
+        const certificado = {};
+        for (const l of repo.db.prepare("SELECT codigo, aOrigen FROM inventarioCertificadoLineas WHERE certificadoId = ?").all(x.id)) {
+          certificado[l.codigo] = (certificado[l.codigo] || 0) + (Number(l.aOrigen) || 0);
+        }
+        return { certificado, fuente: { tipo: "excel", id: x.id, nombre: `${x.nombre}${x.hoja ? ` \u203A ${x.hoja}` : ""}`, fecha: x.fecha, ruta: x.ruta, sha256: x.sha256 } };
+      }
+      function guardarRecuento(repo, ses, obraId, entrada = {}) {
+        if (!puede(ses.rol, "pedidos", "crear")) return no("Tu rol puede ver el almac\xE9n, pero no subir recuentos.");
+        if (!obraDe(repo, ses, obraId)) return no("No se encuentra la obra.");
+        const fecha = PP.fechaIso(entrada.fecha) || hoy();
+        if (fecha > hoy()) return no("El recuento no puede ser de un d\xEDa que no ha llegado.");
+        const origen = ["excel", "csv", "cx", "manual"].includes(entrada.origen) ? entrada.origen : "manual";
+        const lineas = (Array.isArray(entrada.lineas) ? entrada.lineas : []).filter((l) => l && (llano(l.codigo) || llano(l.descripcion)) && Number.isFinite(Number(l.cantidad)) && Number(l.cantidad) >= 0);
+        if (!lineas.length) return no("El recuento no tiene ninguna l\xEDnea con c\xF3digo o descripci\xF3n y cantidad.");
+        if (lineas.length > 2e4) return no("Demasiadas l\xEDneas para un recuento.");
+        const ahora = (/* @__PURE__ */ new Date()).toISOString();
+        repo.db.exec("BEGIN");
+        try {
+          const id = repo.crear("inventarioRecuentos", ses, {
+            obraId,
+            fecha,
+            nombre: (llano(entrada.nombre) || `Recuento del ${fecha}`).slice(0, 200),
+            origen,
+            ruta: llano(entrada.ruta) || null,
+            sha256: llano(entrada.sha256) || null,
+            notas: llano(entrada.notas).slice(0, 2e3) || null,
+            creadoPor: ses.personaId
+          }, { verbo: "crear" });
+          const ins = repo.db.prepare("INSERT INTO inventarioRecuentoLineas (id, obraId, recuentoId, orden, codigo, descripcion, unidad, cantidad, ubicacion, notas, creadoEn, modificadoEn) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
+          lineas.forEach((l, i) => ins.run(
+            crypto2.randomUUID(),
+            obraId,
+            id,
+            i,
+            llano(l.codigo).slice(0, 120) || null,
+            llano(l.descripcion).slice(0, 500) || null,
+            llano(l.unidad).slice(0, 20) || null,
+            Number(l.cantidad),
+            llano(l.ubicacion).slice(0, 120) || null,
+            llano(l.notas).slice(0, 500) || null,
+            ahora,
+            ahora
+          ));
+          repo.db.exec("COMMIT");
+          return { ok: true, id, lineas: lineas.length };
+        } catch (e) {
+          repo.db.exec("ROLLBACK");
+          throw e;
+        }
+      }
+      function importarRecuento(repo, ses, obraId, { ruta = "", fecha = "", nombre = "", forzar = false } = {}) {
+        if (!puede(ses.rol, "pedidos", "crear")) return no("Tu rol puede ver el almac\xE9n, pero no subir recuentos.");
+        if (!obraDe(repo, ses, obraId)) return no("No se encuentra la obra.");
+        if (!llano(ruta) || !fs.existsSync(ruta)) return no("Elige el Excel o CSV del recuento.");
+        const { hojas, bytes } = filasDeArchivo(ruta);
+        const sha = huellaDe(bytes);
+        const ya = repo.db.prepare("SELECT id, fecha, nombre FROM inventarioRecuentos WHERE obraId = ? AND sha256 = ?").get(obraId, sha);
+        if (ya && !forzar) return no(`Ese archivo ya est\xE1 importado: \xAB${ya.nombre}\xBB (${ya.fecha}).`);
+        let mejor = null;
+        for (const h of hojas) {
+          const r = C.lineasRecuento(h.filas);
+          if (!r.error && (!mejor || r.lineas.length > mejor.r.lineas.length)) mejor = { h, r };
+        }
+        if (!mejor) return no(C.lineasRecuento([]).error);
+        const g = guardarRecuento(repo, ses, obraId, {
+          fecha,
+          nombre: llano(nombre) || path.basename(ruta),
+          origen: /\.(csv|txt|tsv)$/i.test(ruta) ? "csv" : "excel",
+          ruta,
+          sha256: sha,
+          lineas: mejor.r.lineas
+        });
+        if (!g.ok) return g;
+        return { ...g, hoja: mejor.h.nombre, descartadas: mejor.r.descartadas };
+      }
+      function recuentos(repo, ses, obraId) {
+        if (!puede(ses.rol, "pedidos", "ver")) return [];
+        return repo.listar("inventarioRecuentos", ses, { condicion: "obraId = ?", params: [obraId], orden: "fecha DESC, creadoEn DESC" }).map((r) => ({
+          ...r,
+          lineas: repo.db.prepare("SELECT COUNT(*) AS n FROM inventarioRecuentoLineas WHERE recuentoId = ?").get(r.id).n
+        }));
+      }
+      function lineasDeRecuento(repo, ses, recuentoId) {
+        if (!puede(ses.rol, "pedidos", "ver")) return no("Tu rol no ve las compras.");
+        const r = repo.leer("inventarioRecuentos", ses, recuentoId);
+        if (!r) return no("No se encuentra el recuento.");
+        return { ok: true, recuento: r, lineas: repo.db.prepare("SELECT * FROM inventarioRecuentoLineas WHERE recuentoId = ? ORDER BY orden").all(recuentoId) };
+      }
+      function borrarRecuento(repo, ses, recuentoId) {
+        if (!puede(ses.rol, "pedidos", "borrar") && !gestiona(ses)) return no("Tu rol no puede quitar recuentos.");
+        const r = repo.leer("inventarioRecuentos", ses, recuentoId);
+        if (!r) return no("No se encuentra el recuento.");
+        repo.db.prepare("DELETE FROM inventarioRecuentoLineas WHERE recuentoId = ?").run(recuentoId);
+        repo.db.prepare("DELETE FROM inventarioRecuentos WHERE id = ?").run(recuentoId);
+        return { ok: true };
+      }
+      var SIN_DINERO_GRUPO = ["coste", "venta", "importeCoste", "importeVenta"];
+      var SIN_DINERO_TOTALES = ["faltaCoste", "faltaVenta", "sobraCoste", "sobraVenta", "faltaSinPrecio"];
+      var claveLinea = (l) => {
+        const cod = String(l.codigo || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+        const des = String(l.descripcion || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+        return `${cod || des}|${String(l.unidad || "").toLowerCase().trim()}`;
+      };
+      function superponerCx(lista, lineasDe) {
+        const base = lista.find((x) => x.origen !== "cx") || null;
+        const sello = (x) => `${x.fecha}|${x.creadoEn}`;
+        const cxs = lista.filter((x) => x.origen === "cx" && (!base || sello(x) > sello(base))).reverse();
+        const mapa = /* @__PURE__ */ new Map();
+        const poner = (lineas) => {
+          const porClave = /* @__PURE__ */ new Map();
+          for (const l of lineas) {
+            const k = claveLinea(l);
+            porClave.set(k, [...porClave.get(k) || [], l]);
+          }
+          for (const [k, v] of porClave) mapa.set(k, v);
+        };
+        if (base) {
+          const porClave = /* @__PURE__ */ new Map();
+          for (const l of lineasDe(base.id)) {
+            const k = claveLinea(l);
+            porClave.set(k, [...porClave.get(k) || [], l]);
+          }
+          for (const [k, v] of porClave) mapa.set(k, v);
+        }
+        for (const c of cxs) poner(lineasDe(c.id));
+        return [...mapa.values()].flat();
+      }
+      function calcularTodo(repo, ses, o, recuentoId) {
+        const partidas = INV.partidasDeLaObra(repo, o);
+        const { certificado, fuente } = certificadoParaConciliar(repo, o.id, partidas);
+        const { r } = INV.calcular(repo, ses, o, { pedidoComoRecibido: true, certificado });
+        const lista = recuentos(repo, ses, o.id);
+        const elegido = recuentoId ? lista.find((x) => x.id === recuentoId) : lista[0];
+        const lineasDe = (id) => repo.db.prepare("SELECT * FROM inventarioRecuentoLineas WHERE recuentoId = ? ORDER BY orden").all(id);
+        const lineasRec = elegido ? !recuentoId && elegido.origen === "cx" ? superponerCx(lista, lineasDe) : lineasDe(elegido.id) : [];
+        const dif = C.diferencias({ filas: r.filas, recuento: lineasRec, certificado: fuente });
+        return { partidas, fuente, filas: r.filas, recuentos: lista, recuento: elegido || null, dif };
+      }
+      function estado(repo, ses, obraId, { recuentoId = null } = {}) {
+        if (!puede(ses.rol, "pedidos", "ver")) return null;
+        const o = obraDe(repo, ses, obraId);
+        if (!o) return null;
+        const t = calcularTodo(repo, ses, o, recuentoId);
+        const dinero = INV.verDinero(ses);
+        const grupos = dinero ? t.dif.grupos : t.dif.grupos.map((g) => {
+          const x = { ...g };
+          for (const k of SIN_DINERO_GRUPO) delete x[k];
+          x.rastro = { ...g.rastro, pedidos: g.rastro.pedidos.map(({ precioCoste, precioVenta, ...p }) => p) };
+          return x;
+        });
+        const totales = { ...t.dif.totales };
+        if (!dinero) for (const k of SIN_DINERO_TOTALES) delete totales[k];
+        const listaCruzar = gestiona(ses) ? porCruzar(repo, ses, o, t.partidas) : [];
+        const importados = repo.db.prepare("SELECT COUNT(*) AS n FROM pedidosCompra WHERE obraId = ? AND origenImportacion = 'pdf'").get(o.id).n;
+        const cfg = config(repo, o.id) || {};
+        let reclamaciones = [];
+        if (puede(ses.rol, "reclamaciones", "ver")) {
+          reclamaciones = repo.listar("reclamaciones", ses, { condicion: "obraId = ?", params: [o.id], orden: "numero" }).map((r) => ({ id: r.id, codigo: r.codigo || r.numero, titulo: r.titulo, estado: r.estado }));
+        }
+        return {
+          obra: { id: o.id, codigo: o.codigo, nombre: o.nombre },
+          sinPresupuesto: !o.presupuestoId,
+          pedidos: { total: repo.db.prepare("SELECT COUNT(*) AS n FROM pedidosCompra WHERE obraId = ?").get(o.id).n, importados },
+          lineas: t.filas.length,
+          supuestas: t.filas.filter((f) => f.recibidaSupuesta).length,
+          porCruzar: listaCruzar,
+          certificado: t.fuente,
+          rutaCertificacion: cfg.rutaCertificacion || null,
+          recuentos: t.recuentos,
+          recuento: t.recuento,
+          grupos,
+          totales,
+          reclamaciones,
+          verImporte: dinero,
+          puede: {
+            importar: gestiona(ses),
+            cruzar: gestiona(ses),
+            recuento: puede(ses.rol, "pedidos", "crear"),
+            claim: dinero && puede(ses.rol, "reclamaciones", "crear") && puede(ses.rol, "reclamaciones", "editar")
+          }
+        };
+      }
+      function tsv(repo, ses, obraId, opciones = {}) {
+        const e = estado(repo, ses, obraId, opciones);
+        if (!e) return no("No se encuentra la obra.");
+        return { ok: true, texto: C.tsvDiferencias(e.grupos, { conImporte: e.verImporte }) };
+      }
+      var f2 = (v) => v === null || v === void 0 ? "\u2014" : Number(v).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      var fq = (v) => v === null || v === void 0 ? "\u2014" : Number(v).toLocaleString("es-ES", { maximumFractionDigits: 3 });
+      function pruebaUnica(repo, ses, r, idExterno, datos) {
+        const ya = repo.db.prepare("SELECT id FROM reclamacionPruebas WHERE reclamacionId = ? AND idExterno = ?").get(r.id, idExterno);
+        if (ya) return ya.id;
+        return repo.crear("reclamacionPruebas", ses, { obraId: r.obraId, reclamacionId: r.id, idExterno, tipo: "documento", creadoPor: ses.personaId, ...datos }, { verbo: "crear" });
+      }
+      function ligar(repo, ses, h, pruebaId) {
+        const ya = repo.db.prepare("SELECT id FROM reclamacionHechoPruebas WHERE hechoId = ? AND pruebaId = ?").get(h.id, pruebaId);
+        if (!ya) repo.crear("reclamacionHechoPruebas", ses, { obraId: h.obraId, hechoId: h.id, pruebaId }, { verbo: "editar" });
+      }
+      function pasarAlClaim(repo, ses, obraId, { recuentoId = null, reclamacionId = null, claves = null } = {}) {
+        if (!INV.verDinero(ses)) return no("Pasar faltas al claim lleva importes: no es de tu rol.");
+        if (!puede(ses.rol, "reclamaciones", "crear") || !puede(ses.rol, "reclamaciones", "editar")) return no("Tu rol no puede a\xF1adir hechos a la reclamaci\xF3n.");
+        const o = obraDe(repo, ses, obraId);
+        if (!o) return no("No se encuentra la obra.");
+        const recs = repo.listar("reclamaciones", ses, { condicion: "obraId = ?", params: [obraId], orden: "numero" });
+        const r = reclamacionId ? recs.find((x) => x.id === reclamacionId) : recs.filter((x) => x.estado !== "cerrada").pop() || null;
+        if (!r) return no("La obra no tiene ninguna reclamaci\xF3n abierta: cr\xE9ala antes en Reclamaciones.");
+        const robos = repo.listar("reclamacionApartados", ses, { condicion: "reclamacionId = ?", params: [r.id] }).find((a) => a.clave === "robos");
+        if (!robos) return no("La reclamaci\xF3n no tiene el apartado \xABRobos\xBB (clave robos).");
+        const t = calcularTodo(repo, ses, o, recuentoId);
+        if (!t.recuento) return no("Falta el recuento del almac\xE9n: imp\xF3rtalo antes.");
+        const quiero = Array.isArray(claves) && claves.length ? new Set(claves) : null;
+        const faltas = t.dif.grupos.filter((g) => g.estado === "falta" && (!quiero || quiero.has(g.clave)));
+        if (!faltas.length) return { ok: true, creados: 0, actualizados: 0, sinTocar: 0, reclamacion: r.codigo || r.numero };
+        const pedidos = new Map(repo.db.prepare("SELECT id, codigo, numPedidoProveedor, pdfRuta, pdfHuella, fechaSolicitud, proveedorId FROM pedidosCompra WHERE obraId = ?").all(obraId).map((p) => [p.id, p]));
+        const prov = P.proveedoresPorId(repo);
+        let creados = 0;
+        let actualizados = 0;
+        let sinTocar = 0;
+        repo.db.exec("BEGIN");
+        try {
+          const rc = t.recuento;
+          const pruebaRecuento = pruebaUnica(repo, ses, r, `recuento:${rc.id}`, {
+            fecha: rc.fecha,
+            asunto: `Recuento del almac\xE9n \xB7 ${rc.nombre} (${rc.fecha})`,
+            ruta: rc.ruta || null,
+            sha256: rc.sha256 || null,
+            nombreOriginal: rc.ruta ? path.basename(rc.ruta) : null,
+            extracto: `${rc.lineas} l\xEDneas contadas.`
+          });
+          let pruebaCert = null;
+          if (t.fuente) {
+            pruebaCert = t.fuente.tipo === "app" ? pruebaUnica(repo, ses, r, `certificacion:${t.fuente.id}`, { asunto: `Lo certificado al cliente \xB7 ${t.fuente.nombre}` }) : pruebaUnica(repo, ses, r, `certificadoExcel:${t.fuente.id}`, {
+              fecha: t.fuente.fecha || null,
+              asunto: `Lo certificado al cliente \xB7 ${t.fuente.nombre}`,
+              ruta: t.fuente.ruta || null,
+              sha256: t.fuente.sha256 || null,
+              nombreOriginal: t.fuente.ruta ? path.basename(t.fuente.ruta) : null
+            });
+          }
+          for (const g of faltas) {
+            const idExterno = `robo:${g.clave}`.slice(0, 300);
+            const lista = [...new Set(g.rastro.pedidos.map((p) => p.pedidoId))].map((id) => pedidos.get(id)).filter(Boolean);
+            const nombresPed = lista.map((p) => `${p.codigo}${p.numPedidoProveedor ? ` (n\xBA ${p.numPedidoProveedor}${(prov.get(p.proveedorId) || {}).nombre ? `, ${(prov.get(p.proveedorId) || {}).nombre}` : ""})` : ""}`);
+            const ud = g.unidad ? ` ${g.unidad}` : "";
+            const descripcion = [
+              `Material: ${g.referencia ? `${g.referencia} \xB7 ` : ""}${g.descripcion}${g.partidaCodigo ? ` (partida ${g.partidaCodigo})` : ""}.`,
+              `Deber\xEDa haber en el almac\xE9n ${fq(g.teorico)}${ud}: ${g.supuesto ? "pedido" : "recibido"} ${fq(g.recibida)}${ud} \u2212 certificado ${fq(g.certificada)}${ud}.`,
+              `En el recuento \xAB${rc.nombre}\xBB del ${rc.fecha} hay ${fq(g.real)}${ud}. Faltan ${fq(g.falta)}${ud}.`,
+              `Pedidos: ${nombresPed.join("; ") || "\u2014"}.`,
+              `Lo certificado sale de: ${t.fuente ? t.fuente.nombre : "ninguna certificaci\xF3n (no se ha descontado nada)"}.`
+            ].join("\n");
+            const nota = `A coste (precio del pedido): ${f2(g.coste)} \u20AC/ud \u2192 ${f2(g.importeCoste)} \u20AC. A venta (precio de la partida): ${f2(g.venta)} \u20AC/ud \u2192 ${f2(g.importeVenta)} \u20AC.`;
+            const datos = {
+              apartadoId: robos.id,
+              fecha: rc.fecha,
+              titulo: `Falta en almac\xE9n: ${g.descripcion}`.slice(0, 200) + ` (${fq(g.falta)}${ud})`,
+              descripcion,
+              responsable: "cliente",
+              certeza: g.coste !== null ? "documentado" : "sin_cuantificar",
+              claseCoste: "directo",
+              metodo: "cantidad_x_precio",
+              a: g.falta,
+              p: g.coste,
+              parametrosOrigen: JSON.stringify({ falta: g.falta, unidad: g.unidad, coste: g.coste, importeCoste: g.importeCoste, venta: g.venta, importeVenta: g.importeVenta, clave: g.clave, recuentoId: rc.id }),
+              notaImportacion: nota,
+              enlaceTipo: "conciliacion",
+              enlaceId: rc.id
+            };
+            if (!RM.METODOS[datos.metodo]) throw new Error("El m\xE9todo cantidad \xD7 precio no existe en el motor de reclamaciones.");
+            const ya = repo.db.prepare("SELECT * FROM reclamacionHechos WHERE reclamacionId = ? AND idExterno = ?").get(r.id, idExterno);
+            let h;
+            if (ya) {
+              if (ya.estado !== "propuesto") {
+                sinTocar += 1;
+                continue;
+              }
+              repo.modificar("reclamacionHechos", ses, ya.id, datos, { verbo: "editar" });
+              h = ya;
+              actualizados += 1;
+            } else {
+              const id = repo.crear("reclamacionHechos", ses, {
+                obraId,
+                reclamacionId: r.id,
+                idExterno,
+                ...datos,
+                estado: "propuesto",
+                origen: "conciliacion",
+                motivoPropuesta: "Conciliaci\xF3n del almac\xE9n: falta entre lo que deber\xEDa haber y el recuento.",
+                creadoPor: ses.personaId
+              }, { verbo: "crear" });
+              h = { id, obraId };
+              creados += 1;
+            }
+            ligar(repo, ses, h, pruebaRecuento);
+            if (pruebaCert) ligar(repo, ses, h, pruebaCert);
+            for (const p of lista) {
+              const prueba = p.pdfHuella && p.pdfRuta ? pruebaUnica(repo, ses, r, `pedidoPdf:${String(p.pdfHuella).split("#")[0]}`, {
+                fecha: p.fechaSolicitud || null,
+                asunto: `Pedido ${p.codigo}${p.numPedidoProveedor ? ` \xB7 n\xBA ${p.numPedidoProveedor}` : ""}${(prov.get(p.proveedorId) || {}).nombre ? ` \xB7 ${(prov.get(p.proveedorId) || {}).nombre}` : ""}`,
+                ruta: p.pdfRuta,
+                sha256: String(p.pdfHuella).split("#")[0],
+                nombreOriginal: path.basename(p.pdfRuta)
+              }) : pruebaUnica(repo, ses, r, `pedido:${p.id}`, { fecha: p.fechaSolicitud || null, asunto: `Pedido ${p.codigo}${p.numPedidoProveedor ? ` \xB7 n\xBA ${p.numPedidoProveedor}` : ""} (sin PDF)` });
+              ligar(repo, ses, h, prueba);
+            }
+          }
+          repo.db.exec("COMMIT");
+        } catch (e) {
+          repo.db.exec("ROLLBACK");
+          throw e;
+        }
+        return { ok: true, creados, actualizados, sinTocar, reclamacion: r.codigo || r.numero, reclamacionId: r.id };
+      }
+      module.exports = {
+        importarPdfs,
+        pdfsDe,
+        porCruzar,
+        cruzar,
+        aceptarPropuestas,
+        configurarCertificacion,
+        importarCertificado,
+        certificadoParaConciliar,
+        guardarRecuento,
+        importarRecuento,
+        recuentos,
+        lineasDeRecuento,
+        borrarRecuento,
+        estado,
+        tsv,
+        pasarAlClaim,
+        reglasDe,
+        guardarReglas,
+        calcularTodo,
+        claveLinea
+      };
+    }
+  });
+
+  // electron/data/inventarioTeorico.js
+  var require_inventarioTeorico = __commonJS({
+    "electron/data/inventarioTeorico.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var crypto2 = require_crypto();
+      var SISTEMA = { personaId: "sistema-inventario", rol: "administrador" };
+      var idDe = (obraId, clave) => `teo:${obraId}:${crypto2.createHash("sha1").update(String(clave)).digest("hex").slice(0, 16)}`;
+      function refrescarTeorico(repo, obraId) {
+        const CI = require_conciliacionInventario();
+        const o = repo.leer("obras", SISTEMA, obraId);
+        if (!o) return { filas: 0, cambiadas: 0 };
+        const t = CI.calcularTodo(repo, SISTEMA, o, null);
+        const ahora = (/* @__PURE__ */ new Date()).toISOString();
+        const db = repo.db;
+        const hay = new Map(db.prepare("SELECT * FROM inventarioTeorico WHERE obraId = ?").all(obraId).map((f) => [f.id, f]));
+        const nuevas = [];
+        for (const g of t.dif.grupos) {
+          if (!(g.rastro.pedidos || []).length || g.teorico === null || g.teorico === void 0) continue;
+          nuevas.push({
+            id: idDe(obraId, g.clave),
+            clave: g.clave,
+            codigo: g.referencia || null,
+            descripcion: String(g.descripcion || "").slice(0, 500),
+            unidad: g.unidad || null,
+            deberiaHaber: Math.max(0, Number(g.teorico) || 0)
+          });
+        }
+        let cambiadas = 0;
+        db.exec("BEGIN");
+        try {
+          const vistas = /* @__PURE__ */ new Set();
+          for (const n of nuevas) {
+            vistas.add(n.id);
+            const v = hay.get(n.id);
+            if (!v) {
+              db.prepare("INSERT INTO inventarioTeorico (id, obraId, clave, codigo, descripcion, unidad, deberiaHaber, ubicacion, activo, creadoEn, modificadoEn) VALUES (?,?,?,?,?,?,?,?,1,?,?)").run(n.id, obraId, n.clave, n.codigo, n.descripcion, n.unidad, n.deberiaHaber, null, ahora, ahora);
+              cambiadas += 1;
+            } else if (v.activo !== 1 || v.codigo !== n.codigo || v.descripcion !== n.descripcion || v.unidad !== n.unidad || Math.abs(v.deberiaHaber - n.deberiaHaber) > 1e-9) {
+              db.prepare("UPDATE inventarioTeorico SET codigo = ?, descripcion = ?, unidad = ?, deberiaHaber = ?, activo = 1, modificadoEn = ? WHERE id = ?").run(n.codigo, n.descripcion, n.unidad, n.deberiaHaber, ahora, n.id);
+              cambiadas += 1;
+            }
+          }
+          for (const [id, v] of hay) {
+            if (!vistas.has(id) && v.activo !== 0) {
+              db.prepare("UPDATE inventarioTeorico SET activo = 0, modificadoEn = ? WHERE id = ?").run(ahora, id);
+              cambiadas += 1;
+            }
+          }
+          db.exec("COMMIT");
+        } catch (e) {
+          db.exec("ROLLBACK");
+          throw e;
+        }
+        return { filas: nuevas.length, cambiadas };
+      }
+      function refrescarTodas(repo, { registro = () => {
+      }, filtro = null } = {}) {
+        let obras = [];
+        try {
+          obras = repo.db.prepare("SELECT DISTINCT o.id, o.presupuestoId FROM obras o JOIN pedidosCompra p ON p.obraId = o.id WHERE COALESCE(o.estado, '') NOT IN ('cerrada','anulada')").all();
+          if (filtro) obras = obras.filter(filtro);
+        } catch (e) {
+          registro(`Inventario (te\xF3rico): ${e.message}`);
+          return 0;
+        }
+        let n = 0;
+        for (const o of obras) {
+          try {
+            refrescarTeorico(repo, o.id);
+            n += 1;
+          } catch (e) {
+            registro(`Inventario (te\xF3rico de ${o.id}): ${e.message}`);
+          }
+        }
+        return n;
+      }
+      module.exports = { refrescarTeorico, refrescarTodas, idDe };
+    }
+  });
+
+  // electron/sync/fotosSinSubir.js
+  var require_fotosSinSubir = __commonJS({
+    "electron/sync/fotosSinSubir.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var fs = require_fs();
+      var path = require_path();
+      var { claveDe, TIPOS, CUBO } = require_fotosNube();
+      function tablasConFoto(db) {
+        return db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\'").all().map((t) => t.name).filter((t) => {
+          const cols = new Set(db.prepare(`PRAGMA table_info("${t}")`).all().map((c) => c.name));
+          return cols.has("ruta") && cols.has("rutaNube") && cols.has("obraId") && cols.has("modificadoEn");
+        });
+      }
+      var LISTAS = [["fichasPM", "datos", "fotos"]];
+      function listasConFoto(db) {
+        return LISTAS.filter(([t, c]) => {
+          try {
+            const cols = new Set(db.prepare(`PRAGMA table_info("${t}")`).all().map((x) => x.name));
+            return cols.has(c) && cols.has("obraId") && cols.has("modificadoEn");
+          } catch {
+            return false;
+          }
+        });
+      }
+      function yaEnLaNube(db) {
+        let q = null;
+        try {
+          q = db.prepare("SELECT 1 AS x FROM _syncArchivos WHERE clave = ?");
+        } catch {
+          q = null;
+        }
+        return (clave) => Boolean(q && q.get(clave));
+      }
+      async function subirListas({ db, nube, espacio, registro, limite, existe, leer, ahora, r }) {
+        const yaSubida = yaEnLaNube(db);
+        for (const [tabla, col, campo] of listasConFoto(db)) {
+          const camino = `$.${campo}`;
+          const filas = db.prepare(`SELECT id, obraId, "${col}" AS d FROM "${tabla}"
+      WHERE json_valid("${col}") AND json_type("${col}", ?) = 'array'
+        AND EXISTS (SELECT 1 FROM json_each("${col}", ?) j
+                    WHERE json_type(j.value) = 'object' AND COALESCE(json_extract(j.value, '$.ruta'), '') <> ''
+                      AND COALESCE(json_extract(j.value, '$.nube'), '') = '')
+      ORDER BY creadoEn`).all(camino, camino);
+          const poner = db.prepare(`UPDATE "${tabla}" SET "${col}" = ?, modificadoEn = ? WHERE id = ? AND "${col}" = ?`);
+          for (const f of filas) {
+            if (r.subidas >= limite) return;
+            if (!f.obraId) continue;
+            let d;
+            try {
+              d = JSON.parse(f.d);
+            } catch {
+              continue;
+            }
+            let cambio = false;
+            for (const x of d[campo] || []) {
+              if (!x || typeof x.ruta !== "string" || !x.ruta || x.nube) continue;
+              const tipo = TIPOS[path.extname(x.ruta).toLowerCase()];
+              if (!tipo) continue;
+              const clave = claveDe(espacio, f.obraId, path.basename(x.ruta));
+              if (!yaSubida(clave)) {
+                let hay = false;
+                try {
+                  hay = existe(x.ruta);
+                } catch {
+                  hay = false;
+                }
+                if (!hay) {
+                  r.sinFichero++;
+                  continue;
+                }
+                try {
+                  await nube.subirArchivo(CUBO, clave, leer(x.ruta), tipo);
+                } catch (e) {
+                  if (e && e.sinRed) {
+                    r.sinRed = true;
+                    break;
+                  }
+                  r.fallos++;
+                  registro(`Nube: no se pudo subir la foto ${path.basename(x.ruta)} (${e && e.message}).`);
+                  continue;
+                }
+                r.subidas++;
+              } else r.yaEstaban++;
+              x.nube = clave;
+              if (!x.origen) x.origen = x.ruta;
+              cambio = true;
+            }
+            if (cambio) poner.run(JSON.stringify(d), ahora(), f.id, f.d);
+            if (r.sinRed) return;
+          }
+        }
+      }
+      async function subirPendientes({ db, nube, espacio = "principal", registro = () => {
+      }, limite = 40, existe = fs.existsSync, leer = fs.readFileSync, ahora = () => (/* @__PURE__ */ new Date()).toISOString() }) {
+        const r = { subidas: 0, sinFichero: 0, fallos: 0, sinRed: false, yaEstaban: 0 };
+        for (const tabla of tablasConFoto(db)) {
+          const filas = db.prepare(`SELECT id, obraId, ruta FROM "${tabla}" WHERE COALESCE(rutaNube, '') = '' AND COALESCE(ruta, '') <> '' ORDER BY creadoEn LIMIT ?`).all(limite);
+          const poner = db.prepare(`UPDATE "${tabla}" SET rutaNube = ?, rutaOrigen = COALESCE(rutaOrigen, ruta), modificadoEn = ? WHERE id = ? AND COALESCE(rutaNube, '') = ''`);
+          for (const f of filas) {
+            const tipo = TIPOS[path.extname(f.ruta).toLowerCase()];
+            if (!tipo || !f.obraId) continue;
+            let hay = false;
+            try {
+              hay = existe(f.ruta);
+            } catch {
+              hay = false;
+            }
+            if (!hay) {
+              r.sinFichero++;
+              continue;
+            }
+            const clave = claveDe(espacio, f.obraId, path.basename(f.ruta));
+            try {
+              await nube.subirArchivo(CUBO, clave, leer(f.ruta), tipo);
+            } catch (e) {
+              if (e && e.sinRed) {
+                r.sinRed = true;
+                return r;
+              }
+              r.fallos++;
+              registro(`Nube: no se pudo subir la foto ${path.basename(f.ruta)} (${e && e.message}).`);
+              continue;
+            }
+            poner.run(clave, ahora(), f.id);
+            r.subidas++;
+          }
+        }
+        if (r.subidas < limite) await subirListas({ db, nube, espacio, registro, limite, existe, leer, ahora, r });
+        if (r.sinRed) return r;
+        if (r.subidas) registro(`Nube: ${r.subidas} foto(s) del ordenador subida(s) que se hab\xEDan quedado sin subir.`);
+        return r;
+      }
+      module.exports = { subirPendientes, tablasConFoto, listasConFoto, LISTAS };
+    }
+  });
+
+  // electron/sync/escritorio.js
+  var require_escritorio = __commonJS({
+    "electron/sync/escritorio.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var fs = require_fs();
+      var path = require_path();
+      var os = require_os();
+      var crypto2 = require_crypto();
+      var { crearNube, claveNube } = require_nube();
+      var { crearMotor } = require_motor2();
+      var { crearArchivos } = require_archivos();
+      var { crearTimbre } = require_tiempoReal();
+      var F = require_frontera();
+      var ROLES = require_roles();
+      var { listaSoloObras } = require_alcance();
+      var { crearEspejo, quedaEnCasaPorDefecto } = require_espejo();
+      var { crearEspejoPersona, espacioWeb, correoWeb } = require_espejoPersona();
+      var ABIERTA = (o) => o.estado !== "cerrada" && o.estado !== "anulada";
+      var ROLES_WEB = ["administrador", "gerente"];
+      var ROLES_WEB_PERSONAL = [
+        "jefeObra",
+        "jefeProduccion",
+        "jefeGrupo",
+        "jefeProyectos",
+        "jefeDepartamento",
+        "jefeEstudios",
+        "jefeDelineacion",
+        "jefeCommissioning",
+        "jefeMantenimiento",
+        "tecnicoEstudios",
+        "delineante",
+        "contractSupport",
+        "comercial",
+        /* 29-oct: el jefe y el técnico de QHSE (todas las obras, solo QHSE). */
+        "jefeQhse",
+        "tecnicoQhse",
+        /* 5-nov: el encargado de subcontrata (de fuera): su web solo trae su empresa (shared/alcance.js filtroDeEmpresa). */
+        "subcontrata",
+        /* 6-nov: el operario de la subcontrata, para fichar con el cartel de la obra (solo lo suyo). */
+        "operarioSubcontrata"
+      ];
+      function leerConfig(archivo = path.join(os.homedir(), ".config", "cxobra", "sync.json")) {
+        if (process.env.VIDAIRE_SIN_NUBE === "1") return null;
+        try {
+          const j = JSON.parse(fs.readFileSync(archivo, "utf8"));
+          return j && j.url && j.secretKey ? { ...j, empresaId: NE.normalizarEmpresa(j.empresaId) || EMPRESA_DE_SERIE } : null;
+        } catch {
+          return null;
+        }
+      }
+      var EMPRESA_DE_SERIE = "cbre";
+      var NE = require_nubeEmpresa();
+      var salDe = (h) => {
+        const t = String(h || "").split("$");
+        return t.length === 6 ? t.slice(0, 5).join("$") : null;
+      };
+      var huellaCorta = (s) => crypto2.createHash("sha256").update(String(s)).digest("hex").slice(0, 16);
+      var enLista = (lista, id) => String(lista || "").split(",").map((x) => x.trim()).includes(id);
+      function obrasAsignadas(db, personaId, idRol) {
+        let solo = [];
+        try {
+          solo = listaSoloObras((db.prepare("SELECT soloObras FROM personas WHERE id = ?").get(personaId) || {}).soloObras);
+        } catch {
+          solo = [];
+        }
+        const todas = Boolean(idRol && (ROLES.rol(idRol) || {}).movilTodasLasObras);
+        return db.prepare("SELECT * FROM obras").all().filter((o) => !solo.length || solo.includes(o.id)).filter((o) => ABIERTA(o) && (todas || o.jefeObraId === personaId || o.jefeGrupoId === personaId || o.jefeProduccionId === personaId || enLista(o.jefesObraIds, personaId) || enLista(o.encargadosIds, personaId) || enLista(o.tecnicosIds, personaId))).map((o) => o.id).sort();
+      }
+      function quienes(repo) {
+        const db = repo.db;
+        const out = [];
+        for (const p of db.prepare("SELECT id, nombre, email, rol, activo, hashClave FROM personas").all()) {
+          const movil = ROLES.seccionesMovil(p.rol).length > 0;
+          let obras = [];
+          if (p.activo && movil) {
+            try {
+              obras = obrasAsignadas(db, p.id, p.rol);
+            } catch {
+              obras = [];
+            }
+          }
+          const conLlave = Boolean(p.activo && p.hashClave && p.email);
+          const enMovil = conLlave && movil;
+          const enWeb = conLlave && ROLES_WEB.includes(p.rol);
+          const webPersonal = conLlave && !enWeb && ROLES_WEB_PERSONAL.includes(p.rol) && ROLES.entraEnEscritorio(p.rol);
+          out.push({ ...p, puede: enMovil || enWeb || webPersonal, movil: enMovil, web: enWeb, webPersonal, obras });
+        }
+        return out;
+      }
+      var deOtraEmpresa = (u, empresaId) => Boolean(empresaId && u && (u.app_metadata || {}).empresa && (u.app_metadata || {}).empresa !== empresaId);
+      function personasMias(gente, leerEstado) {
+        const antes = String(leerEstado && leerEstado("personasPublicadas") || "").split(",").filter(Boolean);
+        return /* @__PURE__ */ new Set([...antes, ...gente.map((p) => String(p.id))]);
+      }
+      var enIds = (ids) => `(${[...ids].map((x) => `"${String(x).replace(/"/g, "")}"`).map(encodeURIComponent).join(",")})`;
+      async function publicarLlaves({ repo, nube, espacio = "principal", leerEstado, ponerEstado, registro = () => {
+      }, empresaId = null }) {
+        const gente = quienes(repo);
+        const resumen = huellaCorta(JSON.stringify(gente.map((p) => [p.id, p.email, p.rol, p.puede, p.web, p.webPersonal, huellaCorta(p.hashClave || ""), p.obras, huellaCorta(JSON.stringify(F.permisosDeRol(p.rol)))])));
+        if (leerEstado("llaves") === resumen) return { cambiado: false, gente };
+        const mias = personasMias(gente, leerEstado);
+        const usuarios = await nube.usuarios();
+        const porCorreo = new Map(usuarios.map((u) => [String(u.email || "").toLowerCase(), u]));
+        const llaves = [];
+        for (const p of gente) {
+          const email = String(p.email || "").trim().toLowerCase();
+          if (!p.puede) {
+            if (email) llaves.push({ espacio, persona_id: p.id, email, nombre: p.nombre, rol: p.rol, sal: null, activo: false, auth_id: null });
+            continue;
+          }
+          const clave = claveNube(p.hashClave);
+          const meta = { persona_id: p.id, espacio, ...empresaId ? { empresa: empresaId } : {} };
+          let u = porCorreo.get(email);
+          if (deOtraEmpresa(u, empresaId)) {
+            registro(`Nube: el correo de ${p.nombre} ya es de otra empresa en esta nube; no se toca.`);
+            continue;
+          }
+          const marca = `clave:${p.id}`;
+          const huella = huellaCorta(`${p.hashClave}|${espacio}|${email}`);
+          if (!u) {
+            u = await nube.crearUsuario({ email, password: clave, email_confirm: true, app_metadata: meta, user_metadata: { nombre: p.nombre } });
+            registro(`Nube: usuario dado de alta para ${p.nombre}.`);
+          } else if (leerEstado(marca) !== huella || (u.app_metadata || {}).persona_id !== p.id || (u.app_metadata || {}).espacio !== espacio || empresaId && (u.app_metadata || {}).empresa !== empresaId) {
+            await nube.cambiarUsuario(u.id, { password: clave, app_metadata: meta, ban_duration: "none" });
+          }
+          ponerEstado(marca, huella);
+          llaves.push({ espacio, persona_id: p.id, email, nombre: p.nombre, rol: p.rol, sal: salDe(p.hashClave), activo: true, auth_id: u.id || u.user && u.user.id || null });
+        }
+        const correos = llaves.map((l) => l.email);
+        if (correos.length) {
+          await nube.borrar("cx_llaves", `espacio=eq.${encodeURIComponent(espacio)}&persona_id=in.${enIds(mias)}&email=not.in.(${correos.map((c) => `"${c}"`).map(encodeURIComponent).join(",")})`);
+          for (const l of llaves) await nube.borrar("cx_llaves", `email=eq.${encodeURIComponent(l.email)}&persona_id=neq.${encodeURIComponent(l.persona_id)}&persona_id=in.${enIds(mias)}&espacio=eq.${encodeURIComponent(espacio)}`);
+          await nube.guardar("cx_llaves", llaves, { conflicto: "espacio,persona_id" });
+        }
+        const accesos = [];
+        const permisos = [];
+        const web = gente.filter((x) => x.web).map((p) => ({ espacio, persona_id: p.id }));
+        for (const p of gente.filter((x) => x.movil)) {
+          for (const o of p.obras) accesos.push({ espacio, persona_id: p.id, obra_id: o });
+          for (const t of F.permisosDeRol(p.rol)) permisos.push({ espacio, persona_id: p.id, tabla: t.tabla, escribe: t.escribe });
+        }
+        await sustituir(nube, "cx_accesos", espacio, accesos, ["persona_id", "obra_id"], mias);
+        await sustituir(nube, "cx_permisos", espacio, permisos, ["persona_id", "tabla"], mias);
+        await sustituir(nube, "cx_web", espacio, web, ["persona_id"], mias);
+        if (espacio === "principal") {
+          try {
+            await publicarCuentasWeb({ nube, gente, usuarios, leerEstado, ponerEstado, registro, empresaId, mias });
+          } catch (e) {
+            registro(`Nube (cuentas de la web): ${e.message}`);
+          }
+        }
+        ponerEstado("personasPublicadas", [...mias].sort().join(","));
+        ponerEstado("llaves", resumen);
+        return { cambiado: true, gente, usuarios: llaves.filter((l) => l.activo).length };
+      }
+      async function publicarCuentasWeb({ nube, gente, usuarios, leerEstado, ponerEstado, registro = () => {
+      }, empresaId = null, mias = null }) {
+        const porCorreo = new Map((usuarios || []).map((u) => [String(u.email || "").toLowerCase(), u]));
+        const suyas = mias || personasMias(gente, leerEstado);
+        const hay = suyas.size ? await nube.leer("cx_llaves", `select=espacio,persona_id,email,activo&espacio=like.web:*&persona_id=in.${enIds(suyas)}&limit=10000`) : [];
+        const quedan = /* @__PURE__ */ new Set();
+        for (const p of gente.filter((x) => x.webPersonal)) {
+          quedan.add(espacioWeb(p.id));
+          try {
+            await unaCuentaWeb(p);
+          } catch (e) {
+            registro(`Nube: la cuenta de la web de ${p.nombre} no se ha podido poner (${e.message}).`);
+          }
+        }
+        async function unaCuentaWeb(p) {
+          const espacio = espacioWeb(p.id);
+          const email = correoWeb(p.id);
+          const meta = { persona_id: p.id, espacio, ...empresaId ? { empresa: empresaId } : {} };
+          const clave = claveNube(p.hashClave);
+          const marca = `web:${p.id}`;
+          const huella = huellaCorta(`${p.hashClave}|${espacio}|${email}`);
+          let u = porCorreo.get(email);
+          if (deOtraEmpresa(u, empresaId)) throw new Error("la cuenta de la web es de otra empresa");
+          if (!u) {
+            u = await nube.crearUsuario({ email, password: clave, email_confirm: true, app_metadata: meta, user_metadata: { nombre: p.nombre, web: true } });
+            registro(`Nube: cuenta de la web para ${p.nombre}.`);
+          } else if (leerEstado(marca) !== huella || (u.app_metadata || {}).espacio !== espacio || u.banned_until) {
+            await nube.cambiarUsuario(u.id, { password: clave, app_metadata: meta, ban_duration: "none" });
+          }
+          ponerEstado(marca, huella);
+          const authId = u.id || u.user && u.user.id || null;
+          await nube.guardar("cx_llaves", [{ espacio, persona_id: p.id, email, nombre: p.nombre, rol: p.rol, sal: salDe(p.hashClave), activo: true, auth_id: authId }], { conflicto: "espacio,persona_id" });
+          await nube.guardar("cx_web", [{ espacio, persona_id: p.id }], { conflicto: "espacio,persona_id" });
+        }
+        for (const l of hay || []) {
+          if (quedan.has(l.espacio) || !l.activo || !suyas.has(String(l.persona_id))) continue;
+          try {
+            await nube.guardar("cx_llaves", [{ ...l, activo: false }], { conflicto: "espacio,persona_id" });
+            await nube.borrar("cx_web", `espacio=eq.${encodeURIComponent(l.espacio)}`);
+            const u = porCorreo.get(String(l.email || "").toLowerCase());
+            if (u && !deOtraEmpresa(u, empresaId)) await nube.cambiarUsuario(u.id, { ban_duration: "876000h" });
+            registro(`Nube: cuenta de la web apagada (${l.persona_id}).`);
+          } catch (e) {
+            registro(`Nube: no se ha podido apagar la cuenta de la web de ${l.persona_id} (${e.message}).`);
+          }
+        }
+      }
+      function entradasWeb(usuarios) {
+        const out = [];
+        for (const u of usuarios || []) {
+          const m = u.app_metadata || {};
+          if (String(m.espacio || "").startsWith("web:") && m.persona_id && u.last_sign_in_at) out.push(String(m.persona_id));
+        }
+        return out;
+      }
+      async function sustituir(nube, tabla, espacio, filas, claves, mias = null) {
+        const k = (f) => claves.map((c) => f[c]).join("\0");
+        const suyas = mias && mias.size ? `&persona_id=in.${enIds(mias)}` : "";
+        const hay = await nube.leer(tabla, `select=${claves.join(",")}${tabla === "cx_permisos" ? ",escribe" : ""}&espacio=eq.${encodeURIComponent(espacio)}${suyas}&limit=100000`);
+        const quiero = new Set(filas.map(k));
+        for (const f of hay || []) {
+          if (quiero.has(k(f))) continue;
+          if (mias && !mias.has(String(f.persona_id))) continue;
+          await nube.borrar(tabla, `espacio=eq.${encodeURIComponent(espacio)}&${claves.map((c) => `${c}=eq.${encodeURIComponent(f[c])}`).join("&")}`);
+        }
+        for (let i = 0; i < filas.length; i += 500) {
+          await nube.guardar(tabla, filas.slice(i, i + 500), { conflicto: ["espacio", ...claves].join(",") });
+        }
+      }
+      function arrancarSync({
+        repo,
+        config = leerConfig(),
+        espacio = "principal",
+        fetch: f = globalThis.fetch,
+        WebSocket: WS = globalThis.WebSocket,
+        registro = (t) => console.log(t),
+        alCambiar = () => {
+        },
+        cada = 15e3,
+        conTimbre = true,
+        conEspejo = true,
+        carpeta = null,
+        conPuente = false
+      } = {}) {
+        if (!config) return null;
+        const db = repo.db;
+        let llegoAlgo = false;
+        const alCambiarFuera = alCambiar;
+        alCambiar = (tablas) => {
+          llegoAlgo = true;
+          return alCambiarFuera(tablas);
+        };
+        const empresaId = config.empresaId || null;
+        const nubeCruda = crearNube({ url: config.url, clave: config.secretKey, fetch: f });
+        const barrera = empresaId ? NE.crearBarrera({ empresaId, registro, leerEmpresa: () => nubeCruda.rpc(NE.RPC_EMPRESA) }) : null;
+        const nube = barrera ? NE.protegerNube(nubeCruda, barrera, { empresaId }) : nubeCruda;
+        db.exec("CREATE TABLE IF NOT EXISTS _syncEstado (clave TEXT PRIMARY KEY, valor TEXT)");
+        const leerEstado = (k) => {
+          const r = db.prepare("SELECT valor FROM _syncEstado WHERE clave = ?").get(`${espacio}:${k}`);
+          return r ? r.valor : null;
+        };
+        const ponerEstado = (k, v) => db.prepare("INSERT INTO _syncEstado (clave, valor) VALUES (?, ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor").run(`${espacio}:${k}`, String(v));
+        let obrasPorPersona = /* @__PURE__ */ new Map();
+        const espejosPersona = /* @__PURE__ */ new Map();
+        const dispositivo = `escritorio:${os.hostname()}`;
+        const entraron = new Set(String(leerEstado("webEntraron") || "").split(",").filter(Boolean));
+        let entradasSabidas = entraron.size > 0 || leerEstado("webEntraron") !== null;
+        let entradasEn = 0;
+        const haEntrado = (id) => !entradasSabidas || entraron.has(id);
+        const mirarEntradas = async () => {
+          if (!espejosPersona.size || [...espejosPersona.keys()].every((id) => entraron.has(id))) return;
+          if (Date.now() - entradasEn < 6e4) return;
+          entradasEn = Date.now();
+          try {
+            for (const id of entradasWeb(await nube.usuarios())) entraron.add(id);
+            entradasSabidas = true;
+            ponerEstado("webEntraron", [...entraron].join(","));
+          } catch (e) {
+            if (!e.sinRed) registro(`Nube (entradas en la web): ${e.message}`);
+          }
+        };
+        const llaves = async () => {
+          const r = await publicarLlaves({ repo, nube, espacio, leerEstado, ponerEstado, registro, empresaId });
+          obrasPorPersona = new Map(r.gente.filter((p) => p.puede).map((p) => [p.id, p.obras]));
+          if (conEspejo && espacio === "principal") {
+            const quiero = new Map(r.gente.filter((p) => p.webPersonal).map((p) => [p.id, p]));
+            for (const id of [...espejosPersona.keys()]) if (!quiero.has(id) || espejosPersona.get(id).rol !== quiero.get(id).rol) espejosPersona.delete(id);
+            for (const [id, p] of quiero) {
+              if (espejosPersona.has(id)) continue;
+              espejosPersona.set(id, { rol: p.rol, espejo: crearEspejoPersona({ db, nube, persona: { id, rol: p.rol, nombre: p.nombre }, dispositivo, registro, alCambiar, haEntrado: () => haEntrado(id) }), cambios: null });
+            }
+          }
+          return r;
+        };
+        const TECHOS_CADA = 12e4;
+        const techosPendientes = /* @__PURE__ */ new Map();
+        let techosEn = 0;
+        const avisoWeb = (r) => {
+          const esp = r && r.espacio ? String(r.espacio) : null;
+          if (!esp) {
+            techosEn = 0;
+            return true;
+          }
+          if (!esp.startsWith("web:")) return false;
+          const seq = Number(r.seq);
+          techosPendientes.set(esp, Number.isFinite(seq) ? Math.max(seq, techosPendientes.get(esp) || 0) : null);
+          return true;
+        };
+        const ciclosPersona = async () => {
+          await mirarEntradas();
+          let n = null;
+          try {
+            n = Number(db.prepare("SELECT total_changes() AS n").get().n);
+          } catch {
+          }
+          let techos = null;
+          if (espejosPersona.size && Date.now() - techosEn >= TECHOS_CADA) {
+            const espacios = [...espejosPersona.values()].map((x) => x.espejo.espacio);
+            try {
+              const filas = await nube.leer("cx_timbre", `select=espacio,seq&espacio=in.(${espacios.map((e) => `"${e}"`).map(encodeURIComponent).join(",")})`);
+              techos = new Map((filas || []).map((f2) => [String(f2.espacio), Number(f2.seq)]));
+              techosEn = Date.now();
+            } catch (e) {
+              if (!e.sinRed) registro(`Nube (techos de las webs): ${e.message}`);
+              techos = "cada una";
+            }
+          }
+          for (const [id, x] of espejosPersona) {
+            try {
+              const esp = x.espejo.espacio;
+              let t;
+              if (techosPendientes.has(esp)) {
+                const seq = techosPendientes.get(esp);
+                techosPendientes.delete(esp);
+                t = await x.espejo.traer(seq == null ? {} : { techo: seq });
+              } else if (techos === "cada una") t = await x.espejo.traer();
+              else if (techos) t = await x.espejo.traer({ techo: techos.has(esp) ? techos.get(esp) : 0 });
+              else t = { llegan: 0, aceptadas: 0, rechazadas: 0, sinEntrar: !haEntrado(id) };
+              const recien = !t.sinEntrar && x.sinEntrar;
+              x.sinEntrar = Boolean(t.sinEntrar);
+              if (recien || t.aceptadas || t.rechazadas || n === null || n !== x.cambios) {
+                await x.espejo.publicar();
+                try {
+                  x.cambios = Number(db.prepare("SELECT total_changes() AS n").get().n);
+                } catch {
+                  x.cambios = null;
+                }
+              }
+            } catch (e) {
+              if (!e.sinRed) registro(`Nube (web de ${x.espejo.espacio}): ${e.message}`);
+            }
+          }
+        };
+        const motor = crearMotor({
+          db,
+          nube,
+          modo: "escritorio",
+          espacio,
+          dispositivo: `escritorio:${os.hostname()}`,
+          obrasDeAutor: (autor) => obrasPorPersona.get(autor) || [],
+          alCambiar,
+          registro,
+          /* Las fotos que hacen los teléfonos bajan a <carpeta>/nube y su fila apunta
+             ahí: así salen en los PDF (shared/sync/archivos.js). El ordenador no sube. */
+          archivos: carpeta ? crearArchivos({
+            db,
+            nube,
+            espacio,
+            subir: false,
+            registro,
+            io: {
+              carpeta,
+              existe: (r) => {
+                try {
+                  return Boolean(r) && fs.existsSync(r);
+                } catch {
+                  return false;
+                }
+              },
+              leer: (r) => fs.readFileSync(r),
+              escribir: (r, bytes) => {
+                fs.mkdirSync(path.dirname(r), { recursive: true });
+                fs.writeFileSync(r, bytes);
+              }
+            }
+          }) : null
+        });
+        const espejo = conEspejo ? crearEspejo({
+          db,
+          nube,
+          espacio,
+          dispositivo: `escritorio:${os.hostname()}`,
+          registro,
+          alCambiar,
+          saltarRelevo: true,
+          /* 11-nov-2026: lo que JC cambia en la web no lo pisa una fila del Mac sin subir (un script). */
+          fusionarWeb: true,
+          /* Las imágenes de planos y firmas, al cubo cx-imagenes (6-nov-2026, nube a 1.003/500 MB). */
+          subirImagenes: true,
+          /* Las versiones de cada registro (foto entera en cada cambio: 49 MB) se
+             quedan en este equipo; en la web se ven las que se hacen allí. */
+          quedaEnCasa: (tabla, datos) => tabla === "versionesRegistro" || quedaEnCasaPorDefecto(tabla, datos),
+          /* Las fotos de este Mac suben al cubo cx-fotos para que la web las vea (21-oct-2026). */
+          archivos: carpeta ? crearArchivos({
+            db,
+            nube,
+            espacio,
+            subir: true,
+            registro,
+            io: {
+              carpeta,
+              existe: (r) => {
+                try {
+                  return Boolean(r) && fs.existsSync(r);
+                } catch {
+                  return false;
+                }
+              },
+              leer: (r) => fs.readFileSync(r),
+              escribir: (r, bytes) => {
+                fs.mkdirSync(path.dirname(r), { recursive: true });
+                fs.writeFileSync(r, bytes);
+              }
+            }
+          }) : null
+        }) : null;
+        const cicloOriginal = motor.ciclo;
+        const recogida = conPuente ? require_recogerPuente().crearRecogida({ nube, alRecoger: (r) => require_ifcRecogidos().anotar(r) }) : null;
+        const buzon = conPuente ? require_buzonDocumentos().crearVigia({ nube, db, alTerminar: () => {
+          try {
+            alCambiar(["buzonDocumentos"]);
+          } catch {
+          }
+        } }) : null;
+        let llavesFallo = null;
+        let partidasEn = 0;
+        let teoricoEn = 0;
+        let fotosEn = 0;
+        let vueltaEn = 0;
+        let cambiosReloj = null;
+        let vueltaEnMarcha = null;
+        let otraVuelta = false;
+        let cambiosTrasVuelta = null;
+        const totalCambios = () => {
+          try {
+            return Number(db.prepare("SELECT total_changes() AS n").get().n);
+          } catch {
+            return null;
+          }
+        };
+        const ciclo = () => {
+          if (vueltaEnMarcha) {
+            otraVuelta = true;
+            return vueltaEnMarcha;
+          }
+          vueltaEnMarcha = (async () => {
+            try {
+              return await unaVuelta();
+            } finally {
+              cambiosTrasVuelta = totalCambios();
+              vueltaEnMarcha = null;
+              if (otraVuelta) {
+                otraVuelta = false;
+                setTimeout(() => {
+                  ciclo();
+                }, 0);
+              }
+            }
+          })();
+          return vueltaEnMarcha;
+        };
+        const unaVuelta = async () => {
+          vueltaEn = Date.now();
+          if (barrera) {
+            const b = await barrera.comprobar();
+            if (!b.ok) return { barrera: b.motivo, empresaNube: b.empresaNube };
+            arrancarTimbres();
+          }
+          try {
+            await llaves();
+            llavesFallo = null;
+          } catch (e) {
+            if (!e.sinRed && String(e.message) !== llavesFallo) {
+              llavesFallo = String(e.message);
+              registro(`Nube (llaves): ${e.message}`);
+            }
+          }
+          if (Date.now() - partidasEn > 6e4) {
+            partidasEn = Date.now();
+            try {
+              require_avanceObra().refrescarTodas(repo, { registro });
+            } catch (e) {
+              registro(`Avance (partidas): ${e.message}`);
+            }
+          }
+          if (Date.now() - teoricoEn > 6e4) {
+            teoricoEn = Date.now();
+            try {
+              require_inventarioTeorico().refrescarTodas(repo, { registro });
+            } catch (e) {
+              registro(`Inventario (te\xF3rico): ${e.message}`);
+            }
+          }
+          if (Date.now() - fotosEn > 6e4) {
+            fotosEn = Date.now();
+            try {
+              await require_fotosSinSubir().subirPendientes({ db, nube, espacio, registro });
+            } catch (e) {
+              registro(`Nube (fotos sin subir): ${e.message}`);
+            }
+          }
+          if (recogida) recogida.tocar();
+          if (buzon) buzon.tocar();
+          const r = await cicloOriginal();
+          try {
+            const fv = require_esquema().fotosVeS213AlVeS2131(db, { registro });
+            if (fv && fv.creadas) otraVuelta = true;
+          } catch (e) {
+            registro(`Fotos VE-S2.13.1: ${e.message}`);
+          }
+          if (espejo) {
+            try {
+              const e = await espejo.ciclo();
+              if (r && typeof r === "object") r.espejo = e;
+            } catch (e) {
+              registro(`Nube (espejo): ${e.message}`);
+            }
+          }
+          await ciclosPersona();
+          return r;
+        };
+        let timbre = null;
+        if (conTimbre) {
+          timbre = crearTimbre({
+            url: config.url,
+            clave: config.secretKey,
+            WebSocket: WS,
+            registro,
+            alSonar: (que) => {
+              if (que === "conectado") motor.marcarTiempoReal(true);
+              motor.avisar(150);
+            }
+          });
+        }
+        let timbreEspejo = null;
+        if (conTimbre && espejo) {
+          timbreEspejo = crearTimbre({
+            url: config.url,
+            clave: config.secretKey,
+            WebSocket: WS,
+            registro,
+            tabla: "cx_timbre",
+            /* Lo que sube este equipo vuelve como aviso: no hace falta otra vuelta por ello. */
+            ignorar: (r) => r.dispositivo === dispositivo,
+            alSonar: (que, r) => {
+              if (que === "conectado") {
+                espejo.marcarTiempoReal(true);
+                espejo.avisar(300);
+                techosEn = 0;
+                return;
+              }
+              if (!r || !r.espacio || r.espacio === espacio) espejo.avisar(300);
+              if (espejosPersona.size && avisoWeb(r)) {
+                clearTimeout(aviso);
+                aviso = setTimeout(() => {
+                  ciclo();
+                }, 800);
+              }
+            }
+          });
+        }
+        let reloj = null;
+        let aviso = null;
+        let arrancados = true;
+        function arrancarTimbres() {
+          if (arrancados) return;
+          arrancados = true;
+          if (timbre) timbre.arrancar();
+          if (timbreEspejo) timbreEspejo.arrancar();
+        }
+        const SONDEO_MAX = 12e4;
+        let sondeo = cada;
+        const timbresConectados = () => Boolean(timbre && timbre.conectado() && (!timbreEspejo || timbreEspejo.conectado()));
+        return {
+          motor,
+          nube,
+          espejo,
+          ciclo,
+          arrancar() {
+            arrancados = false;
+            if (!barrera) arrancarTimbres();
+            clearInterval(reloj);
+            reloj = setInterval(() => {
+              if (vueltaEnMarcha) return;
+              const n = totalCambios();
+              const cambioLocal = n === null || n !== cambiosTrasVuelta;
+              const conTimbres = timbresConectados();
+              const toca = conTimbres ? SONDEO_MAX : sondeo;
+              if (!cambioLocal && Date.now() - vueltaEn < toca) return;
+              llegoAlgo = false;
+              ciclo().then(() => {
+                sondeo = llegoAlgo || conTimbres ? cada : Math.min(sondeo * 2, SONDEO_MAX);
+              }, () => {
+                sondeo = Math.min(sondeo * 2, SONDEO_MAX);
+              });
+            }, cada);
+            return ciclo();
+          },
+          /** Tras cada canal: si la base ha cambiado desde la última vuelta, sube enseguida. */
+          avisar(ms = 600) {
+            const n = totalCambios();
+            if (n !== null && n === cambiosTrasVuelta) return;
+            clearTimeout(aviso);
+            aviso = setTimeout(() => {
+              ciclo();
+            }, ms);
+          },
+          parar() {
+            arrancados = true;
+            clearInterval(reloj);
+            clearTimeout(aviso);
+            motor.parar();
+            if (espejo) espejo.parar();
+            if (timbre) timbre.parar();
+            if (timbreEspejo) timbreEspejo.parar();
+          },
+          barrera: () => barrera ? barrera.ultimo() : null,
+          estado: () => ({ ...motor.estado(), ...barrera && barrera.ultimo() && !barrera.ultimo().ok ? { barrera: barrera.ultimo().motivo } : {}, tiempoReal: Boolean(timbre && timbre.conectado()), espejo: espejo ? espejo.estado() : null }),
+          llaves
+        };
+      }
+      module.exports = { arrancarSync, entradasWeb, publicarLlaves, publicarCuentasWeb, leerConfig, EMPRESA_DE_SERIE, quienes, obrasAsignadas, salDe, ROLES_WEB, ROLES_WEB_PERSONAL };
     }
   });
 
@@ -213467,6 +220538,567 @@ ${LEYENDA}`;
         return fila(pregunta, { respuesta, acciones });
       }
       module.exports = { entender, responder, obraDe, hojaPlano, edificioDe, plantaDe, elegir, PIDE_ESTADO, TIPOS_TXT };
+    }
+  });
+
+  // shared/ia/capturaPlan.js
+  var require_capturaPlan = __commonJS({
+    "shared/ia/capturaPlan.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var CABECERAS = ["PRIORIDAD", "TRABAJO", "SUBTAREA", "EMPRESA", "ENCARGADO", "PERSONAL ESTIMADO", "FECHA INICIO", "FECHA ACABADO"];
+      var ETIQUETA = { trabajo: "nombre", empresa: "empresa", encargado: "encargado", personas: "personal estimado", inicio: "fecha de inicio", fin: "fecha de acabado", prioridad: "prioridad" };
+      var SISTEMA = `Eres Iarvis. Te llega una CAPTURA DE PANTALLA de la tabla \xABPLANIFICACION TRABAJOS PENDIENTES\xBB (un Excel). Transcribe SOLO las filas que se ven, de arriba abajo, sin a\xF1adir ni deducir nada.
+Devuelve un \xFAnico JSON, sin texto alrededor:
+{"filas":[{"trabajo":"nombre de la tarea","sub":false,"empresa":null,"encargado":null,"personas":null,"inicio":null,"fin":null,"prioridad":null,"color":"azul|morado|ninguno","dudas":[]}],"dudas":[]}
+Reglas:
+- Una fila con \xAB->\xBB en la columna TRABAJO es una subtarea de la fila de arriba: pon sub:true y en \xABtrabajo\xBB el nombre de la subtarea (columna SUBTAREA).
+- Columnas: EMPRESA, ENCARGADO (no \xABencargado de seguimiento\xBB), PERSONAL ESTIMADO (n\xFAmero entero), FECHA INICIO y FECHA ACABADO (AAAA-MM-DD; las fechas de la tabla vienen como d\xEDa/mes/a\xF1o), PRIORIDAD (1, 2 o 3 si pone P1, P2, P3).
+- color: el fondo de la fila: azul \u2192 "azul", morado \u2192 "morado", blanco o sin color \u2192 "ninguno".
+- Si una celda no se lee con seguridad (cortada, borrosa, ambigua), d\xE9jala en null y apunta su columna en \xABdudas\xBB de esa fila (trabajo, empresa, encargado, personas, inicio, fin, prioridad). NUNCA adivines ni inventes un valor.
+- Una celda vac\xEDa en la imagen es null, y NO es una duda.
+- Si no ves ninguna tabla, devuelve {"filas":[],"dudas":["no veo la tabla"]}.`;
+      var txt = (v) => v === null || v === void 0 ? "" : String(v).replace(/\s+/g, " ").trim();
+      var fechaOk = (v) => {
+        const t = txt(v);
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+        if (!m) return null;
+        const d = /* @__PURE__ */ new Date(`${t}T00:00:00Z`);
+        return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== t ? null : t;
+      };
+      var COLOR = (v) => {
+        const t = txt(v).toLowerCase();
+        return /^azul|^blue|^pb$/.test(t) ? "azul" : /^morad|^purple|^violet|^lila/.test(t) ? "morado" : "ninguno";
+      };
+      function normalizar(bruto) {
+        let o = bruto;
+        if (typeof o === "string") {
+          const m = /\{[\s\S]*\}/.exec(o);
+          if (!m) return null;
+          try {
+            o = JSON.parse(m[0]);
+          } catch {
+            return null;
+          }
+        }
+        if (!o || typeof o !== "object" || !Array.isArray(o.filas)) return null;
+        const dudas = (Array.isArray(o.dudas) ? o.dudas : []).map(txt).filter(Boolean).slice(0, 20);
+        const filas = [];
+        for (const f of o.filas.slice(0, 200)) {
+          if (!f || typeof f !== "object") continue;
+          const marcadas = new Set((Array.isArray(f.dudas) ? f.dudas : []).map((d) => txt(d).toLowerCase()));
+          const mal = [];
+          const duda = (k) => {
+            if (!mal.includes(k)) mal.push(k);
+          };
+          for (const k of marcadas) if (ETIQUETA[k]) duda(k);
+          const nombre = txt(f.trabajo);
+          if (!nombre || marcadas.has("trabajo")) {
+            dudas.push("una fila cuyo nombre no se lee");
+            continue;
+          }
+          const r = { trabajo: nombre, sub: f.sub === true, empresa: null, encargado: null, personas: null, inicio: null, fin: null, prioridad: null, color: COLOR(f.color) };
+          for (const k of ["empresa", "encargado"]) if (!marcadas.has(k) && txt(f[k])) r[k] = txt(f[k]);
+          if (!marcadas.has("personas") && txt(f.personas) !== "") {
+            const n = Number(String(f.personas).replace(",", "."));
+            if (Number.isInteger(n) && n >= 0) r.personas = n;
+            else duda("personas");
+          }
+          for (const k of ["inicio", "fin"]) if (!marcadas.has(k) && txt(f[k]) !== "") {
+            const d = fechaOk(f[k]);
+            if (d) r[k] = d;
+            else duda(k);
+          }
+          if (!marcadas.has("prioridad") && txt(f.prioridad) !== "") {
+            const m = /([1-3])/.exec(txt(f.prioridad));
+            if (m) r.prioridad = Number(m[1]);
+            else duda("prioridad");
+          }
+          for (const k of mal) if (k !== "trabajo") r[k] = null;
+          r.dudas = mal;
+          filas.push(r);
+        }
+        return { filas, dudas };
+      }
+      var leerTranscripcion = (texto) => normalizar(texto);
+      function limpiar(bruto) {
+        const t = normalizar(bruto) || { filas: [], dudas: [] };
+        const matriz = [CABECERAS.slice()];
+        const colores = [];
+        const dudas = [...t.dudas];
+        t.filas.forEach((f) => {
+          const i = matriz.length;
+          matriz.push([f.prioridad ? `P${f.prioridad}` : "", f.sub ? "->" : f.trabajo, f.sub ? f.trabajo : "", f.empresa || "", f.encargado || "", f.personas === null ? "" : f.personas, f.inicio || "", f.fin || ""]);
+          if (f.color === "azul") colores.push([i, "PB"]);
+          else if (f.color === "morado") colores.push([i, "altas"]);
+          if (f.dudas.length) dudas.push(`\xAB${f.trabajo}\xBB: ${f.dudas.map((k) => ETIQUETA[k]).join(", ")}`);
+        });
+        return { filas: matriz, colores, dudas, transcripcion: t };
+      }
+      module.exports = { CABECERAS, SISTEMA, leerTranscripcion, normalizar, limpiar };
+    }
+  });
+
+  // electron/data/iarvisPlanExcel.js
+  var require_iarvisPlanExcel = __commonJS({
+    "electron/data/iarvisPlanExcel.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var { randomUUID: uuid } = require_crypto();
+      var { puede } = require_roles();
+      var PE = require_planExcel();
+      var COL = require_planExcelColores();
+      var XLSX = require_xlsx();
+      var LECTOR = require_lectorCertSharePoint();
+      var D = require_planesConcretos2();
+      var llano = PE.llano;
+      var fila = (pregunta, extra) => ({ id: uuid(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), acciones: [], herramienta: "planExcel", ...extra });
+      var hoyLocal = () => {
+        const d = /* @__PURE__ */ new Date();
+        return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+      };
+      var NOMBRE_EXCEL = "PLANIFICACION TRABAJOS PENDIENTES";
+      function entender(pregunta) {
+        const q = llano(pregunta).replace(/share\s*point/g, "sharepoint");
+        if (!/\b(excel|xlsx|trabajos pendientes|sharepoint)\b/.test(q)) return null;
+        if (!/\b(planificaci\w*|gantt|pizarra|trabajos pendientes)\b/.test(q)) return null;
+        if (!/\b(actualiz\w*|sincroniz\w*|pas[ae]\w*|llev\w*|sigue|carg\w*|revis\w*|mir\w*|compar\w*|que cambiar\w*|pon\w*|aplic\w*)\b/.test(q)) return null;
+        if (/\bcertificac\w*|proforma|albaran/.test(q)) return null;
+        const soloMirar = /\b(sin (tocar|aplicar|cambiar|escribir)|solo (dime|mira|revisa|compara)|que cambiar\w*|simul\w*|no (toques|apliques|cambies))\b/.test(q);
+        return { soloMirar };
+      }
+      function elegirPlan(repo, yo, obraId, pregunta) {
+        const lista = D.planes(repo, yo, obraId) || [];
+        if (!lista.length) return { error: "La obra no tiene ninguna planificaci\xF3n concreta." };
+        const q = llano(pregunta);
+        const dicha = lista.filter((p) => llano(p.nombre).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !/^(plantas?|bajas?|altas?|plan|obra)$/.test(w)).some((w) => q.includes(w)));
+        if (dicha.length === 1) return { plan: dicha[0] };
+        const pizarra = lista.filter((p) => /pizarra/.test(llano(p.nombre)));
+        if (dicha.length === 0 && pizarra.length === 1) return { plan: pizarra[0] };
+        if (lista.length === 1) return { plan: lista[0] };
+        return { error: `Dime de qu\xE9 planificaci\xF3n hablas: ${(dicha.length ? dicha : lista).map((p) => `\xAB${p.nombre}\xBB`).join(", ")}.` };
+      }
+      var EMPRESAS_DE_ALTA = ["Culligan"];
+      function nombreEmpresaPropia(opciones = {}) {
+        if (opciones.empresaPropia) return String(opciones.empresaPropia);
+        let id = null;
+        try {
+          id = require_escritorio().EMPRESA_DE_SERIE;
+        } catch {
+          id = null;
+        }
+        return id ? String(id).replace(/-/g, " ").toUpperCase() : null;
+      }
+      function resolverEmpresas(repo, yo, tareas, opciones = {}, obraId = null) {
+        let provs = [];
+        try {
+          provs = repo.listar("proveedores", yo, {}) || [];
+        } catch {
+          provs = [];
+        }
+        let personas = [];
+        try {
+          const ob = obraId ? repo.db.prepare("SELECT jefeGrupoId, jefeObraId, jefeProduccionId, jefesObraIds, encargadosIds, tecnicosIds FROM obras WHERE id = ?").get(obraId) : null;
+          const ids = ob ? Object.values(ob).flatMap((v) => String(v || "").split(",")).map((x) => x.trim()).filter(Boolean) : [];
+          personas = [...new Set(ids)].map((id) => repo.db.prepare("SELECT id, nombre, activo, proveedorId FROM personas WHERE id = ?").get(id)).filter((p) => p && p.activo !== 0 && !p.proveedorId);
+        } catch {
+          personas = [];
+        }
+        const usadas = new Set(tareas.map((t) => t.proveedorId).filter(Boolean));
+        const norm = (s) => llano(s).replace(/\b(s\.?l\.?u?|s\.?a\.?u?|sociedad limitada)\b/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+        const propia = nombreEmpresaPropia(opciones);
+        return (txt) => {
+          const k = norm(txt);
+          if (!k || /[/&]|\by\b/.test(llano(txt))) return { ambigua: true };
+          let c = provs.filter((p) => norm(p.nombre) === k);
+          if (!c.length) c = provs.filter((p) => {
+            const n = norm(p.nombre);
+            return n.startsWith(`${k} `) || k.startsWith(`${n} `);
+          });
+          if (c.length > 1) {
+            const u = c.filter((p) => usadas.has(p.id));
+            if (u.length >= 1) c = u;
+          }
+          if (c.length === 1) return { id: c[0].id };
+          if (c.length) return { ambigua: true };
+          const pal = k.split(" ").filter((w) => w.length >= 3);
+          const m = pal.length ? personas.filter((p) => {
+            const ws = norm(p.nombre).split(" ");
+            return pal.every((w) => ws.includes(w));
+          }) : [];
+          const alta = (opciones.empresasDeAlta || EMPRESAS_DE_ALTA).find((n) => norm(n) === k);
+          if (alta) return { pendiente: alta };
+          if (m.length === 1 && propia) {
+            const ya = provs.filter((p) => norm(p.nombre) === norm(propia));
+            return ya.length === 1 ? { id: ya[0].id, persona: m[0].nombre } : { pendiente: propia, persona: m[0].nombre };
+          }
+          return null;
+        };
+      }
+      async function abrirExcel(origen) {
+        if (origen.filas) return { filas: origen.filas, colores: origen.colores || null, nombre: origen.nombre };
+        if (typeof origen.texto === "string") return { filas: LECTOR.filasDeTexto(origen.texto).map((f) => {
+          const r = [];
+          f.forEach((c) => {
+            r[c.x] = c.v;
+          });
+          return r;
+        }), colores: null, nombre: origen.nombre };
+        const datos = origen.buffer || origen.datos;
+        const libro = await XLSX.leerXlsxAsync(datos);
+        let colores = null;
+        const hoja = libro.hojas.find((h) => !h.oculta && PE.leerTabla(h.filas).ok) || libro.hojas[0];
+        try {
+          const todos = await COL.coloresPorFila(datos);
+          colores = todos.get(hoja.nombre) || null;
+        } catch {
+          colores = null;
+        }
+        return { filas: hoja.filas, colores, nombre: origen.nombre, hoja: hoja.nombre };
+      }
+      async function bajarExcel(nube) {
+        const hallados = await LECTOR.conReintentos(() => nube.cliente.buscar(nube.lugar, NOMBRE_EXCEL), { esperar: nube.esperar });
+        const buenos = (hallados || []).filter((e) => !e.carpeta && /\.xlsx?$/i.test(e.nombre) && /planificacion/.test(llano(e.nombre)) && /trabajos pendientes/.test(llano(e.nombre)));
+        if (!buenos.length) return { error: "No encuentro \xABPLANIFICACION TRABAJOS PENDIENTES.xlsx\xBB en el SharePoint vinculado a la obra." };
+        const el = buenos.sort((a, b2) => String(b2.modificado || "").localeCompare(String(a.modificado || "")))[0];
+        const b = await LECTOR.conReintentos(() => nube.cliente.descargar(el.ref), { esperar: nube.esperar });
+        if (b && typeof b.texto === "string") return { texto: b.texto, nombre: el.nombre };
+        return { buffer: b.datos, nombre: el.nombre };
+      }
+      var fmt = (k, v) => {
+        if (v === null || v === void 0 || v === "") return "\u2014";
+        if (k === "proveedorId") return String(v);
+        return String(v);
+      };
+      var ETIQUETA = { nombre: "nombre", inicio: "inicio", fin: "fin", personas: "pers.", responsable: "encargado", notas: "observaciones", grupo: "cap\xEDtulo", proveedorId: "empresa" };
+      function aplicar(repo, yo, planId, calc, obraId) {
+        const hecho = { creadas: [], cambiadas: [], fallos: [], antes: [], empresasCreadas: [] };
+        const ids = /* @__PURE__ */ new Map();
+        const empresa = /* @__PURE__ */ new Map();
+        for (const nombre of calc.empresasNuevas || []) {
+          const r = D.altaEmpresa(repo, yo, obraId, { nombre });
+          if (r && r.ok) {
+            empresa.set(PE.EMPRESA_NUEVA + nombre, r.proveedorId);
+            if (r.nueva) hecho.empresasCreadas.push(r.nombre);
+          } else {
+            empresa.set(PE.EMPRESA_NUEVA + nombre, null);
+            hecho.fallos.push({ nombre: `Empresa ${nombre}`, motivo: r && r.error || "no se pudo dar de alta" });
+          }
+        }
+        const real = (v) => typeof v === "string" && v.startsWith(PE.EMPRESA_NUEVA) ? empresa.get(v) || null : v;
+        for (const c of calc.crear) {
+          if (c.datos.proveedorId) {
+            c.datos.proveedorId = real(c.datos.proveedorId);
+            if (!c.datos.proveedorId) c.datos.personas = 0;
+          }
+        }
+        for (const c of calc.cambiar) {
+          if (c.cambios.proveedorId) {
+            const v = real(c.cambios.proveedorId);
+            if (v) c.cambios.proveedorId = v;
+            else {
+              delete c.cambios.proveedorId;
+              delete c.cambios.personas;
+            }
+          }
+        }
+        for (const c of calc.crear) {
+          const padreId = c.datos.padreId || (c.padreClave ? ids.get(c.padreClave) : null) || null;
+          const r = D.guardarTarea(repo, yo, planId, { ...c.datos, padreId });
+          if (!r || !r.ok) {
+            hecho.fallos.push({ nombre: c.nombre, motivo: r && r.error || "no se pudo crear" });
+            continue;
+          }
+          ids.set(c.clave, r.id);
+          hecho.creadas.push({ id: r.id, nombre: c.nombre, dentroDe: c.padreNombre, grupo: c.datos.grupo, aviso: c.avisoFechas });
+        }
+        for (const c of calc.cambiar) {
+          const antes = repo.leer("planConcretoTareas", yo, c.tareaId);
+          if (!antes) {
+            hecho.fallos.push({ nombre: c.nombre, motivo: "ya no existe" });
+            continue;
+          }
+          let cambios = { ...c.cambios };
+          let r = D.cambiarTarea(repo, yo, c.tareaId, cambios);
+          const hechos = {};
+          if (r && r.ok) Object.assign(hechos, cambios);
+          else {
+            for (const [k, v] of Object.entries(cambios)) {
+              const r1 = D.cambiarTarea(repo, yo, c.tareaId, { [k]: v });
+              if (r1 && r1.ok) hechos[k] = v;
+              else hecho.fallos.push({ nombre: c.nombre, motivo: `${ETIQUETA[k] || k}: ${r1 && r1.error || "no se pudo"}` });
+            }
+          }
+          if (!Object.keys(hechos).length) continue;
+          const despues = repo.leer("planConcretoTareas", yo, c.tareaId) || {};
+          const delta = {};
+          for (const k of Object.keys(hechos)) delta[k] = { antes: antes[k] ?? null, despues: despues[k] ?? null };
+          for (const k of ["inicio", "fin"]) if (!(k in delta) && antes[k] !== despues[k]) delta[k] = { antes: antes[k], despues: despues[k] };
+          hecho.cambiadas.push({ id: c.tareaId, nombre: c.nombre, delta });
+          hecho.antes.push({ id: c.tareaId, valores: Object.fromEntries(Object.keys(delta).map((k) => [k, antes[k] ?? null])) });
+        }
+        return hecho;
+      }
+      function texto(plan, calc, hecho, { soloMirar, excel, empresaDe, captura = null }) {
+        const l = [];
+        const fl = (c) => Object.entries(c).map(([k, v]) => `${ETIQUETA[k] || k} ${k === "proveedorId" ? empresaDe(v.antes) + " \u2192 " + empresaDe(v.despues) : `${fmt(k, v.antes)} \u2192 ${fmt(k, v.despues)}`}`).join(" \xB7 ");
+        l.push(`${soloMirar ? "He comparado" : "He llevado"} ${captura ? "la" : "el Excel"} \xAB${excel}\xBB ${soloMirar ? "con" : "a"} \xAB${plan.nombre}\xBB.`);
+        if (captura) l.push("Una captura solo trae las filas visibles: las tareas que no salen en ella no cuentan como \xABya no est\xE1n en el Excel\xBB.");
+        if (captura && captura.dudas.length) l.push(`No se lee bien: ${captura.dudas.join("; ")}. Lo he dejado vac\xEDo, no me lo he inventado.`);
+        if (soloMirar) {
+          if (calc.empresasNuevas.length) l.push(`Dar\xEDa de alta la empresa: ${calc.empresasNuevas.join(", ")}.`);
+          l.push(`No he tocado nada. Crear\xEDa ${calc.crear.length} tareas y cambiar\xEDa ${calc.cambiar.length}; ${calc.sinCambios.length} ya est\xE1n al d\xEDa.`);
+          for (const c of calc.crear.slice(0, 40)) l.push(`- Crear\xEDa **${c.nombre}**${c.padreNombre ? ` (dentro de ${c.padreNombre})` : ""} \xB7 cap\xEDtulo ${c.datos.grupo}${c.avisoFechas ? ` \xB7 ${c.avisoFechas}` : ""}`);
+          for (const c of calc.cambiar.slice(0, 40)) l.push(`- Cambiar\xEDa **${c.nombre}**: ${Object.keys(c.cambios).map((k) => `${ETIQUETA[k] || k} ${k === "proveedorId" ? empresaDe(c.antes[k]) + " \u2192 " + empresaDe(c.despues[k]) : `${fmt(k, c.antes[k])} \u2192 ${fmt(k, c.despues[k])}`}`).join(" \xB7 ")}`);
+        } else {
+          if (hecho.empresasCreadas.length) l.push(`He dado de alta la empresa **${hecho.empresasCreadas.join(", ")}** porque no exist\xEDa.`);
+          l.push(`Creadas **${hecho.creadas.length}**, cambiadas **${hecho.cambiadas.length}**, sin cambios ${calc.sinCambios.length} (esas no las he tocado).`);
+          if (hecho.creadas.length) {
+            l.push("", "**Creadas**");
+            for (const c of hecho.creadas.slice(0, 60)) l.push(`- ${c.nombre}${c.dentroDe ? ` (dentro de ${c.dentroDe})` : ""} \xB7 ${c.grupo}${c.aviso ? ` \u2014 ${c.aviso}` : ""}`);
+          }
+          if (hecho.cambiadas.length) {
+            l.push("", "**Cambiadas (antes \u2192 despu\xE9s)**");
+            for (const c of hecho.cambiadas.slice(0, 60)) l.push(`- ${c.nombre}: ${fl(c.delta)}`);
+          }
+        }
+        const no = [...calc.noAplicado, ...hecho.fallos];
+        if (no.length) {
+          l.push("", `**No he podido aplicar (${no.length})**`);
+          for (const n of no.slice(0, 40)) l.push(`- ${n.nombre}: ${n.motivo}`);
+        }
+        if (!captura && calc.faltan.length) l.push("", `**Ya no est\xE1n en el Excel (${calc.faltan.length})**, no las he borrado: ${calc.faltan.slice(0, 20).join(", ")}. \xBFLas quito de la planificaci\xF3n o las dejo?`);
+        return l.join("\n");
+      }
+      async function responder(repo, yo, { pregunta, obraId }, opciones = {}) {
+        const e = entender(pregunta);
+        if (!e) return null;
+        if (!yo || !puede(yo.rol, "planesConcretos", "editar") || !puede(yo.rol, "planesConcretos", "crear")) {
+          return fila(pregunta, { respuesta: "Cambiar la planificaci\xF3n concreta desde el Excel no est\xE1 a la vista de tu rol: p\xEDdeselo al jefe de obra." });
+        }
+        const id = (opciones.obraDe || require_iarvisPlanos().obraDe)(repo, yo, pregunta, obraId);
+        if (!id) return fila(pregunta, { respuesta: "Elige primero la obra arriba a la izquierda (o dime de cu\xE1l) y actualizo su planificaci\xF3n." });
+        const { plan, error } = elegirPlan(repo, yo, id, pregunta);
+        if (error) return fila(pregunta, { respuesta: error });
+        let origen = null;
+        try {
+          if (opciones.excelPlan) origen = await opciones.excelPlan(yo, id);
+          else {
+            const nube = opciones.nubeSharePoint ? await opciones.nubeSharePoint(yo, id) : null;
+            if (!nube || !nube.cliente) return fila(pregunta, { respuesta: "No tengo tu cuenta de Microsoft conectada: con\xE9ctala en Nube y vuelve a ped\xEDrmelo.", acciones: [{ tipo: "ir", destino: "nube", texto: "Abrir Nube" }] });
+            if (!nube.lugar) return fila(pregunta, { respuesta: "La obra no tiene su carpeta del SharePoint vinculada: vinc\xFAlala en Nube.", acciones: [{ tipo: "ir", destino: "nube", texto: "Abrir Nube" }] });
+            origen = await bajarExcel(nube);
+          }
+        } catch (err) {
+          return fila(pregunta, { respuesta: `No he podido leer el SharePoint: ${err.message}. Vuelve a ped\xEDrmelo en un rato.` });
+        }
+        if (!origen || origen.error) return fila(pregunta, { respuesta: origen && origen.error || "No he podido abrir el Excel." });
+        let excel;
+        try {
+          excel = await abrirExcel(origen);
+        } catch (err) {
+          return fila(pregunta, { respuesta: `No he podido abrir el Excel: ${err.message}` });
+        }
+        return procesar(repo, yo, { pregunta, id, plan, excel, nombre: origen.nombre || NOMBRE_EXCEL, soloMirar: e.soloMirar }, opciones);
+      }
+      function procesar(repo, yo, { pregunta, id, plan, excel, nombre, soloMirar, captura = null }, opciones = {}) {
+        const tabla = PE.leerTabla(excel.filas);
+        if (!tabla.ok) return fila(pregunta, { respuesta: tabla.error });
+        const planFila = repo.leer("planesConcretos", yo, plan.id) || {};
+        let capitulos = [];
+        try {
+          capitulos = JSON.parse(planFila.capitulos || "[]");
+        } catch {
+          capitulos = [];
+        }
+        const tareas = (D.datos(repo, yo, id, plan.id, { hoy: opciones.hoy || hoyLocal() }) || {}).tareas || [];
+        const calc = PE.calcular(tabla, tareas, { capitulos, colores: excel.colores, empresas: resolverEmpresas(repo, yo, tareas, opciones, id), hoy: opciones.hoy || hoyLocal(), parcial: Boolean(captura) });
+        const nombres = /* @__PURE__ */ new Map();
+        try {
+          for (const p of repo.listar("proveedores", yo, {})) nombres.set(p.id, p.nombre);
+        } catch {
+        }
+        const empresaDe = (pid) => pid ? String(pid).startsWith(PE.EMPRESA_NUEVA) ? `${String(pid).slice(PE.EMPRESA_NUEVA.length)} (se dar\xE1 de alta)` : nombres.get(pid) || (() => {
+          try {
+            const f = repo.db.prepare("SELECT nombre FROM proveedores WHERE id = ?").get(pid);
+            return f ? f.nombre : pid;
+          } catch {
+            return pid;
+          }
+        })() : "\u2014";
+        const hecho = soloMirar ? { creadas: [], cambiadas: [], fallos: [], antes: [] } : aplicar(repo, yo, plan.id, calc, id);
+        const avisoColor = excel.colores || captura ? "" : "\n\nNo he podido sacar los colores del Excel (solo lleg\xF3 el texto): cada tarea conserva su cap\xEDtulo y las nuevas van a \xABTrabajos pendientes Fase 1\xBB.";
+        let respuesta = texto(plan, calc, hecho, { soloMirar, excel: nombre, empresaDe, captura }) + avisoColor;
+        const acciones = [{ tipo: "ir", destino: "planesConcretos", texto: "Abrir la planificaci\xF3n" }];
+        if (captura && captura.confirmar) {
+          respuesta += "\n\n\xBFLo aplico?";
+          acciones.unshift({ tipo: "hacer", hacer: "capturaPlan", transcripcion: captura.transcripcion, obraId: id, confirmado: true, texto: "Confirmar" }, { tipo: "hacer", hacer: "rechazar", texto: "Cancelar" });
+        }
+        return fila(pregunta, {
+          respuesta,
+          acciones,
+          datos: { planId: plan.id, creadas: hecho.creadas, cambiadas: hecho.cambiadas, sinCambios: calc.sinCambios.length, noAplicado: [...calc.noAplicado, ...hecho.fallos], faltan: calc.faltan, antes: hecho.antes, empresasCreadas: hecho.empresasCreadas }
+        });
+      }
+      var CAP = require_capturaPlan();
+      function entenderCaptura(pregunta, { conImagen = false } = {}) {
+        const q = llano(pregunta);
+        if (!conImagen) return null;
+        if (!/\b(planificaci\w*|gantt|pizarra|trabajos pendientes|excel)\b/.test(q)) return null;
+        if (!/\b(actualiz\w*|sincroniz\w*|pas[ae]\w*|llev\w*|sigue|carg\w*|revis\w*|mir\w*|compar\w*|que cambiar\w*|pon\w*|aplic\w*|cambi\w*)\b/.test(q)) return null;
+        const soloMirar = /\b(sin (tocar|aplicar|cambiar|escribir)|solo (dime|mira|revisa|compara)|que cambiar\w*|simul\w*|no (toques|apliques|cambies))\b/.test(q);
+        return { soloMirar };
+      }
+      async function responderCaptura(repo, yo, { pregunta, obraId, transcripcion, confirmado = false, soloMirar = false }, opciones = {}) {
+        if (!yo || !puede(yo.rol, "planesConcretos", "editar") || !puede(yo.rol, "planesConcretos", "crear")) {
+          return fila(pregunta, { respuesta: "Cambiar la planificaci\xF3n concreta desde una captura no est\xE1 a la vista de tu rol: p\xEDdeselo al jefe de obra." });
+        }
+        const id = (opciones.obraDe || require_iarvisPlanos().obraDe)(repo, yo, pregunta, obraId);
+        if (!id) return fila(pregunta, { respuesta: "Elige primero la obra arriba a la izquierda (o dime de cu\xE1l) y actualizo su planificaci\xF3n." });
+        const { plan, error } = elegirPlan(repo, yo, id, pregunta);
+        if (error) return fila(pregunta, { respuesta: error });
+        const t = CAP.limpiar(transcripcion);
+        if (!t.transcripcion.filas.length) return fila(pregunta, { respuesta: `No he conseguido leer filas de la tabla en la captura.${t.dudas.length ? `
+
+No se lee bien: ${t.dudas.join("; ")}.` : ""}
+Prueba con una captura m\xE1s grande y n\xEDtida, o con el Excel.` });
+        const excel = { filas: t.filas, colores: new Map(t.colores) };
+        return procesar(repo, yo, { pregunta, id, plan, excel, nombre: "captura del Excel", soloMirar: soloMirar || !confirmado, captura: { dudas: t.dudas, confirmar: !confirmado && !soloMirar, transcripcion: t.transcripcion } }, opciones);
+      }
+      module.exports = { nombreEmpresaPropia, entender, entenderCaptura, responderCaptura, procesar, responder, aplicar, abrirExcel, elegirPlan, resolverEmpresas, bajarExcel, NOMBRE_EXCEL };
+    }
+  });
+
+  // shared/ia/peticionesBloc.js
+  var require_peticionesBloc = __commonJS({
+    "shared/ia/peticionesBloc.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function(raiz) {
+        const R = typeof module !== "undefined" && module.exports ? require_roles() : raiz.ROLES_VIDAIRE || raiz.ROLES || null;
+        const CATEGORIA = "Peticiones de Iarvis";
+        const PREFIJO_CLAVE = "iarvis:";
+        const RAYA = "\u2014\u2014\u2014 Tu respuesta \u2014\u2014\u2014";
+        const IARVIS = "Iarvis \xB7 ";
+        const puede = (rol, modulo, verbo) => Boolean(R && typeof R.puede === "function" && R.puede(rol, modulo, verbo));
+        function atiende(rol) {
+          return puede(rol, "planosDelineacion", "editar");
+        }
+        function claveDe(a) {
+          if (!a || !a.obraId) return null;
+          return `${PREFIJO_CLAVE}${a.obraId}:${a.id || `${a.tipo || "aviso"}:${a.planta || "obra"}`}`;
+        }
+        const esPeticion = (n) => Boolean(n && typeof n.clave === "string" && n.clave.startsWith(PREFIJO_CLAVE));
+        function deAvisos(avisos) {
+          const vistas = /* @__PURE__ */ new Map();
+          for (const a of avisos || []) {
+            const clave = claveDe(a);
+            if (!clave || vistas.has(clave)) continue;
+            vistas.set(clave, {
+              clave,
+              obraId: a.obraId,
+              obraNombre: a.obraNombre || a.obraId,
+              tipo: a.tipo || null,
+              planta: a.planta || null,
+              queFalla: a.queFalla || "",
+              queMandar: a.queMandar || "",
+              formato: a.formato || "",
+              gravedad: a.gravedad || null
+            });
+          }
+          return [...vistas.values()];
+        }
+        function cabecera(p) {
+          const donde = p.planta ? `${p.obraNombre} \xB7 ${p.planta}` : p.obraNombre;
+          return [
+            `Falta en ${donde}: ${p.queFalla}`,
+            `M\xE1ndame ${p.queMandar}${p.formato ? ` (${p.formato})` : ""}.`,
+            "Adj\xFAntalo a esta nota o escribe debajo lo que sepas; cuando llegue, la cierro yo."
+          ].join("\n");
+        }
+        function conversacion(texto) {
+          const t = String(texto || "");
+          const i = t.indexOf(RAYA);
+          return i < 0 ? "" : t.slice(i + RAYA.length).replace(/^\n/, "");
+        }
+        function textoNota(p, previo = "") {
+          const resto = conversacion(previo);
+          return `${cabecera(p)}
+${RAYA}
+${resto}`.replace(/\n+$/, "\n");
+        }
+        function respuestaNueva(texto) {
+          const l = conversacion(texto).split("\n");
+          let desde = 0;
+          l.forEach((x, i) => {
+            if (x.startsWith(IARVIS)) desde = i + 1;
+          });
+          return l.slice(desde).map((x) => x.trim()).filter(Boolean).join("\n");
+        }
+        function anadirIarvis(texto, linea) {
+          const t = String(texto || "").replace(/\n+$/, "");
+          const base = t.includes(RAYA) ? t : `${t}
+${RAYA}`;
+          return `${base}
+${IARVIS}${String(linea).replace(/\s+/g, " ").trim()}
+`;
+        }
+        function planificar(notas, peticiones) {
+          const propias = new Map((notas || []).filter(esPeticion).map((n) => [n.clave, n]));
+          const crear = [], actualizar = [], cerrar = [], reabrir = [];
+          const vivas = /* @__PURE__ */ new Set();
+          for (const p of peticiones || []) {
+            vivas.add(p.clave);
+            const n = propias.get(p.clave);
+            if (!n) {
+              crear.push(p);
+              continue;
+            }
+            if (n.hecha) {
+              reabrir.push({ nota: n, peticion: p });
+              continue;
+            }
+            const cab = cabecera(p);
+            if (!String(n.texto || "").startsWith(cab)) actualizar.push({ nota: n, peticion: p });
+          }
+          for (const [clave, n] of propias) if (!vivas.has(clave) && !n.hecha) cerrar.push(n);
+          return { crear, actualizar, cerrar, reabrir };
+        }
+        function clasificar(a) {
+          return /\.ifc$/i.test(String(a && a.nombre || "")) ? "ifc" : "documento";
+        }
+        const pendientesDeProcesar = (nota) => (nota && nota.adjuntos || []).filter((a) => a && !a.procesadoEn);
+        function obraDeClave(clave) {
+          const m = /^iarvis:([^:]+):/.exec(String(clave || ""));
+          return m ? m[1] : null;
+        }
+        function lineaChat(n) {
+          if (!n) return "";
+          return `Te he dejado ${n === 1 ? "una petici\xF3n" : `${n} peticiones`} en tu bloc. [[pantalla:bloc]]`;
+        }
+        const API = {
+          CATEGORIA,
+          RAYA,
+          IARVIS,
+          PREFIJO_CLAVE,
+          atiende,
+          claveDe,
+          esPeticion,
+          deAvisos,
+          textoNota,
+          cabecera,
+          conversacion,
+          respuestaNueva,
+          anadirIarvis,
+          planificar,
+          clasificar,
+          pendientesDeProcesar,
+          obraDeClave,
+          lineaChat
+        };
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.PETICIONES_BLOC = API;
+      })(typeof window !== "undefined" ? window : globalThis);
     }
   });
 
@@ -217056,1538 +224688,6 @@ ${NOTA}`, acciones: [accionAbrir] });
         return fila(pregunta, lin.join("\n"));
       }
       module.exports = { entender, responder, textoEquipo };
-    }
-  });
-
-  // shared/documentacion/buzon.js
-  var require_buzon = __commonJS({
-    "shared/documentacion/buzon.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      (function() {
-        const TIPOS = [
-          { id: "certificado", nombre: "Certificado", carpeta: "certificados", titulo: "Certificados de equipos, materiales, instalaci\xF3n o garant\xEDas" },
-          { id: "ipc", nombre: "IPC (cliente)", carpeta: "ipc-cliente", titulo: "Certificaci\xF3n al cliente (IPC, relaci\xF3n valorada)" },
-          { id: "boq", nombre: "BOQ / presupuesto", carpeta: "boq-presupuestos", titulo: "BOQ, presupuesto, mediciones u oferta" },
-          { id: "certSubcontrata", nombre: "Certificaci\xF3n de subcontrata", carpeta: "certificaciones-subcontrata", titulo: "La certificaci\xF3n mensual de un industrial" },
-          { id: "factura", nombre: "Factura", carpeta: "facturas", titulo: "Facturas y proformas" },
-          { id: "albaran", nombre: "Albar\xE1n / parte de horas", carpeta: "albaranes-partes", titulo: "Albaranes, partes de trabajo y de horas" },
-          /* Papeles de un equipo (commissioning): se cuelgan en su ficha por TAG (shared/documentacion/buzonCx.js). */
-          { id: "fichaTecnica", nombre: "Ficha t\xE9cnica (equipo)", carpeta: "cx-fichas-tecnicas", titulo: "Ficha t\xE9cnica del fabricante: va a la ficha del equipo y al \xEDndice de la DF", cx: true },
-          { id: "certEquipo", nombre: "Certificado CE (equipo)", carpeta: "cx-marcado-ce", titulo: "Declaraci\xF3n CE / de conformidad del equipo", cx: true },
-          { id: "manualEquipo", nombre: "Manual (equipo)", carpeta: "cx-manuales", titulo: "Manual de instalaci\xF3n, uso o mantenimiento del equipo", cx: true },
-          { id: "fichaPM", nombre: "Ficha de puesta en marcha", carpeta: "cx-puesta-en-marcha", titulo: "Hoja de puesta en marcha del equipo (su fecha no es la de puesta en marcha)", cx: true },
-          { id: "estanqueidad", nombre: "Estanqueidad", carpeta: "cx-estanqueidad", titulo: "Prueba de estanqueidad: foto del man\xF3metro, 41 bar y 24 h", cx: true },
-          { id: "pruebaEquipo", nombre: "Prueba / balanceo (equipo)", carpeta: "cx-pruebas-balanceo", titulo: "Balanceo, ensayo o prueba de un equipo", cx: true },
-          { id: "otro", nombre: "Otro", carpeta: "otros", titulo: "Cualquier otro documento" }
-        ];
-        const TIPOS_CX = TIPOS.filter((t) => t.cx).map((t) => t.id);
-        const esTipoCx = (t) => TIPOS_CX.includes(t);
-        const NOMBRE_TIPO = Object.fromEntries(TIPOS.map((t) => [t.id, t.nombre]));
-        const CARPETA_TIPO = Object.fromEntries(TIPOS.map((t) => [t.id, t.carpeta]));
-        const esTipo = (t) => Object.prototype.hasOwnProperty.call(NOMBRE_TIPO, t);
-        const ESTADOS = [
-          { id: "nube", nombre: "En la nube", titulo: "Subido: espera a que el Mac lo copie al TOSHIBA" },
-          { id: "cola", nombre: "En cola", titulo: "Guardado en el Mac: espera a que el TOSHIBA est\xE9 conectado" },
-          { id: "toshiba", nombre: "En el TOSHIBA", titulo: "Copiado y comprobado en el TOSHIBA; ya no est\xE1 en la nube" },
-          { id: "leido", nombre: "Le\xEDdo por la app", titulo: "La app lo ha le\xEDdo; lo de dinero queda pendiente de revisar" },
-          { id: "error", nombre: "Con error", titulo: "No se ha podido copiar o leer: ver el aviso" }
-        ];
-        const NOMBRE_ESTADO = Object.fromEntries(ESTADOS.map((e) => [e.id, e.nombre]));
-        const EXTENSIONES = ["pdf", "xlsx", "xlsm", "xls", "csv", "docx", "doc", "jpg", "jpeg", "png", "heic", "webp", "tif", "tiff", "zip"];
-        const MAX_BYTES = 300 * 1024 * 1024;
-        const sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-        const extension = (nombre) => {
-          const m = /\.([a-z0-9]{1,5})$/i.exec(String(nombre || ""));
-          return m ? m[1].toLowerCase() : "";
-        };
-        function tamanoLegible(b) {
-          const n = Number(b) || 0;
-          if (n < 1024) return `${n} B`;
-          if (n < 1048576) return `${Math.round(n / 1024)} KB`;
-          return `${(n / 1048576).toFixed(n < 10485760 ? 1 : 0).replace(".", ",")} MB`;
-        }
-        function comprobar(nombre, bytes) {
-          const ext = extension(nombre);
-          if (!ext || !EXTENSIONES.includes(ext)) return { ok: false, error: `\xAB${nombre}\xBB: solo PDF, Excel, CSV, Word, im\xE1genes o ZIP.` };
-          if (!(Number(bytes) > 0)) return { ok: false, error: `\xAB${nombre}\xBB est\xE1 vac\xEDo.` };
-          if (Number(bytes) > MAX_BYTES) return { ok: false, error: `\xAB${nombre}\xBB pasa de ${tamanoLegible(MAX_BYTES)}: p\xE1salo por partes o d\xE9jalo en el SharePoint.` };
-          return { ok: true };
-        }
-        const REGLAS = [
-          ["ipc", /\bipc\b|\bipc[\s_.-]*\d|relacion valorada|certificacion (al |del )?cliente|certificacion n[ºo°]?\s*\d+ .*(cliente|propiedad)|cert[\s_.-]*cliente/],
-          ["certSubcontrata", /certificacion|\bcertif\b|\bcert[\s_.-]*(n[ºo°]?[\s_.-]*)?\d|\bcert\b/],
-          ["factura", /factura|invoice|proforma|\bfra[\s_.-]*\d|\bfra\b/],
-          ["albaran", /albaran|delivery note|parte(s)? de (horas|trabajo)|partes? horas|timesheet|\bhoras\b/],
-          ["boq", /\bboq\b|presupuesto|mediciones|\boferta\b|bill of quantities|costs? ?plan|\bppto\b|\bbc3\b/],
-          ["estanqueidad", /estanqu?eidad|leak test|prueba de (presion|estanqu?eidad)|pressure test/],
-          ["fichaPM", /puesta en marcha|\bpm[\s_.-]|checklist|check list|start ?up/],
-          ["certEquipo", /declaracion (ce|ue|de conformidad)|marcado ce|declaration of conformity|\bddc\b/],
-          ["manualEquipo", /\bmanual\b|instrucciones|\biom\b/],
-          ["fichaTecnica", /ficha tecnica|data ?sheet|technical data/],
-          ["pruebaEquipo", /balanceo|equilibrado/],
-          ["certificado", /certificado|\bcertificate\b|declaracion (ce|de conformidad)|marcado ce|garantia|\bensayo\b|prueba de presion/]
-        ];
-        const MESES = {
-          enero: 1,
-          ene: 1,
-          jan: 1,
-          january: 1,
-          febrero: 2,
-          feb: 2,
-          february: 2,
-          marzo: 3,
-          mar: 3,
-          march: 3,
-          abril: 4,
-          abr: 4,
-          apr: 4,
-          april: 4,
-          mayo: 5,
-          may: 5,
-          junio: 6,
-          jun: 6,
-          june: 6,
-          julio: 7,
-          jul: 7,
-          july: 7,
-          agosto: 8,
-          ago: 8,
-          aug: 8,
-          august: 8,
-          septiembre: 9,
-          setiembre: 9,
-          sep: 9,
-          sept: 9,
-          september: 9,
-          octubre: 10,
-          oct: 10,
-          october: 10,
-          noviembre: 11,
-          nov: 11,
-          november: 11,
-          diciembre: 12,
-          dic: 12,
-          dec: 12,
-          december: 12
-        };
-        const dos = (n) => String(n).padStart(2, "0");
-        const anioBueno = (a) => a >= 2e3 && a <= 2099;
-        function buscarMes(texto) {
-          const t = sinTildes(texto).replace(/_/g, " ");
-          let m = /\b(20\d\d)[\s.\-/]?(0[1-9]|1[0-2])\b/.exec(t);
-          if (m) return `${m[1]}-${m[2]}`;
-          m = /\b(0?[1-9]|1[0-2])[\s.\-/](20\d\d)\b/.exec(t);
-          if (m) return `${m[2]}-${dos(Number(m[1]))}`;
-          m = /\b([a-z]{3,10})[\s.\-/']*(20\d\d|\d\d)\b/.exec(t);
-          while (m) {
-            if (MESES[m[1]]) {
-              const a = m[2].length === 2 ? 2e3 + Number(m[2]) : Number(m[2]);
-              if (anioBueno(a)) return `${a}-${dos(MESES[m[1]])}`;
-            }
-            const resto = t.slice(m.index + m[0].length);
-            const sig = /\b([a-z]{3,10})[\s.\-/']*(20\d\d|\d\d)\b/.exec(resto);
-            if (!sig) break;
-            sig.index += t.length - resto.length;
-            m = sig;
-          }
-          return null;
-        }
-        const palabras = (t) => sinTildes(t).replace(/[^a-z0-9]+/g, " ").trim();
-        const RUIDO = /* @__PURE__ */ new Set(["sl", "sa", "slu", "sau", "grupo", "instalaciones", "servicios", "ingenieria", "obras", "empresa", "sociedad", "limitada"]);
-        function nucleo(nombre) {
-          return palabras(nombre).split(" ").filter((p) => p.length >= 3 && !RUIDO.has(p));
-        }
-        function buscarIndustrial(texto, proveedores = []) {
-          const t = ` ${palabras(texto)} `;
-          let mejor = null;
-          for (const p of proveedores || []) {
-            for (const campo of [p.nombre, p.razonSocial]) {
-              if (!campo) continue;
-              const entero = palabras(campo);
-              if (entero.length >= 4 && t.includes(` ${entero} `)) {
-                if (!mejor || entero.length > mejor.peso) mejor = { p, peso: entero.length + 100 };
-                continue;
-              }
-              for (const w of nucleo(campo)) {
-                if (w.length >= 4 && t.includes(` ${w} `) && (!mejor || w.length > mejor.peso)) mejor = { p, peso: w.length };
-              }
-            }
-          }
-          return mejor ? { id: mejor.p.id || null, nombre: mejor.p.nombre || mejor.p.razonSocial } : null;
-        }
-        function buscarObra(texto, obras = []) {
-          const t = ` ${palabras(texto)} `;
-          for (const o of obras || []) {
-            const c = palabras(o.codigo);
-            if (c.length >= 3 && t.includes(` ${c} `)) return o.id;
-          }
-          return null;
-        }
-        function tipoDeTexto(texto) {
-          const t = palabras(texto);
-          for (const [tipo, rx] of REGLAS) if (rx.test(t)) return tipo;
-          return null;
-        }
-        function sugerir(nombre, { texto = "", proveedores = [], obras = [] } = {}) {
-          const base = String(nombre || "").replace(/\.[a-z0-9]{1,5}$/i, "");
-          let tipo = tipoDeTexto(base);
-          let porContenido = false;
-          if (!tipo && texto) {
-            tipo = tipoDeTexto(String(texto).slice(0, 4e3));
-            porContenido = Boolean(tipo);
-          }
-          if (!tipo) tipo = "otro";
-          const mes = buscarMes(base) || (texto ? buscarMes(String(texto).slice(0, 4e3)) : null);
-          const ind = tipo === "ipc" ? null : buscarIndustrial(base, proveedores) || (texto ? buscarIndustrial(String(texto).slice(0, 4e3), proveedores) : null);
-          return { tipo, porContenido, mes, industrial: ind ? ind.nombre : null, proveedorId: ind ? ind.id : null, obraId: buscarObra(base, obras) };
-        }
-        function trozo(t, porDefecto) {
-          const s = String(t || "").normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/^\.+/, "").replace(/\s+/g, " ").trim().slice(0, 80);
-          return s || porDefecto;
-        }
-        const esMes = (m) => /^20\d\d-(0[1-9]|1[0-2])$/.test(String(m || ""));
-        function carpetaDestino({ obra, tipo, mes, industrial }) {
-          const o = obra && typeof obra === "object" ? [obra.codigo, obra.nombre].filter(Boolean).join(" ") || obra.id : obra;
-          return [trozo(o, "sin-obra"), CARPETA_TIPO[tipo] || CARPETA_TIPO.otro, esMes(mes) ? mes : "sin-mes", trozo(industrial, tipo === "ipc" ? "cliente" : "sin-industrial")];
-        }
-        const nombreFichero = (nombre) => trozo(String(nombre || "").split(/[\\/]/).pop(), "documento");
-        const txt = (v, n) => v === null || v === void 0 || v === "" ? null : String(v).slice(0, n);
-        const lista = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
-        const SEGURIDAD = ["alta", "media", "baja"];
-        function propuestaLimpia(p) {
-          if (!p || typeof p !== "object" || !p.cx) return null;
-          return {
-            cx: true,
-            tipoCx: esTipoCx(p.tipoCx) ? p.tipoCx : null,
-            seguridad: SEGURIDAD.includes(p.seguridad) ? p.seguridad : "baja",
-            tags: lista(p.tags, 200).filter((t) => t && t.equipoId).map((t) => ({ equipoId: txt(t.equipoId, 40), tag: txt(t.tag, 80), seguridad: SEGURIDAD.includes(t.seguridad) ? t.seguridad : "baja", por: txt(t.por, 120) })),
-            porConfirmar: lista(p.porConfirmar, 20).map((t) => txt(t, 80)).filter(Boolean),
-            dudas: lista(p.dudas, 5).map((d) => ({
-              id: txt(d && d.id, 20),
-              pregunta: txt(d && d.pregunta, 300),
-              opciones: lista(d && d.opciones, 12).map((o) => ({ valor: txt(o && o.valor, 4e3), texto: txt(o && o.texto, 160) }))
-            })),
-            avisos: lista(p.avisos, 10).map((a) => txt(a, 300)).filter(Boolean),
-            por: txt(p.por, 20),
-            iarvis: p.iarvis ? { motivo: txt(p.iarvis.motivo, 400), modelo: txt(p.iarvis.modelo, 60) } : null
-          };
-        }
-        function confirmadoLimpio(c) {
-          if (!c || typeof c !== "object") return null;
-          const tipo = c.tipo === "otro" || esTipoCx(c.tipo) ? c.tipo : null;
-          const ids = (Array.isArray(c.equipoIds) ? c.equipoIds : String(c.equipoIds || "").split(",")).map((x) => String(x).trim()).filter(Boolean).slice(0, 200);
-          return { tipo, equipoIds: ids.map((x) => x.slice(0, 40)), foto: ["si", "no"].includes(c.foto) ? c.foto : null, por: txt(c.por, 80), en: txt(c.en, 30) };
-        }
-        function metaLimpia(m = {}) {
-          const out = {
-            tipo: esTipo(m.tipo) ? m.tipo : "otro",
-            mes: esMes(m.mes) ? m.mes : null,
-            industrial: m.industrial ? String(m.industrial).slice(0, 120) : null,
-            proveedorId: m.proveedorId ? String(m.proveedorId).slice(0, 80) : null
-          };
-          const p = propuestaLimpia(m.propuesta);
-          if (p) out.propuesta = p;
-          const c = confirmadoLimpio(m.confirmado);
-          if (c) out.confirmado = c;
-          return out;
-        }
-        const API = {
-          TIPOS,
-          TIPOS_CX,
-          NOMBRE_TIPO,
-          CARPETA_TIPO,
-          ESTADOS,
-          NOMBRE_ESTADO,
-          EXTENSIONES,
-          MAX_BYTES,
-          esTipo,
-          esTipoCx,
-          propuestaLimpia,
-          confirmadoLimpio,
-          esMes,
-          extension,
-          tamanoLegible,
-          comprobar,
-          buscarMes,
-          buscarIndustrial,
-          buscarObra,
-          sugerir,
-          carpetaDestino,
-          nombreFichero,
-          metaLimpia
-        };
-        if (typeof module !== "undefined" && module.exports) module.exports = API;
-        if (typeof window !== "undefined") window.BUZON_REGLAS = API;
-      })();
-    }
-  });
-
-  // shared/sync/buzonNube.js
-  var require_buzonNube = __commonJS({
-    "shared/sync/buzonNube.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      var PM = require_puenteMac();
-      var B = require_buzon();
-      var CUBO = "buzon-docs";
-      var RX_MANIFIESTO = PM.RX_MANIFIESTO;
-      var claveTrozo = PM.claveTrozo;
-      var claveManifiesto = PM.claveManifiesto;
-      function manifiesto({ obraId, nombre, bytes, sha256: sha2562, meta = {}, subidoPor, ahora = () => (/* @__PURE__ */ new Date()).toISOString() }) {
-        const trozos = PM.numTrozos(bytes);
-        return {
-          version: 1,
-          clase: "buzon",
-          obraId,
-          nombre: String(nombre),
-          bytes: Number(bytes),
-          trozos,
-          tamTrozo: PM.TROZO,
-          sha256: sha2562,
-          ...B.metaLimpia(meta),
-          subidoPor: subidoPor || null,
-          subidoEn: ahora(),
-          claves: Array.from({ length: trozos }, (_, i) => claveTrozo(obraId, sha2562, i))
-        };
-      }
-      function manifiestoValido(m, claveM) {
-        if (!m || typeof m !== "object") return "manifiesto ilegible";
-        if (!/^[0-9a-f]{64}$/.test(String(m.sha256 || ""))) return "sin sha256";
-        if (!(Number(m.bytes) > 0)) return "sin tama\xF1o";
-        const c = B.comprobar(m.nombre, m.bytes);
-        if (!c.ok) return c.error;
-        if (Number(m.trozos) !== PM.numTrozos(m.bytes) || !Array.isArray(m.claves) || m.claves.length !== Number(m.trozos)) return "los trozos no cuadran con el tama\xF1o";
-        for (let i = 0; i < m.claves.length; i++) if (m.claves[i] !== claveTrozo(m.obraId, m.sha256, i)) return `clave de trozo inesperada (${m.claves[i]})`;
-        if (claveM && claveM !== claveManifiesto(m.obraId, m.sha256)) return "el manifiesto no est\xE1 donde dice";
-        return null;
-      }
-      async function subir({ nube, obraId, fichero, meta = {}, subidoPor, alProgreso = () => {
-      }, sha = null }) {
-        try {
-          if (!nube) return { ok: false, error: "sin conexi\xF3n con la nube" };
-          if (!obraId) return { ok: false, error: "falta la obra" };
-          const c = B.comprobar(fichero && fichero.name, fichero && fichero.size);
-          if (!c.ok) return { ok: false, error: c.error };
-          alProgreso({ fase: "Calculando la huella", hechos: 0, total: fichero.size });
-          const sha2562 = sha || await PM.shaDeBlob(fichero, { alAvance: (h, t) => alProgreso({ fase: "Calculando la huella", hechos: h, total: t }) });
-          const hueco = await nube.rpc("cx_buzon_hueco", { p_obra: obraId });
-          if (!PM.cabe({ usado: hueco && hueco.usado, nuevo: fichero.size })) {
-            return { enCola: true, sha256: sha2562, motivo: `no cabe en la nube ahora (${Math.round((hueco && hueco.buzon || 0) / 1048576)} MB esperando a que el Mac los copie al TOSHIBA)` };
-          }
-          const m = manifiesto({ obraId, nombre: fichero.name, bytes: fichero.size, sha256: sha2562, meta, subidoPor });
-          for (let i = 0; i < m.trozos; i++) {
-            alProgreso({ fase: "Subiendo", hechos: i * PM.TROZO, total: fichero.size });
-            const trozo = new Uint8Array(await fichero.slice(i * PM.TROZO, Math.min((i + 1) * PM.TROZO, fichero.size)).arrayBuffer());
-            await nube.subirArchivo(CUBO, m.claves[i], trozo, "application/octet-stream", { plazo: 6e5 });
-          }
-          await nube.subirArchivo(CUBO, claveManifiesto(obraId, sha2562), new TextEncoder().encode(JSON.stringify(m)), "application/json");
-          alProgreso({ fase: "En la nube", hechos: fichero.size, total: fichero.size });
-          return { ok: true, clave: claveManifiesto(obraId, sha2562), sha256: sha2562 };
-        } catch (e) {
-          return { ok: false, error: e && e.message || String(e) };
-        }
-      }
-      async function manifiestosEnCubo(nube, { obraId = null } = {}) {
-        const out = [];
-        const carpetas = obraId ? [{ name: PM.limpio(obraId) }] : (await nube.listarArchivos(CUBO, "") || []).filter((c) => !c.id);
-        for (const carpeta of carpetas) {
-          const dentro = await nube.listarArchivos(CUBO, `${carpeta.name}/`);
-          for (const o of dentro || []) if (RX_MANIFIESTO.test(o.name)) out.push({ obraId: carpeta.name, claveM: `${carpeta.name}/${o.name}` });
-        }
-        return out;
-      }
-      async function enLaNube(nube, obraId) {
-        try {
-          const lista = await manifiestosEnCubo(nube, { obraId });
-          const out = [];
-          for (const { claveM } of lista) {
-            try {
-              const m = JSON.parse(new TextDecoder().decode(await nube.bajarArchivo(CUBO, claveM)));
-              if (!manifiestoValido(m, claveM)) {
-                out.push({
-                  sha256: m.sha256,
-                  nombre: m.nombre,
-                  bytes: m.bytes,
-                  tipo: m.tipo,
-                  mes: m.mes,
-                  industrial: m.industrial,
-                  subidoEn: m.subidoEn,
-                  propuesta: m.propuesta || null,
-                  confirmado: m.confirmado || null
-                });
-              }
-            } catch {
-            }
-          }
-          return out;
-        } catch {
-          return [];
-        }
-      }
-      async function confirmarEnNube(nube, obraId, sha2562, confirmado) {
-        try {
-          const claveM = claveManifiesto(obraId, sha2562);
-          let m;
-          try {
-            m = JSON.parse(new TextDecoder().decode(await nube.bajarArchivo(CUBO, claveM)));
-          } catch {
-            return { ok: false, recogido: true, error: "Ya ha llegado al TOSHIBA: conf\xEDrmalo en la lista." };
-          }
-          const mal = manifiestoValido(m, claveM);
-          if (mal) return { ok: false, error: mal };
-          const limpio = B.confirmadoLimpio(confirmado);
-          if (!limpio) return { ok: false, error: "Respuesta vac\xEDa." };
-          const nuevo = { ...m, confirmado: limpio };
-          await nube.subirArchivo(CUBO, claveM, new TextEncoder().encode(JSON.stringify(nuevo)), "application/json");
-          return { ok: true };
-        } catch (e) {
-          return { ok: false, error: e && e.message || String(e) };
-        }
-      }
-      module.exports = { CUBO, manifiesto, manifiestoValido, subir, manifiestosEnCubo, enLaNube, confirmarEnNube, claveManifiesto, claveTrozo };
-    }
-  });
-
-  // shared/documentacion/buzonCx.js
-  var require_buzonCx = __commonJS({
-    "shared/documentacion/buzonCx.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      (function() {
-        const D = typeof module !== "undefined" && module.exports ? require_documentos() : typeof window !== "undefined" ? window.DOCUMENTOS_CX : null;
-        const TIPOS_CX = [
-          { id: "fichaTecnica", clase: "FT", campo: "docFichaTecnica", columna: "ft", nombre: "Ficha t\xE9cnica", carpeta: "cx-fichas-tecnicas" },
-          { id: "certEquipo", clase: "CE", campo: "docMarcadoCE", columna: "ce", nombre: "Certificado / marcado CE", carpeta: "cx-marcado-ce" },
-          { id: "manualEquipo", clase: "MI", campo: "docManual", columna: "manual", nombre: "Manual del equipo", carpeta: "cx-manuales" },
-          { id: "fichaPM", clase: "PM", campo: "docFichaPM", columna: "fichaPM", nombre: "Ficha de puesta en marcha", carpeta: "cx-puesta-en-marcha" },
-          { id: "estanqueidad", clase: "EST", campo: "docEstanqueidad", columna: "estanqueidad", nombre: "Prueba de estanqueidad", carpeta: "cx-estanqueidad" },
-          { id: "pruebaEquipo", clase: "BAL", campo: "docBalanceo", columna: null, nombre: "Prueba / balanceo", carpeta: "cx-pruebas-balanceo" }
-        ];
-        const POR_ID = Object.fromEntries(TIPOS_CX.map((t) => [t.id, t]));
-        const POR_CLASE = Object.fromEntries(TIPOS_CX.map((t) => [t.clase, t]));
-        const esTipoCx = (t) => Object.prototype.hasOwnProperty.call(POR_ID, t);
-        const SEGURIDADES = ["alta", "media", "baja"];
-        const sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-        const palabras = (t) => sinTildes(t).replace(/[^a-z0-9]+/g, " ").trim();
-        const EXT_IMAGEN = /\.(jpe?g|png|heic|webp|tiff?)$/i;
-        const PISTAS = [
-          ["estanqueidad", /\bestanqu?eidad\b|\bleak ?test\b|\bprueba de (presion|estanqu?eidad|hermeticidad)\b|\bpressure test\b|\btightness test\b/],
-          ["fichaPM", /\bpuesta en marcha\b|\bstart ?up\b|\bcommissioning (check ?list|report|sheet)\b|\bacta de arranque\b|\bhoja de arranque\b|\btoma de datos\b/],
-          ["certEquipo", /\bdeclaracion (ce|de conformidad|ue)\b|\bdeclaration of conformity\b|\beu declaration\b|\bmarcado ce\b|\bce marking\b|\bdeclaracion de prestaciones\b/],
-          ["manualEquipo", /\bmanual de (instalacion|instrucciones|uso|usuario|mantenimiento|servicio)\b|\binstallation manual\b|\boperating (instructions|manual)\b|\bowner s manual\b|\bservice manual\b/],
-          ["fichaTecnica", /\bficha tecnica\b|\bdata ?sheet\b|\btechnical (data|specifications?)\b|\bcaracteristicas tecnicas\b|\bficha de producto\b/],
-          ["pruebaEquipo", /\bbalanceo\b|\bequilibrado\b|\bcaudales medidos\b|\bmedicion de caudales\b|\bprueba de funcionamiento\b|\bensayo\b/]
-        ];
-        function pista(texto) {
-          const t = palabras(texto);
-          if (!t) return null;
-          for (const [id, rx] of PISTAS) if (rx.test(t)) return id;
-          return null;
-        }
-        function tipoCx(nombre, texto = "") {
-          const c = D && D.clasificar ? D.clasificar(String(nombre || "")) : null;
-          const pNombre = pista(String(nombre || "").replace(/\.[a-z0-9]{1,5}$/i, ""));
-          if (c && c.tipo !== "FT") return { tipo: POR_CLASE[c.tipo].id, por: "nombre", seguro: true };
-          if (pNombre) return { tipo: pNombre, por: "nombre", seguro: true };
-          if (c && c.tipo === "FT" && c.cal >= 5) return { tipo: "fichaTecnica", por: "nombre", seguro: true };
-          const pTexto = pista(String(texto || "").slice(0, 6e3));
-          if (pTexto) return { tipo: pTexto, por: "texto", seguro: false };
-          return null;
-        }
-        const RX_TAG = /\b(UTA|UI|UE|EX|VI|HRU|FC|FCU|CTA|RT|CL|BC|EF|IF|AHU|ERV|VEX|VIM|CEX|SPLIT)[\s_-]+N?\d{2}(?:[\s_-]+[A-Z0-9.]+){0,4}/gi;
-        function candidatosTag(texto) {
-          const out = /* @__PURE__ */ new Set();
-          const t = String(texto || "").replace(/\.[a-z0-9]{1,5}$/i, "");
-          for (const m of t.matchAll(RX_TAG)) {
-            const v = m[0].replace(/[\s_]+/g, " ").replace(/[-\s.]+$/, "").trim();
-            if (v.length >= 5) out.add(v.toUpperCase());
-          }
-          return [...out];
-        }
-        function tagsDe(nombre, texto, equipos = []) {
-          const N = D.norm;
-          const kn = N(String(nombre || "").replace(/\.[a-z0-9]{1,5}$/i, ""));
-          const kt = N(String(texto || "").slice(0, 2e5));
-          const plantas = [...new Set(equipos.map((e) => String(e.planta || "").trim()).filter(Boolean))];
-          const unicas = D.unicasSinPlanta(equipos, plantas);
-          const claves = D.clavesNombre(equipos, plantas);
-          const hallados = /* @__PURE__ */ new Map();
-          const apuntar = (e, seguridad, por, k) => {
-            const ya = hallados.get(e.id);
-            if (ya && SEGURIDADES.indexOf(ya.seguridad) <= SEGURIDADES.indexOf(seguridad)) return;
-            hallados.set(e.id, { equipoId: e.id, tag: e.tag, seguridad, por, k });
-          };
-          const vecesSerie = /* @__PURE__ */ new Map();
-          for (const e of equipos) {
-            const k = e && N(e.numSerie);
-            if (k) vecesSerie.set(k, (vecesSerie.get(k) || 0) + 1);
-          }
-          const serieValida = (raw, k) => k.length >= 6 && (k.match(/[0-9]/g) || []).length >= 3 && vecesSerie.get(k) === 1 && !/(no\s*visible|ilegible|sin\s*placa|s\/?n\b|pendiente|desconocid|no\s*aplica|n\/?a\b)/i.test(String(raw || ""));
-          for (const e of equipos) {
-            if (!e || !e.tag) continue;
-            const ktag = N(e.tag);
-            const kser = serieValida(e.numSerie, N(e.numSerie)) ? N(e.numSerie) : "";
-            if (ktag.length >= 5 && kn.includes(ktag)) apuntar(e, "alta", "TAG en el nombre", ktag);
-            else if (ktag.length >= 6 && kt.includes(ktag)) apuntar(e, "alta", "TAG en el texto", ktag);
-            if (kser.length >= 6 && (kn.includes(kser) || kt.includes(kser))) apuntar(e, "alta", "n\xBA de serie", kser);
-            if (hallados.has(e.id)) continue;
-            const kbase = N(D.baseTag(e.tag));
-            const sp = D.sinPlanta(e.tag, plantas);
-            const cn = claves.get(e.tag);
-            if (kbase.length >= 6 && kbase !== ktag && kn.includes(kbase)) apuntar(e, "media", "TAG sin sufijo en el nombre", kbase);
-            else if (unicas.has(sp) && sp.length >= 6 && D.pad2(kn).includes(sp)) apuntar(e, "media", "TAG sin planta en el nombre", sp);
-            else if (cn && cn.clave.length >= 4 && D.pad2(kn).includes(cn.clave)) apuntar(e, "media", "clave \xFAnica del TAG en el nombre", cn.clave);
-          }
-          if (!hallados.size) {
-            let mejor = null;
-            const modelos2 = /* @__PURE__ */ new Map();
-            for (const e of equipos) if (e && e.modelo) {
-              const k = String(e.modelo).trim();
-              if (!modelos2.has(k)) modelos2.set(k, []);
-              modelos2.get(k).push(e);
-            }
-            for (const [modelo, es] of modelos2) {
-              for (const raw of [String(modelo), String(modelo).split(/\s+/)[0]]) {
-                const k = N(raw);
-                if (k.length < 5 || !/[0-9]/.test(raw) || !/[A-Za-z]/.test(raw)) continue;
-                const enNombre = kn.includes(k);
-                if (!enNombre && !kt.includes(k)) continue;
-                if (!mejor || k.length > mejor.k.length) mejor = { k, modelo, es, donde: enNombre ? "nombre" : "texto" };
-                break;
-              }
-            }
-            if (mejor) for (const e of mejor.es) apuntar(e, "media", `modelo \xAB${mejor.modelo}\xBB en el ${mejor.donde}`, N(e.tag));
-          }
-          const lista = [...hallados.values()];
-          const largos = lista.filter((h) => h.seguridad === "alta" && h.por !== "n\xBA de serie");
-          const tags = lista.filter((h) => !largos.some((o) => o !== h && o.k.length > h.k.length && o.k.includes(h.k))).map(({ k, ...h }) => h).sort((a, b) => SEGURIDADES.indexOf(a.seguridad) - SEGURIDADES.indexOf(b.seguridad) || String(a.tag).localeCompare(String(b.tag)));
-          const conocidos = new Set(equipos.map((e) => N(e.tag)));
-          const porConfirmar = candidatosTag(nombre).filter((c) => !conocidos.has(N(c)) && !tags.some((t) => N(t.tag).includes(N(c)) || N(c).includes(N(t.tag))));
-          return { tags, porConfirmar };
-        }
-        const PRESION_EXIGIDA = 41;
-        const HORAS_EXIGIDAS = 24;
-        function revisarEstanqueidad(texto = "", { nombre = "", esImagen = false, escaneado = false } = {}) {
-          const t = sinTildes(`${nombre} ${texto}`).replace(/,/g, ".");
-          let presion = null;
-          for (const m of t.matchAll(/(\d{1,3}(?:\.\d{1,2})?)\s*(bar|kg\/cm2|kgf\/cm2)\b/g)) {
-            const v = Number(m[1]);
-            if (v > 0 && v < 200 && (presion === null || v > presion)) presion = v;
-          }
-          for (const m of t.matchAll(/(\d{3,5}(?:\.\d)?)\s*kpa\b/g)) {
-            const v = Number(m[1]) / 100;
-            if (v > 0 && v < 200 && (presion === null || v > presion)) presion = v;
-          }
-          let horas = null;
-          for (const m of t.matchAll(/(\d{1,3})\s*(h|hr|hrs|horas|hours)\b/g)) {
-            const v = Number(m[1]);
-            if (v > 0 && v <= 168 && (horas === null || v > horas)) horas = v;
-          }
-          if (horas === null && /\b(un dia|1 dia|one day|24h)\b/.test(t)) horas = 24;
-          const foto = esImagen ? true : /\bfoto(grafia)?s?\b.*\bmanometro\b|\bmanometro\b.*\bfoto(grafia)?s?\b|\bphoto\b/.test(t) ? true : escaneado ? null : false;
-          const falta = [];
-          if (presion === null) falta.push("no se ve la presi\xF3n de prueba");
-          else if (presion < PRESION_EXIGIDA) falta.push(`la presi\xF3n es ${String(presion).replace(".", ",")} bar (hacen falta ${PRESION_EXIGIDA})`);
-          if (horas === null) falta.push("no se ve la duraci\xF3n");
-          else if (horas < HORAS_EXIGIDAS) falta.push(`dura ${horas} h (hacen falta ${HORAS_EXIGIDAS})`);
-          if (foto === false) falta.push("falta la foto del man\xF3metro");
-          return { completa: falta.length === 0 && foto === true, presion, horas, foto, falta };
-        }
-        function avisosFechas(texto = "", tipo) {
-          const t = String(texto || "");
-          const av = [];
-          if (tipo === "fichaPM") av.push("La fecha de esta hoja no es la puesta en marcha: la manda la toma de datos de Cx. No se cambia ninguna fecha.");
-          const dia1 = /\b2025[-/.](0?[1-9]|1[0-2])[-/.]0?1\b|\b0?1[-/.](0?[1-9]|1[0-2])[-/.]2025\b/.test(t);
-          if (dia1) av.push("Lleva fechas de d\xEDa 1 de 2025: valen solo para la garant\xEDa, no como toma de datos.");
-          return av;
-        }
-        const MAX_OPCIONES = 6;
-        function propuesta({ nombre = "", texto = "", equipos = [], escaneado = false, tipoElegido = null } = {}) {
-          const esImagen = EXT_IMAGEN.test(nombre);
-          let tc = esTipoCx(tipoElegido) ? { tipo: tipoElegido, por: "persona", seguro: true } : tipoCx(nombre, texto);
-          const { tags, porConfirmar } = tagsDe(nombre, texto, equipos);
-          if (!tc && esImagen && /manometro|estanq/i.test(sinTildes(nombre))) tc = { tipo: "estanqueidad", por: "nombre", seguro: false };
-          if (!tc && !tags.length && !porConfirmar.length) return null;
-          const T2 = tc ? POR_ID[tc.tipo] : null;
-          const dudas = [];
-          const avisos = [];
-          if (!T2) {
-            dudas.push({
-              id: "tipo",
-              pregunta: `\xAB${nombre}\xBB lleva un TAG pero no s\xE9 qu\xE9 papel es. \xBFQu\xE9 es?`,
-              opciones: [...TIPOS_CX.map((x) => ({ valor: x.id, texto: x.nombre })), { valor: "otro", texto: "No es papel de un equipo" }]
-            });
-          } else if (!tc.seguro) {
-            dudas.push({
-              id: "tipo",
-              pregunta: `Por el texto parece \xAB${T2.nombre}\xBB. \xBFLo es?`,
-              opciones: [{ valor: T2.id, texto: `S\xED, ${T2.nombre.toLowerCase()}` }, ...TIPOS_CX.filter((x) => x.id !== T2.id).map((x) => ({ valor: x.id, texto: x.nombre })), { valor: "otro", texto: "No es papel de un equipo" }]
-            });
-          }
-          const altas = tags.filter((x) => x.seguridad === "alta");
-          if (!tags.length) {
-            dudas.push({
-              id: "tags",
-              pregunta: porConfirmar.length ? `El nombre dice ${porConfirmar.map((c) => `\xAB${c}\xBB`).join(", ")}, pero ese TAG no est\xE1 en la obra. \xBFDe qu\xE9 equipo es?` : "\xBFDe qu\xE9 equipo es? No encuentro ning\xFAn TAG ni n\xBA de serie de la obra.",
-              opciones: [{ valor: "porConfirmar", texto: "D\xE9jalo \xABpor confirmar\xBB (no se crea ning\xFAn equipo)" }]
-            });
-          } else if (!altas.length) {
-            dudas.push({
-              id: "tags",
-              pregunta: tags.length === 1 ? `\xBFEs de ${tags[0].tag}? (${tags[0].por})` : `\xBFDe cu\xE1l de estos equipos es? (${tags[0].por})`,
-              opciones: [
-                ...tags.length > 1 ? [{ valor: tags.map((x) => x.equipoId).join(","), texto: `De todos (${tags.length})` }] : [],
-                ...tags.slice(0, MAX_OPCIONES).map((x) => ({ valor: x.equipoId, texto: x.tag })),
-                { valor: "porConfirmar", texto: "De ninguno: d\xE9jalo \xABpor confirmar\xBB" }
-              ]
-            });
-          }
-          if (porConfirmar.length && tags.length) avisos.push(`Por confirmar (no est\xE1n en la obra; no se crean): ${porConfirmar.join(", ")}.`);
-          let estanqueidad = null;
-          if (T2 && T2.id === "estanqueidad") {
-            estanqueidad = revisarEstanqueidad(texto, { nombre, esImagen, escaneado });
-            if (estanqueidad.foto === null) {
-              dudas.push({ id: "foto", pregunta: "\xBFLleva la foto del man\xF3metro (al empezar y al acabar)?", opciones: [{ valor: "si", texto: "S\xED, la lleva" }, { valor: "no", texto: "No la lleva" }] });
-            }
-            if (estanqueidad.falta.length) avisos.push(`Estanqueidad incompleta: ${estanqueidad.falta.join("; ")}. Se cuelga como incompleta y no cambia el estado del equipo.`);
-          }
-          if (T2) avisos.push(...avisosFechas(texto, T2.id));
-          if (T2 && !T2.columna) avisos.push("El balanceo y las pruebas no tienen columna propia en el \xEDndice de la DF: van al papel de balanceo del equipo.");
-          const seguridad = dudas.length ? T2 && (altas.length || tags.length) ? "media" : "baja" : tc.seguro && altas.length === tags.length ? "alta" : "media";
-          return {
-            cx: true,
-            tipoCx: T2 ? T2.id : null,
-            nombreTipo: T2 ? T2.nombre : null,
-            columna: T2 ? T2.columna : null,
-            campo: T2 ? T2.campo : null,
-            tags,
-            porConfirmar,
-            seguridad,
-            dudas,
-            avisos,
-            estanqueidad,
-            por: tc ? tc.por : null
-          };
-        }
-        function resolver(prop, respuestas = {}, equipos = []) {
-          if (!prop) return { error: "No hay propuesta." };
-          const tipo = respuestas.tipo || prop.tipoCx;
-          if (tipo === "otro") return { noEsCx: true };
-          if (!esTipoCx(tipo)) return { error: "Falta decir qu\xE9 papel es." };
-          let ids = Array.isArray(respuestas.equipoIds) ? respuestas.equipoIds : String(respuestas.equipoIds || "").split(",").map((x) => x.trim()).filter(Boolean);
-          if (respuestas.equipoIds === "porConfirmar" || ids.length === 1 && ids[0] === "porConfirmar") ids = [];
-          else if (!ids.length) ids = prop.tags.map((x) => x.equipoId);
-          const deObra = new Map(equipos.map((e) => [e.id, e]));
-          const tags = ids.filter((id) => deObra.has(id)).map((id) => ({ equipoId: id, tag: deObra.get(id).tag, seguridad: "alta", por: "confirmado" }));
-          const T2 = POR_ID[tipo];
-          let estanqueidad = prop.estanqueidad;
-          if (T2.id === "estanqueidad") {
-            estanqueidad = { ...estanqueidad || { falta: [] } };
-            if (respuestas.foto === "si") estanqueidad.foto = true;
-            if (respuestas.foto === "no") estanqueidad.foto = false;
-            const falta = (estanqueidad.falta || []).filter((f) => !/foto/.test(f));
-            if (estanqueidad.foto === false) falta.push("falta la foto del man\xF3metro");
-            estanqueidad.falta = falta;
-            estanqueidad.completa = falta.length === 0 && estanqueidad.foto === true;
-          }
-          return {
-            ...prop,
-            tipoCx: T2.id,
-            nombreTipo: T2.nombre,
-            columna: T2.columna,
-            campo: T2.campo,
-            tags,
-            estanqueidad,
-            dudas: [],
-            seguridad: "alta",
-            porConfirmar: tags.length ? prop.porConfirmar : [.../* @__PURE__ */ new Set([...prop.porConfirmar || [], "(sin equipo)"])]
-          };
-        }
-        const origenDe = (campo) => `origen${campo.slice(3)}`;
-        function planColgar(filas = [], prop, enlace) {
-          const out = { cambios: [], versiones: [], iguales: [], porConfirmar: prop ? prop.porConfirmar || [] : [] };
-          if (!prop || !prop.campo || !enlace) return out;
-          const campo = prop.campo;
-          const porId = new Map(filas.map((f) => [f.id, f]));
-          for (const t of prop.tags || []) {
-            const f = porId.get(t.equipoId);
-            if (!f) continue;
-            const actual = f[campo];
-            if (actual === enlace) {
-              out.iguales.push({ equipoId: f.id, tag: f.tag });
-              continue;
-            }
-            if (!D.vacio(actual)) {
-              out.versiones.push({ equipoId: f.id, tag: f.tag, campo, vigente: actual });
-              continue;
-            }
-            out.cambios.push({ equipoId: f.id, tag: f.tag, cambios: { [campo]: enlace, [origenDe(campo)]: "buzon", [`punt${campo.slice(3)}`]: t.seguridad === "alta" ? 10 : 9 } });
-          }
-          return out;
-        }
-        function sugerirConCx(nombre, { texto = "", equipos = [], proveedores = [], obras = [], escaneado = false, B = null } = {}) {
-          const R = B || (typeof module !== "undefined" && module.exports ? require_buzon() : typeof window !== "undefined" ? window.BUZON_REGLAS : null);
-          const base = R ? R.sugerir(nombre, { texto, proveedores, obras }) : { tipo: "otro", porContenido: false, mes: null, industrial: null, proveedorId: null, obraId: null };
-          const tipoElegido = esTipoCx(base.tipo) ? base.tipo : null;
-          const p = propuesta({ nombre, texto, equipos, escaneado, tipoElegido });
-          if (!p) return { ...base, propuesta: null };
-          const generico = ["otro", "certificado", "certSubcontrata"].includes(base.tipo) || esTipoCx(base.tipo);
-          if (p.tipoCx && (p.tags.length || esTipoCx(base.tipo)) && generico) return { ...base, tipo: p.tipoCx, industrial: null, proveedorId: null, propuesta: p };
-          if (esTipoCx(base.tipo)) return { ...base, propuesta: p };
-          return { ...base, propuesta: generico ? p : null };
-        }
-        function resumenPropuesta(p) {
-          if (!p) return "";
-          const quien = p.tags.length ? p.tags.slice(0, 3).map((x) => x.tag).join(", ") + (p.tags.length > 3 ? ` y ${p.tags.length - 3} m\xE1s` : "") : "sin equipo";
-          const que = p.nombreTipo || "papel sin tipo";
-          const dudas = p.dudas && p.dudas.length ? ` \xB7 ${p.dudas.length === 1 ? "1 pregunta" : `${p.dudas.length} preguntas`}` : "";
-          return `${que} \u2192 ${quien}${p.columna ? ` (\xEDndice DF: ${p.columna})` : ""} \xB7 seguridad ${p.seguridad}${dudas}`;
-        }
-        const API = {
-          TIPOS_CX,
-          POR_ID,
-          POR_CLASE,
-          PRESION_EXIGIDA,
-          HORAS_EXIGIDAS,
-          esTipoCx,
-          tipoCx,
-          pista,
-          candidatosTag,
-          tagsDe,
-          revisarEstanqueidad,
-          avisosFechas,
-          propuesta,
-          resolver,
-          planColgar,
-          resumenPropuesta,
-          sugerirConCx
-        };
-        if (typeof module !== "undefined" && module.exports) module.exports = API;
-        if (typeof window !== "undefined") window.BUZON_CX = API;
-      })();
-    }
-  });
-
-  // shared/importacion/clasificarDocumento.js
-  var require_clasificarDocumento = __commonJS({
-    "shared/importacion/clasificarDocumento.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      var sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-      var EXT_HOJA = /\.(xlsx|xlsm)$/i;
-      var EXT_TEXTO = /\.(pdf|docx|doc|xlsx|xlsm|txt)$/i;
-      var ES_FICHA = /fichas? tecnicas?|marcados? ce|declaracion ce|\bmanual(es)?\b|\bdatasheet\b|certificado de conformidad|instrucciones de (instalacion|uso)/;
-      var BASURA = /(^|\/)(~\$|\.|__macosx)|\.(tmp|bak)$/i;
-      var REGLAS = [
-        { tipo: "punchlist", ext: EXT_HOJA, re: /punch ?-?list|snag ?-?list|lista de pendientes de (obra|calidad)/ },
-        { tipo: "claim", ext: EXT_TEXTO, re: /\bclaim\b|reclamacion|reclamaciones|\bhechos\b/ },
-        { tipo: "legal", ext: EXT_TEXTO, re: /legaliza|ritsic|\bite\b|boletin(es)? (de )?(instalacion|electrico)|inscripcion|certificado de instalacion|puesta en servicio oficial|\bocas?\b/ },
-        { tipo: "acta", ext: EXT_TEXTO, re: /(^|[^a-z])actas?([^a-z]|$)|minutas?|\bminutes\b|reunion(es)?\b|\bmeeting\b|puntos a resolver/ },
-        { tipo: "gantt", ext: /\.(xlsx|xlsm|pdf|mpp)$/i, re: /gantt|planning|planificacion|cronograma|programa de obra|tasks ?(&|y|and) ?deadlines|calendario de obra/ },
-        { tipo: "alcance", ext: EXT_TEXTO, re: /alcance|\bscope\b|\bannex\b|\banexo\b|\baddend|\badenda\b/ },
-        { tipo: "presupuesto", ext: /\.(xlsx|xlsm|bc3)$/i, re: /presupuesto|\bboq\b|bill of quantit|\bbudget\b|costs? ?plan|\boferta\b|\bcostes\b|tender/ }
-      ];
-      var ETIQUETAS = {
-        punchlist: "Punch List",
-        presupuesto: "Presupuesto",
-        acta: "Acta",
-        gantt: "Gantt / planning",
-        claim: "Claim",
-        legal: "Legalizaci\xF3n",
-        alcance: "Alcance"
-      };
-      function clasificarDocumento(ruta) {
-        const r = String(ruta || "").replace(/\\/g, "/").trim();
-        if (!r || BASURA.test(r)) return null;
-        const nombre = r.split("/").pop();
-        const norm = sinTildes(r);
-        if (ES_FICHA.test(sinTildes(nombre)) && !/punch|acta|claim/.test(sinTildes(nombre))) return null;
-        if (/\.zip\//i.test(r)) return null;
-        const formato = (nombre.match(/\.([a-z0-9]+)$/i) || [, ""])[1].toLowerCase();
-        for (const texto of [sinTildes(nombre), norm]) {
-          for (const regla of REGLAS) {
-            if (regla.ext.test(nombre) && regla.re.test(texto)) {
-              return { tipo: regla.tipo, etiqueta: ETIQUETAS[regla.tipo], nombre, formato };
-            }
-          }
-        }
-        return null;
-      }
-      function clasificarLista(rutas) {
-        const fuera = [];
-        for (const ruta of rutas || []) {
-          const c = clasificarDocumento(ruta);
-          if (c) fuera.push({ ruta, ...c });
-        }
-        return fuera;
-      }
-      module.exports = { clasificarDocumento, clasificarLista, ETIQUETAS };
-    }
-  });
-
-  // electron/data/importadoresAuto.js
-  var require_importadoresAuto = __commonJS({
-    "electron/data/importadoresAuto.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      var fs = require_fs();
-      var path = require_path();
-      var { clasificarLista, ETIQUETAS } = require_clasificarDocumento();
-      var { leerXlsx } = require_xlsx();
-      var motorNcr = require_motor();
-      var reconocedor = require_reconocer();
-      var ncr = require_ncr();
-      var fuente = require_fuenteDocumentos();
-      var MAX_BYTES = 40 * 1024 * 1024;
-      var MAX_POR_PASADA = 25;
-      var DESTINO = {
-        punchlist: "Calidad \u203A NCR",
-        presupuesto: "Presupuesto \u203A Importar",
-        acta: "Actas de obra",
-        gantt: "Planificaci\xF3n \u203A Diagrama",
-        claim: "Reclamaciones",
-        legal: "Legalizaciones",
-        alcance: "Hoja de alcance"
-      };
-      var plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-      function marcaFichero(abs) {
-        try {
-          const st = fs.statSync(abs);
-          return st.isFile() ? `${Math.round(st.mtimeMs)}:${st.size}` : null;
-        } catch {
-          return null;
-        }
-      }
-      function localizar(rel, raices) {
-        for (const raiz of raices) {
-          const abs = path.join(raiz, rel);
-          if (marcaFichero(abs)) return abs;
-        }
-        return null;
-      }
-      function importarPunchlist(repo, sesion, obraId, abs, nombre) {
-        const libro = leerXlsx(fs.readFileSync(abs));
-        const analisis = motorNcr.analizarPunchlist(libro, nombre);
-        if (!analisis.filas.length) {
-          return { estado: "revisar", resumen: "El Excel no trae ninguna NCR con c\xF3digo: \xBFes la punchlist?" };
-        }
-        const r = ncr.importar(repo, sesion, obraId, analisis);
-        if (!r.ok) return { estado: "error", resumen: r.error };
-        const s = r.resumen || {};
-        const partes = [plural(s.nuevas || 0, "NCR nueva", "NCR nuevas"), plural(s.actualizadas || 0, "actualizada", "actualizadas")];
-        if (s.conflictos) partes.push(plural(s.conflictos, "choque con lo editado a mano", "choques con lo editado a mano"));
-        return { estado: "importada", resumen: partes.join(", "), importacionId: r.importacionId };
-      }
-      function proponerPresupuesto(abs) {
-        const libro = leerXlsx(fs.readFileSync(abs));
-        const propuestas = [];
-        for (const hoja of libro.hojas || []) {
-          if (!hoja.filas || hoja.filas.length < 8) continue;
-          const rec = reconocedor.reconocer(hoja);
-          if (rec.confianza === "baja" || rec.filaCabecera === null) continue;
-          let arbol;
-          try {
-            arbol = reconocedor.aArbol(hoja, { ...rec, columnas: rec.columnas });
-          } catch {
-            continue;
-          }
-          if (!arbol.resumen || !arbol.resumen.partidas) continue;
-          propuestas.push({ hoja: hoja.nombre, confianza: rec.confianza, perfil: rec.perfil, partidas: arbol.resumen.partidas, capitulos: arbol.resumen.capitulos, importe: Math.round(arbol.resumen.importe * 100) / 100 });
-        }
-        if (!propuestas.length) return { estado: "revisar", resumen: "Ninguna hoja se parece a un presupuesto con seguridad: mapear a mano." };
-        const mejor = propuestas.sort((a, b) => b.partidas - a.partidas)[0];
-        const euros = mejor.importe.toLocaleString("es-ES", { maximumFractionDigits: 0 });
-        return {
-          estado: "revisar",
-          resumen: `Hoja \xAB${mejor.hoja}\xBB: ${plural(mejor.partidas, "partida", "partidas")} y ${euros} \u20AC (confianza ${mejor.confianza}). Falta aprobar el mapeo.`,
-          propuestas
-        };
-      }
-      function crearAlmacenImportaciones(ruta = null) {
-        let datos = null;
-        const leer = () => {
-          if (datos) return datos;
-          datos = {};
-          if (ruta) {
-            try {
-              datos = JSON.parse(fs.readFileSync(ruta, "utf8")) || {};
-            } catch {
-              datos = {};
-            }
-          }
-          return datos;
-        };
-        return {
-          obra: (id) => leer()[id] || {},
-          poner(id, rutas) {
-            leer()[id] = rutas;
-            if (!ruta) return;
-            try {
-              fs.mkdirSync(path.dirname(ruta), { recursive: true });
-              fs.writeFileSync(`${ruta}.tmp`, JSON.stringify(datos));
-              fs.renameSync(`${ruta}.tmp`, ruta);
-            } catch (e) {
-              console.error("Importadores autom\xE1ticos: no se guarda su estado:", e.message);
-            }
-          }
-        };
-      }
-      function crearImportadores({ repo, raicesExtra = () => [], almacen: almacen2 = crearAlmacenImportaciones(), ahora = Date.now, avisar = () => {
-      } }) {
-        function procesar(sesion, cfg, rutas) {
-          const obraId = cfg.obraId;
-          const carpeta = String(cfg.carpetaDocs || "").trim();
-          const raices = [...carpeta && !fuente.esLista(carpeta) ? [carpeta] : [], ...raicesExtra(obraId)];
-          const previo = almacen2.obra(obraId);
-          const nuevo = { ...previo };
-          const hechos = [];
-          let cambio = false;
-          let trabajo = 0;
-          for (const doc of clasificarLista(rutas)) {
-            const antes = previo[doc.ruta];
-            const abs = localizar(doc.ruta, raices);
-            const marca = abs ? marcaFichero(abs) : null;
-            if (antes && antes.marca === marca && ["importada", "revisar"].includes(antes.estado)) continue;
-            if (antes && !abs && antes.estado === "sinLeer") continue;
-            if (trabajo >= MAX_POR_PASADA) break;
-            let r;
-            if (!abs) {
-              r = { estado: "sinLeer", resumen: `${DESTINO[doc.tipo]}: el fichero no est\xE1 en este equipo (solo la ruta).` };
-            } else if (fs.statSync(abs).size > MAX_BYTES) {
-              r = { estado: "revisar", resumen: "Pesa demasiado para leerlo solo." };
-            } else {
-              trabajo += 1;
-              try {
-                if (doc.tipo === "punchlist" && doc.formato !== "xlsm") r = importarPunchlist(repo, sesion, obraId, abs, doc.nombre);
-                else if (doc.tipo === "presupuesto" && /^xlsx$/.test(doc.formato)) r = proponerPresupuesto(abs);
-                else r = { estado: "revisar", resumen: `Detectado: va a ${DESTINO[doc.tipo]}.` };
-              } catch (e) {
-                r = { estado: "error", resumen: `No se ha podido leer: ${e.message}` };
-              }
-            }
-            const entrada = { tipo: doc.tipo, etiqueta: doc.etiqueta, nombre: doc.nombre, destino: DESTINO[doc.tipo], marca, cuando: new Date(ahora()).toISOString(), ...r };
-            if (!(antes && antes.estado === entrada.estado && antes.resumen === entrada.resumen && antes.marca === marca)) {
-              nuevo[doc.ruta] = entrada;
-              hechos.push({ ruta: doc.ruta, ...entrada });
-              cambio = true;
-            }
-          }
-          if (cambio) almacen2.poner(obraId, nuevo);
-          const noticia = hechos.filter((h) => h.estado === "importada" || h.estado === "revisar");
-          if (noticia.length) avisar({ obraId, hechos: noticia });
-          return { hechos };
-        }
-        function bandeja(obraId) {
-          const todo = almacen2.obra(obraId);
-          return Object.entries(todo).map(([ruta, e]) => ({ ruta, ...e })).sort((a, b) => String(b.cuando).localeCompare(String(a.cuando))).slice(0, 60);
-        }
-        return { procesar, bandeja };
-      }
-      module.exports = { crearImportadores, crearAlmacenImportaciones, proponerPresupuesto, DESTINO, ETIQUETAS };
-    }
-  });
-
-  // electron/data/buzonDocumentos.js
-  var require_buzonDocumentos = __commonJS({
-    "electron/data/buzonDocumentos.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      var fs = require_fs();
-      var os = require_os();
-      var path = require_path();
-      var crypto2 = require_crypto();
-      var B = require_buzon();
-      var BN = require_buzonNube();
-      var { puede } = require_roles();
-      var DISCO = "/Volumes/TOSHIBA EXT";
-      var LOG = path.join(os.homedir(), "Library", "Logs", "vidaire-buzon.log");
-      var REINTENTO_MS = 36e5;
-      var disco = () => process.env.VIDAIRE_BUZON_DISCO || DISCO;
-      var raiz = () => process.env.VIDAIRE_BUZON_RAIZ || path.join(disco(), "Vidaire", "Documentos");
-      var dirCola = () => process.env.VIDAIRE_BUZON_COLA || path.join(os.homedir(), ".config", "cxobra", "buzon-cola");
-      var ahoraIso = () => (/* @__PURE__ */ new Date()).toISOString();
-      var idDe = (obraId, sha) => `bz-${String(sha).slice(0, 16)}-${String(obraId).replace(/[^A-Za-z0-9_-]/g, "_")}`;
-      function montado() {
-        const d = disco();
-        try {
-          if (/hard drive/i.test(d)) return false;
-          return fs.statSync(d).isDirectory();
-        } catch {
-          return false;
-        }
-      }
-      function crearRegistro(ruta = LOG) {
-        return (texto) => {
-          try {
-            fs.mkdirSync(path.dirname(ruta), { recursive: true });
-            fs.appendFileSync(ruta, `${ahoraIso()} ${texto}
-`);
-          } catch {
-          }
-        };
-      }
-      var oyentes = /* @__PURE__ */ new Set();
-      function alRecibir(fn) {
-        oyentes.add(fn);
-        return () => oyentes.delete(fn);
-      }
-      function avisarRecibido(doc, registro) {
-        for (const fn of [...oyentes]) {
-          try {
-            const r = fn(doc);
-            if (r && r.catch) r.catch((e) => registro(`Aviso de ${doc.nombre}: ${e.message}`));
-          } catch (e) {
-            registro(`Aviso de ${doc.nombre}: ${e.message}`);
-          }
-        }
-      }
-      function nombreLibre(carpeta, nombre) {
-        const base = B.nombreFichero(nombre);
-        const ext = path.extname(base);
-        const raizN = base.slice(0, base.length - ext.length);
-        let n = 1;
-        let candidato = base;
-        while (fs.existsSync(path.join(carpeta, candidato))) {
-          n += 1;
-          candidato = `${raizN} (${n})${ext}`;
-        }
-        return path.join(carpeta, candidato);
-      }
-      function shaDeFichero(ruta) {
-        const h = crypto2.createHash("sha256");
-        const fd = fs.openSync(ruta, "r");
-        const buf = Buffer.alloc(8 * 1024 * 1024);
-        try {
-          let n;
-          while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) h.update(buf.subarray(0, n));
-        } finally {
-          fs.closeSync(fd);
-        }
-        return h.digest("hex");
-      }
-      var obraDe = (db, obraId) => db.prepare("SELECT id, codigo, nombre FROM obras WHERE id = ?").get(obraId);
-      var filaDe = (db, id) => db.prepare("SELECT * FROM buzonDocumentos WHERE id = ?").get(id);
-      function guardarFila(db, f) {
-        const ya = filaDe(db, f.id);
-        const ahora = ahoraIso();
-        if (ya) {
-          const cols = Object.keys(f).filter((k) => k !== "id");
-          db.prepare(`UPDATE buzonDocumentos SET ${cols.map((c) => `${c} = ?`).join(", ")}, modificadoEn = ? WHERE id = ?`).run(...cols.map((c) => f[c] ?? null), ahora, f.id);
-        } else {
-          const fila = { creadoEn: ahora, modificadoEn: ahora, ...f };
-          const cols = Object.keys(fila);
-          db.prepare(`INSERT INTO buzonDocumentos (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`).run(...cols.map((c) => fila[c] ?? null));
-        }
-        return filaDe(db, f.id);
-      }
-      function colocar(db, { tmp, sha256: sha2562, nombre, obraId, meta, bytes, origen, subidoPor, subidoEn }, { registro }) {
-        const obra = obraDe(db, obraId);
-        if (!obra) return { ok: false, error: `obra desconocida (${obraId})` };
-        const m = B.metaLimpia(meta);
-        const id = idDe(obraId, sha2562);
-        const ya = filaDe(db, id);
-        if (ya && (ya.estado === "toshiba" || ya.estado === "leido") && ya.ruta && fs.existsSync(path.join(raiz(), ya.ruta))) {
-          try {
-            fs.rmSync(tmp, { force: true });
-          } catch {
-          }
-          return { ok: true, fila: ya, ruta: path.join(raiz(), ya.ruta), repetido: true };
-        }
-        const carpeta = path.join(raiz(), ...B.carpetaDestino({ obra, tipo: m.tipo, mes: m.mes, industrial: m.industrial }));
-        fs.mkdirSync(carpeta, { recursive: true });
-        let enCarpeta = tmp;
-        try {
-          if (path.dirname(tmp) !== carpeta) {
-            enCarpeta = path.join(carpeta, `.${sha2562.slice(0, 16)}.buzon-tmp`);
-            fs.copyFileSync(tmp, enCarpeta);
-          }
-          const enDisco = shaDeFichero(enCarpeta);
-          if (enDisco !== sha2562) throw new Error("lo escrito en el TOSHIBA no coincide con el sha256");
-        } catch (e) {
-          if (enCarpeta !== tmp) {
-            try {
-              fs.rmSync(enCarpeta, { force: true });
-            } catch {
-            }
-          }
-          return { ok: false, error: e.message };
-        }
-        const ruta = nombreLibre(carpeta, nombre);
-        fs.renameSync(enCarpeta, ruta);
-        if (enCarpeta !== tmp) {
-          try {
-            fs.rmSync(tmp, { force: true });
-          } catch {
-          }
-        }
-        const fila = guardarFila(db, {
-          id,
-          obraId,
-          nombre: String(nombre).slice(0, 300),
-          tipo: m.tipo,
-          mes: m.mes,
-          industrial: m.industrial,
-          proveedorId: m.proveedorId,
-          bytes: Number(bytes) || fs.statSync(ruta).size,
-          sha256: sha2562,
-          estado: "toshiba",
-          origen,
-          ruta: path.relative(raiz(), ruta),
-          subidoPor: subidoPor || null,
-          subidoEn: subidoEn || ahoraIso(),
-          enToshibaEn: ahoraIso(),
-          aviso: null,
-          ...m.propuesta ? { propuesta: JSON.stringify(m.propuesta) } : {},
-          ...m.confirmado ? { confirmado: JSON.stringify(m.confirmado) } : {}
-        });
-        registro(`Al TOSHIBA: ${nombre} (${bytes} B, sha256 ${sha2562.slice(0, 12)}\u2026, obra ${obraId}, ${m.tipo}) \u2192 ${ruta}`);
-        avisarRecibido({ id, obraId, tipo: m.tipo, mes: m.mes, industrial: m.industrial, proveedorId: m.proveedorId, nombre: fila.nombre, ruta, sha256: sha2562, bytes: fila.bytes, origen }, registro);
-        return { ok: true, fila, ruta };
-      }
-      async function recogerUna(nube, claveM, { db, registro }) {
-        let m;
-        try {
-          m = JSON.parse(Buffer.from(await nube.bajarArchivo(BN.CUBO, claveM)).toString("utf8"));
-        } catch (e) {
-          return { ok: false, error: `manifiesto ilegible: ${e.message}` };
-        }
-        const malo = BN.manifiestoValido(m, claveM);
-        if (malo) return { ok: false, error: malo };
-        const obra = obraDe(db, m.obraId);
-        if (!obra) return { ok: false, error: `la obra ${m.obraId} no est\xE1 en este Mac` };
-        const carpeta = path.join(raiz(), ...B.carpetaDestino({ obra, ...B.metaLimpia(m) }));
-        fs.mkdirSync(carpeta, { recursive: true });
-        const tmp = path.join(carpeta, `.${m.sha256.slice(0, 16)}.buzon-tmp`);
-        const h = crypto2.createHash("sha256");
-        let total = 0;
-        try {
-          fs.writeFileSync(tmp, Buffer.alloc(0));
-          for (const k of m.claves) {
-            const b = Buffer.from(await nube.bajarArchivo(BN.CUBO, k, { plazo: 6e5 }));
-            h.update(b);
-            total += b.length;
-            fs.appendFileSync(tmp, b);
-          }
-          if (total !== Number(m.bytes)) throw new Error(`tama\xF1o ${total} en vez de ${m.bytes}`);
-          const sha = h.digest("hex");
-          if (sha !== m.sha256) throw new Error(`sha256 no coincide (${sha.slice(0, 12)}\u2026 en vez de ${m.sha256.slice(0, 12)}\u2026)`);
-        } catch (e) {
-          try {
-            fs.rmSync(tmp, { force: true });
-          } catch {
-          }
-          return { ok: false, error: e.message };
-        }
-        const subidoPor = m.subidoPor && (m.subidoPor.personaId || m.subidoPor.nombre) ? String(m.subidoPor.personaId || m.subidoPor.nombre) : null;
-        const r = colocar(db, { tmp, sha256: m.sha256, nombre: m.nombre, obraId: m.obraId, meta: m, bytes: m.bytes, origen: "web", subidoPor, subidoEn: m.subidoEn }, { registro });
-        if (!r.ok) return r;
-        try {
-          await nube.borrarArchivos(BN.CUBO, [...m.claves, claveM]);
-          registro(`Borrados del cubo ${m.claves.length} trozos y el manifiesto de ${m.nombre}.`);
-        } catch (e) {
-          registro(`OJO: ${m.nombre} ya est\xE1 en ${r.ruta}, pero no se ha podido borrar del cubo: ${e.message}`);
-        }
-        return { ok: true, id: r.fila.id, ruta: r.ruta, repetido: Boolean(r.repetido) };
-      }
-      async function recogerNube({ nube, db, registro = crearRegistro(), fallidos = /* @__PURE__ */ new Map(), ahora = Date.now } = {}) {
-        const res = { recogidos: [], fallos: [], esperan: 0 };
-        if (!nube || !db) return res;
-        let lista;
-        try {
-          lista = await BN.manifiestosEnCubo(nube);
-        } catch (e) {
-          if (!e.sinRed) registro(`No se puede mirar el buz\xF3n de la nube: ${e.message}`);
-          return res;
-        }
-        if (!lista.length) return res;
-        if (!montado()) {
-          res.esperan = lista.length;
-          registro(`El TOSHIBA no est\xE1 conectado: ${lista.length} ${lista.length === 1 ? "documento espera" : "documentos esperan"} en la nube. No se borra nada.`);
-          return res;
-        }
-        for (const { claveM } of lista) {
-          const t = fallidos.get(claveM);
-          if (t && ahora() - t < REINTENTO_MS) continue;
-          const r = await recogerUna(nube, claveM, { db, registro });
-          if (r.ok) {
-            fallidos.delete(claveM);
-            res.recogidos.push(r);
-          } else {
-            fallidos.set(claveM, ahora());
-            registro(`NO copiado ${claveM}: ${r.error}. Sigue en la nube.`);
-            res.fallos.push({ claveM, error: r.error });
-          }
-        }
-        return res;
-      }
-      var puedeSubir = (sesion) => Boolean(sesion && puede(sesion.rol, "documentos", "crear") && puede(sesion.rol, "certificaciones", "ver") && !["subcontrata", "operarioSubcontrata"].includes(sesion.rol));
-      var puedeVer = (sesion) => Boolean(sesion && puede(sesion.rol, "certificaciones", "ver"));
-      function guardarDirecto(repo, sesion, { obraId, nombre, bytes, meta = {} } = {}, { registro = crearRegistro() } = {}) {
-        if (!puedeSubir(sesion)) return { ok: false, error: "Tu rol no mete documentos en el buz\xF3n." };
-        if (!obraId || !repo.leer("obras", sesion, obraId)) return { ok: false, error: "No se encuentra la obra." };
-        const buf = Buffer.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []));
-        const c = B.comprobar(nombre, buf.length);
-        if (!c.ok) return { ok: false, error: c.error };
-        const sha2562 = crypto2.createHash("sha256").update(buf).digest("hex");
-        const db = repo.db;
-        const base = { sha256: sha2562, nombre: B.nombreFichero(nombre), obraId, meta, bytes: buf.length, origen: "escritorio", subidoPor: sesion.personaId, subidoEn: ahoraIso() };
-        if (montado()) {
-          const obra = obraDe(db, obraId);
-          const carpeta = path.join(raiz(), ...B.carpetaDestino({ obra, ...B.metaLimpia(meta) }));
-          fs.mkdirSync(carpeta, { recursive: true });
-          const tmp = path.join(carpeta, `.${sha2562.slice(0, 16)}.buzon-tmp`);
-          fs.writeFileSync(tmp, buf);
-          const r = colocar(db, { ...base, tmp }, { registro });
-          return r.ok ? { ok: true, id: r.fila.id, estado: "toshiba", repetido: Boolean(r.repetido) } : { ok: false, error: r.error };
-        }
-        const id = idDe(obraId, sha2562);
-        fs.mkdirSync(dirCola(), { recursive: true });
-        const enCola = path.join(dirCola(), `${id}.bin`);
-        fs.writeFileSync(enCola, buf);
-        if (shaDeFichero(enCola) !== sha2562) {
-          fs.rmSync(enCola, { force: true });
-          return { ok: false, error: "No se ha podido guardar en la cola del Mac." };
-        }
-        fs.writeFileSync(path.join(dirCola(), `${id}.json`), JSON.stringify({ ...base, meta: B.metaLimpia(meta) }));
-        const m = B.metaLimpia(meta);
-        guardarFila(db, {
-          id,
-          obraId,
-          nombre: base.nombre,
-          tipo: m.tipo,
-          mes: m.mes,
-          industrial: m.industrial,
-          proveedorId: m.proveedorId,
-          bytes: buf.length,
-          sha256: sha2562,
-          estado: "cola",
-          origen: "escritorio",
-          ruta: null,
-          subidoPor: sesion.personaId,
-          subidoEn: base.subidoEn,
-          aviso: "El TOSHIBA no est\xE1 conectado: espera en el Mac.",
-          ...m.propuesta ? { propuesta: JSON.stringify(m.propuesta) } : {},
-          ...m.confirmado ? { confirmado: JSON.stringify(m.confirmado) } : {}
-        });
-        registro(`En cola (sin TOSHIBA): ${base.nombre} \u2192 ${enCola}`);
-        return { ok: true, id, estado: "cola", aviso: "El TOSHIBA no est\xE1 conectado: se guarda en el Mac y se copia en cuanto lo conectes." };
-      }
-      function vaciarCola({ db, registro = crearRegistro() } = {}) {
-        const res = { pasados: 0, fallos: [] };
-        if (!db || !montado()) return res;
-        let fichas = [];
-        try {
-          fichas = fs.readdirSync(dirCola()).filter((f) => /\.json$/.test(f));
-        } catch {
-          return res;
-        }
-        for (const f of fichas) {
-          const ficha = path.join(dirCola(), f);
-          const bin = ficha.replace(/\.json$/, ".bin");
-          try {
-            const x = JSON.parse(fs.readFileSync(ficha, "utf8"));
-            const r = colocar(db, { ...x, tmp: bin }, { registro });
-            if (!r.ok) throw new Error(r.error);
-            fs.rmSync(ficha, { force: true });
-            res.pasados += 1;
-          } catch (e) {
-            res.fallos.push({ ficha: f, error: e.message });
-            registro(`Cola: ${f}: ${e.message}`);
-          }
-        }
-        return res;
-      }
-      function crearVigia({ nube, db, registro = crearRegistro(), cada = 18e4, alTerminar = null } = {}) {
-        let enMarcha = false;
-        let ultima = 0;
-        const fallidos = /* @__PURE__ */ new Map();
-        return {
-          tocar() {
-            if (enMarcha || Date.now() - ultima < cada || !db) return false;
-            enMarcha = true;
-            ultima = Date.now();
-            (async () => {
-              const c = vaciarCola({ db, registro });
-              const r = await recogerNube({ nube, db, registro, fallidos });
-              if (alTerminar && (c.pasados || r.recogidos.length)) alTerminar({ cola: c, nube: r });
-            })().catch((e) => registro(`Buz\xF3n: ${e.message}`)).finally(() => {
-              enMarcha = false;
-            });
-            return true;
-          }
-        };
-      }
-      var LEE_TABLAS = /\.(xlsx|xlsm|pdf)$/i;
-      var resumenTipo = (t) => B.NOMBRE_TIPO[t] || t;
-      var json = (t) => {
-        try {
-          return t ? JSON.parse(t) : null;
-        } catch {
-          return null;
-        }
-      };
-      var puedeColgar = (sesion) => Boolean(sesion && puedeVer(sesion) && puede(sesion.rol, "commissioning", "editar"));
-      var equiposDe = (repo, sesion, obraId) => repo.listar("equiposObra", sesion, { condicion: "obraId = ?", params: [obraId] });
-      var enlaceDe = (fila) => path.join(raiz(), fila.ruta || "");
-      function textoDe(abs, nombre) {
-        const ext = path.extname(nombre).toLowerCase();
-        try {
-          if (ext === ".pdf") {
-            try {
-              require_pdfFuentes();
-            } catch {
-            }
-            const r = require_pdf().leerPdf(fs.readFileSync(abs));
-            return { texto: String(r.texto || "").slice(0, 2e5), escaneado: Boolean(r.escaneado) };
-          }
-          if (/\.(xlsx|xlsm|xls)$/.test(ext)) {
-            const l = require_entradaCertIndustriales().leerDocumento(fs.readFileSync(abs), nombre);
-            const t = (l.hojas || []).map((h) => (h.filas || []).slice(0, 300).map((f) => (f || []).filter((c) => c !== null && c !== "").join(" ")).join("\n")).join("\n");
-            return { texto: t.slice(0, 2e5), escaneado: false };
-          }
-          if (ext === ".csv") return { texto: fs.readFileSync(abs, "utf8").slice(0, 2e5), escaneado: false };
-        } catch {
-        }
-        return { texto: "", escaneado: false };
-      }
-      var miraCx = (tipo) => B.esTipoCx(tipo) || tipo === "certificado" || tipo === "otro";
-      function propuestaCx(repo, sesion, fila, abs) {
-        const CX = require_buzonCx();
-        const { texto, escaneado } = abs ? textoDe(abs, fila.nombre) : { texto: "", escaneado: false };
-        const p = CX.propuesta({ nombre: fila.nombre, texto, equipos: equiposDe(repo, sesion, fila.obraId), escaneado, tipoElegido: B.esTipoCx(fila.tipo) ? fila.tipo : null });
-        const previa = json(fila.propuesta);
-        if (p && previa && previa.iarvis) p.iarvis = previa.iarvis;
-        return p;
-      }
-      function confirmar(repo, sesion, id, respuestas = {}, { registro = crearRegistro() } = {}) {
-        if (!puedeColgar(sesion)) return { ok: false, error: "Tu rol no cuelga papeles en las fichas de los equipos." };
-        const fila = repo.leer("buzonDocumentos", sesion, id);
-        if (!fila) return { ok: false, error: "No se encuentra el documento." };
-        if (!fila.ruta || !["toshiba", "leido"].includes(fila.estado)) return { ok: false, error: "El documento a\xFAn no est\xE1 en el TOSHIBA: la confirmaci\xF3n se guarda en la nube y se cuelga al copiarlo." };
-        const CX = require_buzonCx();
-        const equipos = equiposDe(repo, sesion, fila.obraId);
-        let prop = json(fila.propuesta);
-        if (!prop) {
-          const abs = enlaceDe(fila);
-          prop = propuestaCx(repo, sesion, fila, fs.existsSync(abs) ? abs : null);
-        }
-        if (!prop) prop = { cx: true, tipoCx: null, tags: [], porConfirmar: [], dudas: [], avisos: [], seguridad: "baja" };
-        const r = CX.resolver(prop, respuestas, equipos);
-        const confirmado = { tipo: respuestas.tipo || prop.tipoCx, equipoIds: r.tags ? r.tags.map((t) => t.equipoId) : [], foto: respuestas.foto || null, por: sesion.personaId || sesion.rol, en: ahoraIso() };
-        if (r.error) return { ok: false, error: r.error };
-        if (r.noEsCx) {
-          const resumen2 = "No es papel de un equipo: queda archivado en el TOSHIBA.";
-          guardarFila(repo.db, {
-            id,
-            confirmado: JSON.stringify(confirmado),
-            colgado: JSON.stringify({ noEsCx: true }),
-            estado: "leido",
-            leidoEn: fila.leidoEn || ahoraIso(),
-            resultado: JSON.stringify({ que: "archivado", resumen: resumen2 })
-          });
-          return { ok: true, id, resumen: resumen2, colgados: 0, versiones: 0 };
-        }
-        const enlace = enlaceDe(fila);
-        const filas = r.tags.map((t) => equipos.find((e) => e.id === t.equipoId)).filter(Boolean);
-        const plan = CX.planColgar(filas, r, enlace);
-        const hechos = [];
-        for (const c of plan.cambios) {
-          try {
-            repo.modificar("equiposObra", sesion, c.equipoId, c.cambios);
-            hechos.push({ equipoId: c.equipoId, tag: c.tag });
-          } catch (e) {
-            registro(`Buz\xF3n: no se ha podido colgar ${fila.nombre} en ${c.tag}: ${e.message}`);
-            plan.versiones.push({ equipoId: c.equipoId, tag: c.tag, campo: r.campo, vigente: null, error: e.message });
-          }
-        }
-        const colgado = {
-          tipoCx: r.tipoCx,
-          nombreTipo: r.nombreTipo,
-          columna: r.columna,
-          campo: r.campo,
-          enlace,
-          en: hechos,
-          versiones: plan.versiones,
-          iguales: plan.iguales,
-          porConfirmar: r.tags.length ? r.porConfirmar || [] : [.../* @__PURE__ */ new Set([...prop.porConfirmar || []])],
-          estanqueidad: r.estanqueidad || null,
-          incompleta: Boolean(r.estanqueidad && !r.estanqueidad.completa),
-          avisos: r.avisos || [],
-          cuando: ahoraIso()
-        };
-        const partes = [];
-        if (hechos.length) partes.push(`${r.nombreTipo}: colgado en ${hechos.length === 1 ? hechos[0].tag : `${hechos.length} equipos`}${r.columna ? ` (\xEDndice DF: ${r.columna})` : ""}`);
-        if (plan.versiones.length) partes.push(`${plan.versiones.length === 1 ? `${plan.versiones[0].tag} ya ten\xEDa uno` : `${plan.versiones.length} ya ten\xEDan uno`}: queda como versi\xF3n, no se pisa`);
-        if (plan.iguales.length) partes.push(`${plan.iguales.length} ya lo ten\xEDan colgado`);
-        if (!r.tags.length) partes.push("sin equipo: por confirmar (no se crea ninguno)");
-        if (colgado.incompleta) partes.push("estanqueidad incompleta: no cambia su estado");
-        const resumen = `${partes.join(" \xB7 ")}.`;
-        guardarFila(repo.db, {
-          id,
-          tipo: r.tipoCx,
-          confirmado: JSON.stringify(confirmado),
-          colgado: JSON.stringify(colgado),
-          propuesta: JSON.stringify({ ...prop, dudas: [] }),
-          estado: "leido",
-          leidoEn: fila.leidoEn || ahoraIso(),
-          resultado: JSON.stringify({ que: "colgado", modulo: "commissioning", resumen }),
-          aviso: null
-        });
-        registro(`Buz\xF3n: ${fila.nombre} \u2192 ${resumen}`);
-        return { ok: true, id, resumen, colgados: hechos.length, versiones: plan.versiones.length, iguales: plan.iguales.length, porConfirmar: colgado.porConfirmar };
-      }
-      function versionesDeEquipo(repo, sesion, obraId, equipoId) {
-        if (!puedeVer(sesion)) return [];
-        return repo.listar("buzonDocumentos", sesion, { condicion: "obraId = ? AND colgado IS NOT NULL", params: [obraId] }).map((f) => ({ f, c: json(f.colgado) })).filter(({ c }) => c && (c.versiones || []).some((v) => v.equipoId === equipoId)).map(({ f, c }) => ({ id: f.id, nombre: f.nombre, tipo: c.nombreTipo, campo: c.campo, enlace: c.enlace, cuando: c.cuando }));
-      }
-      function leerUno(repo, sesion, fila, abs) {
-        const ext = path.extname(fila.nombre).toLowerCase();
-        if (miraCx(fila.tipo)) {
-          const p = propuestaCx(repo, sesion, fila, abs);
-          if (p) {
-            guardarFila(repo.db, { id: fila.id, propuesta: JSON.stringify(p) });
-            const conf = json(fila.confirmado);
-            if (conf && puedeColgar(sesion)) {
-              const r = confirmar(repo, sesion, fila.id, conf);
-              if (r.ok) return { que: "colgado", modulo: "commissioning", resumen: r.resumen, yaGuardado: true };
-            }
-            const CX = require_buzonCx();
-            const cola = p.dudas.length ? `: ${p.dudas.length === 1 ? "una pregunta" : `${p.dudas.length} preguntas`} antes de colgarlo` : ": conf\xEDrmalo con un toque";
-            return { que: "propuesta", modulo: "commissioning", resumen: `Propuesta \u2014 ${CX.resumenPropuesta(p)}${cola}. No se cuelga solo.` };
-          }
-        }
-        if (fila.tipo === "certSubcontrata" && LEE_TABLAS.test(ext)) {
-          const EC = require_entradaCertIndustriales();
-          const r = EC.recibir(repo, sesion, fila.obraId, {
-            nombre: fila.nombre,
-            bytes: fs.readFileSync(abs),
-            fuente: "archivo",
-            ruta: abs,
-            copia: abs,
-            huella: fila.sha256,
-            periodo: fila.mes || void 0,
-            pedidoId: void 0,
-            guardarOriginal: false
-          });
-          if (!r.ok) return { espera: true, aviso: r.error };
-          return {
-            que: "propuesta",
-            modulo: "certIndustrialesEntradas",
-            entradaId: r.id,
-            resumen: r.error ? `Propuesta sin lectura: ${r.error}` : `Propuesta en Certificaciones de industriales${r.pedido ? ` (pedido ${r.pedido})` : ""}, ${r.lineas || 0} l\xEDneas: no cuenta hasta validarla.`
-          };
-        }
-        if (fila.tipo === "boq" && /\.(xlsx|xlsm)$/i.test(ext)) {
-          const p = require_importadoresAuto().proponerPresupuesto(abs);
-          return { que: "propuesta", modulo: "presupuestos", resumen: `${p.resumen} No se toca el presupuesto: queda por revisar.` };
-        }
-        if (fila.tipo === "ipc" && LEE_TABLAS.test(ext)) {
-          const EC = require_entradaCertIndustriales();
-          const l = EC.leerDocumento(fs.readFileSync(abs), fila.nombre);
-          const filas = l.hojas ? l.hojas.reduce((n, h) => n + h.filas.length, 0) : 0;
-          return { que: "pendiente", modulo: "certificaciones", resumen: l.error ? `IPC guardado; no se ha podido leer: ${l.error}` : `IPC${fila.mes ? ` de ${fila.mes}` : ""} le\xEDdo (${filas} filas): pendiente de revisar en Certificaciones; no se aplica solo.` };
-        }
-        return { que: "archivado", resumen: `${resumenTipo(fila.tipo)} guardado en el TOSHIBA; este tipo no tiene lectura autom\xE1tica.` };
-      }
-      function procesar(repo, sesion, id) {
-        if (!puedeVer(sesion)) return { ok: false, error: "Tu rol no ve el buz\xF3n." };
-        const fila = repo.leer("buzonDocumentos", sesion, id);
-        if (!fila) return { ok: false, error: "No se encuentra el documento." };
-        if (fila.estado !== "toshiba") return { ok: true, igual: true, estado: fila.estado };
-        const abs = path.join(raiz(), fila.ruta || "");
-        if (!fila.ruta || !fs.existsSync(abs)) return { ok: false, error: montado() ? "El fichero ya no est\xE1 en el TOSHIBA." : "El TOSHIBA no est\xE1 conectado." };
-        let r;
-        try {
-          r = leerUno(repo, sesion, fila, abs);
-        } catch (e) {
-          r = { que: "error", resumen: `No se ha podido leer: ${e.message}` };
-        }
-        if (r.espera) {
-          guardarFila(repo.db, { id, aviso: `Sin leer: ${r.aviso}` });
-          return { ok: true, espera: true, aviso: r.aviso };
-        }
-        if (r.yaGuardado) return { ok: true, id, que: r.que, modulo: r.modulo, resumen: r.resumen };
-        guardarFila(repo.db, { id, estado: r.que === "error" ? "error" : "leido", leidoEn: ahoraIso(), resultado: JSON.stringify(r), aviso: r.que === "error" ? r.resumen : null });
-        return { ok: true, id, ...r };
-      }
-      function procesarNuevos(repo, sesion, { obraId = null } = {}) {
-        if (!puedeVer(sesion)) return { ok: false, error: "Tu rol no ve el buz\xF3n." };
-        const filas = repo.listar("buzonDocumentos", sesion, obraId ? { condicion: "obraId = ? AND estado = ?", params: [obraId, "toshiba"] } : { condicion: "estado = ?", params: ["toshiba"] });
-        const res = { ok: true, leidos: 0, esperan: 0, errores: 0, detalle: [] };
-        for (const f of filas) {
-          const r = procesar(repo, sesion, f.id);
-          if (!r.ok || r.que === "error") res.errores += 1;
-          else if (r.espera) res.esperan += 1;
-          else if (!r.igual) res.leidos += 1;
-          res.detalle.push({ nombre: f.nombre, tipo: f.tipo, resumen: r.resumen || r.aviso || r.error || null });
-        }
-        return res;
-      }
-      function listar(repo, sesion, obraId, { enNavegador = false } = {}) {
-        if (!puedeVer(sesion)) return { ok: false, error: "Tu rol no ve el buz\xF3n de documentos." };
-        if (!obraId || !repo.leer("obras", sesion, obraId)) return { ok: false, error: "No se encuentra la obra." };
-        const filas = repo.listar("buzonDocumentos", sesion, { condicion: "obraId = ?", params: [obraId], orden: "creadoEn DESC" }).map((f) => {
-          let resultado = null;
-          try {
-            resultado = f.resultado ? JSON.parse(f.resultado) : null;
-          } catch {
-            resultado = null;
-          }
-          const propuesta = json(f.propuesta);
-          const colgado = json(f.colgado);
-          return {
-            id: f.id,
-            nombre: f.nombre,
-            tipo: f.tipo,
-            mes: f.mes,
-            industrial: f.industrial,
-            bytes: f.bytes,
-            sha256: f.sha256,
-            estado: f.estado,
-            origen: f.origen,
-            carpeta: f.ruta ? String(f.ruta).replace(/\\/g, "/").replace(/\/[^/]*$/, "") : null,
-            subidoEn: f.subidoEn,
-            enToshibaEn: f.enToshibaEn,
-            leidoEn: f.leidoEn,
-            resumen: resultado && resultado.resumen,
-            aviso: f.aviso,
-            /* Commissioning: lo que propone la app (o Iarvis), lo que falta por decir y dónde quedó colgado. */
-            propuesta: propuesta && !colgado ? propuesta : null,
-            colgado,
-            porConfirmar: Boolean(propuesta && !colgado && ["toshiba", "leido"].includes(f.estado))
-          };
-        });
-        const cuenta = Object.fromEntries(B.ESTADOS.map((e) => [e.id, filas.filter((f) => f.estado === e.id).length]));
-        return { ok: true, filas, cuenta, toshiba: enNavegador ? null : montado(), puede: { subir: puedeSubir(sesion), procesar: puedeVer(sesion) && !enNavegador, colgar: puedeColgar(sesion) } };
-      }
-      module.exports = {
-        DISCO,
-        LOG,
-        disco,
-        raiz,
-        dirCola,
-        montado,
-        idDe,
-        alRecibir,
-        crearRegistro,
-        nombreLibre,
-        colocar,
-        recogerUna,
-        recogerNube,
-        guardarDirecto,
-        vaciarCola,
-        crearVigia,
-        procesar,
-        procesarNuevos,
-        listar,
-        puedeSubir,
-        puedeVer,
-        confirmar,
-        versionesDeEquipo,
-        puedeColgar,
-        textoDe
-      };
     }
   });
 
@@ -240579,6 +246679,15 @@ Lo otro, las cuentas de la empresa, solo lo ve Direcci\xF3n.` };
           if (c) return fila(pregunta, c);
         }
         if (repo) {
+          let pe = null;
+          try {
+            pe = await require_iarvisPlanExcel().responder(repo, yo, { pregunta, obraId }, opciones);
+          } catch {
+            pe = null;
+          }
+          if (pe) return pe;
+        }
+        if (repo) {
           let sp = null;
           try {
             sp = await require_iarvisCertSharePoint().responder(repo, yo, { pregunta, obraId }, opciones);
@@ -244520,6 +250629,69 @@ En el claim, esta l\xEDnea suma su venta: ${eur(venta)}. El plazo (coste indirec
     }
   });
 
+  // electron/movil/rutasPlanesConcretos.js
+  var require_rutasPlanesConcretos = __commonJS({
+    "electron/movil/rutasPlanesConcretos.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var PCD = require_planesConcretos2();
+      var PERMISOS_PLANES_CONCRETOS = {
+        "GET api/planes-concretos": [["planesConcretos", "ver"]],
+        "GET api/plan-concreto": [["planesConcretos", "ver"]],
+        "POST api/plan-concreto": [["planesConcretos", "crear"], ["planesConcretos", "editar"]],
+        "POST api/plan-concreto/tarea": [["planesConcretos", "crear"], ["planesConcretos", "editar"]],
+        "POST api/plan-concreto/empresa": [["planesConcretos", "editar"]]
+      };
+      var llano = (v) => String(v ?? "").trim();
+      var id = (v) => llano(v).slice(0, 80);
+      function crearRutasPlanesConcretos({ repo }) {
+        return {
+          "GET api/planes-concretos": ({ ses, query }) => {
+            const l = PCD.planes(repo, ses, id(query.obra));
+            return l ? { ok: true, planes: l } : { ok: false, error: "No ves las planificaciones de esta obra." };
+          },
+          "GET api/plan-concreto": ({ ses, query }) => {
+            const d = PCD.datos(repo, ses, id(query.obra), id(query.plan));
+            return d ? { ok: true, ...d } : { ok: false, error: "No ves esta planificaci\xF3n." };
+          },
+          /* Crear (sin id) o cambiar (con id) el plan; al cambiarlo, lo que no llega se conserva. */
+          "POST api/plan-concreto": ({ ses, json }) => {
+            const d = json() || {};
+            const obraId = id(d.obraId);
+            if (!d.id) return PCD.guardarPlan(repo, ses, obraId, { nombre: d.nombre, alcance: d.alcance, estado: d.estado, privado: d.privado === true });
+            const antes = repo.leer("planesConcretos", ses, id(d.id));
+            if (!antes || antes.obraId !== obraId) return { ok: false, error: "Esa planificaci\xF3n no est\xE1 en esta obra." };
+            let partidas = [];
+            try {
+              partidas = JSON.parse(antes.partidas || "[]");
+            } catch {
+              partidas = [];
+            }
+            return PCD.guardarPlan(repo, ses, obraId, {
+              id: antes.id,
+              nombre: d.nombre ?? antes.nombre,
+              alcance: d.alcance ?? antes.alcance,
+              partidas,
+              estado: d.estado ?? antes.estado
+            });
+          },
+          /* Una tarea o un hito nuevo (sin tareaId) o un cambio en uno que ya está (con tareaId). */
+          "POST api/plan-concreto/tarea": ({ ses, json }) => {
+            const d = json() || {};
+            if (d.tareaId) return PCD.cambiarTarea(repo, ses, id(d.tareaId), d.cambios || {});
+            return PCD.guardarTarea(repo, ses, id(d.planId), d.tarea || {});
+          },
+          /* Dar de alta en la obra una empresa que ya está en los proveedores (o crearla, si la persona lo ha dicho). */
+          "POST api/plan-concreto/empresa": ({ ses, json }) => {
+            const d = json() || {};
+            return PCD.altaEmpresa(repo, ses, id(d.obraId), { proveedorId: d.proveedorId ? id(d.proveedorId) : void 0, nombre: d.nombre });
+          }
+        };
+      }
+      module.exports = { crearRutasPlanesConcretos, PERMISOS_PLANES_CONCRETOS };
+    }
+  });
+
   // shared/mantenimiento/sla.js
   var require_sla = __commonJS({
     "shared/mantenimiento/sla.js"(exports, module) {
@@ -245050,6 +251222,111 @@ En el claim, esta l\xEDnea suma su venta: ${eur(venta)}. El plazo (coste indirec
         return `${d.etiqueta}: ${c.v}${d.unidad ? ` ${d.unidad}` : ""} (${c.de})`;
       }
       module.exports = { leer, renglon, marcaEn, CAMPOS, MARCAS };
+    }
+  });
+
+  // shared/obra/ganttSvg.js
+  var require_ganttSvg = __commonJS({
+    "shared/obra/ganttSvg.js"(exports, module) {
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function(raiz, fabrica) {
+        if (typeof module === "object" && module.exports) module.exports = fabrica();
+        else raiz.GanttSvg = fabrica();
+      })(typeof self !== "undefined" ? self : exports, () => {
+        const C = {
+          fondo: "#FFFFFF",
+          papel: "#F2FAF8",
+          rejilla: "#E1E6E7",
+          finde: "#EEF3F2",
+          cabeza: "#0E5A5A",
+          cabezaTxt: "#E3F4F2",
+          texto: "#012A2D",
+          suave: "#435254",
+          barra: "#17807C",
+          barraHecha: "#80BBAD",
+          capitulo: "#003F2D",
+          hito: "#032842",
+          hoy: "#8C2F39"
+        };
+        const ANCHO = 900;
+        const IZQ = 260;
+        const FILA = 26;
+        const MAX_FILAS = 40;
+        const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+        const ESTADO = { borrador: "Borrador \xB7 solo t\xFA y los jefes", enMarcha: "En marcha \xB7 la ve la obra", cerrada: "Cerrada" };
+        const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const corta = (s, n) => {
+          const t = String(s || "");
+          return t.length > n ? `${t.slice(0, n - 1)}\u2026` : t;
+        };
+        const fecha = (f) => {
+          const [, m, d] = String(f || "").split("-");
+          return d ? `${Number(d)} ${MESES[Number(m) - 1] || ""}` : "";
+        };
+        function ganttSvg(o = {}) {
+          const g = o.gantt || { dias: [], filas: [] };
+          const empresas = o.empresas || {};
+          const dias = g.dias || [];
+          const todas = g.filas || [];
+          const filas = todas.slice(0, MAX_FILAS);
+          const sobran = todas.length - filas.length;
+          const dia = dias.length ? Math.max(6, Math.min(28, (ANCHO - IZQ - 12) / dias.length)) : 20;
+          const ancho = Math.max(ANCHO, Math.round(IZQ + dia * dias.length + 12));
+          const arriba = 74;
+          const alto = arriba + Math.max(1, filas.length) * FILA + (sobran > 0 ? FILA : 0) + 16;
+          const x = (col) => IZQ + col * dia;
+          const p = [];
+          p.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">`);
+          p.push(`<rect width="${ancho}" height="${alto}" fill="${C.fondo}"/>`);
+          p.push(`<rect width="${ancho}" height="34" fill="${C.cabeza}"/>`);
+          p.push(`<text x="12" y="22" font-size="15" font-weight="600" fill="${C.cabezaTxt}">${esc(corta(o.nombre || "Planificaci\xF3n", 70))}</text>`);
+          p.push(`<text x="${ancho - 12}" y="22" font-size="12" text-anchor="end" fill="${C.cabezaTxt}">${esc(ESTADO[o.estado] || ESTADO.borrador)}</text>`);
+          p.push(`<rect y="34" width="${ancho}" height="${arriba - 34}" fill="${C.papel}"/>`);
+          dias.forEach((d, i) => {
+            if (!d.laborable) p.push(`<rect x="${x(i).toFixed(1)}" y="${arriba}" width="${dia.toFixed(1)}" height="${alto - arriba - 16}" fill="${C.finde}"/>`);
+            if (d.lunes) {
+              p.push(`<line x1="${x(i).toFixed(1)}" y1="34" x2="${x(i).toFixed(1)}" y2="${alto - 16}" stroke="${C.rejilla}"/>`);
+              p.push(`<text x="${(x(i) + 3).toFixed(1)}" y="52" font-size="11" font-weight="600" fill="${C.suave}">${esc(fecha(d.fecha))}</text>`);
+            }
+            if (dia >= 14) p.push(`<text x="${(x(i) + dia / 2).toFixed(1)}" y="68" font-size="9" text-anchor="middle" fill="${C.suave}">${Number(d.fecha.slice(8))}</text>`);
+          });
+          p.push(`<line x1="0" y1="${arriba}" x2="${ancho}" y2="${arriba}" stroke="${C.barra}"/>`);
+          p.push(`<text x="12" y="62" font-size="11" font-weight="600" fill="${C.suave}">Tarea \xB7 empresa \xB7 operarios</text>`);
+          if (!filas.length) p.push(`<text x="12" y="${arriba + 18}" font-size="12" fill="${C.suave}">A\xFAn sin tareas ni hitos.</text>`);
+          filas.forEach((f, i) => {
+            const y = arriba + i * FILA;
+            const nivel = Math.min(4, Number(f.nivel) || (f.padreId ? 1 : 0));
+            p.push(`<line x1="0" y1="${y + FILA}" x2="${ancho}" y2="${y + FILA}" stroke="${C.rejilla}"/>`);
+            const empresa = f.proveedorId ? empresas[f.proveedorId] : "";
+            const detalle = f.tipo === "hito" ? `hito \xB7 ${fecha(f.inicio)}` : [corta(empresa, 22), f.personas > 0 ? `${f.personas} op.` : "", `${f.laborables} d`].filter(Boolean).join(" \xB7 ");
+            p.push(`<text x="${12 + nivel * 10}" y="${y + 12}" font-size="11.5" font-weight="${f.hijos > 0 ? 700 : 500}" fill="${C.texto}">${esc(corta(f.nombre, 34 - nivel * 2))}</text>`);
+            p.push(`<text x="${12 + nivel * 10}" y="${y + 23}" font-size="9.5" fill="${C.suave}">${esc(detalle)}</text>`);
+            if (f.col < 0) return;
+            if (f.tipo === "hito") {
+              const cx = x(f.col) + dia / 2;
+              const cy = y + FILA / 2;
+              const r = 7;
+              p.push(`<path d="M${cx.toFixed(1)} ${cy - r} L${(cx + r).toFixed(1)} ${cy} L${cx.toFixed(1)} ${cy + r} L${(cx - r).toFixed(1)} ${cy} Z" fill="${C.hito}"/>`);
+              return;
+            }
+            const color = f.hijos > 0 ? C.capitulo : f.hecha ? C.barraHecha : C.barra;
+            const bx = x(f.col) + 1;
+            const bw = Math.max(3, f.ancho * dia - 2);
+            p.push(`<rect x="${bx.toFixed(1)}" y="${y + 6}" width="${bw.toFixed(1)}" height="${FILA - 12}" rx="3" fill="${color}"/>`);
+            if (f.personas > 0 && bw > 26) p.push(`<text x="${(bx + bw / 2).toFixed(1)}" y="${y + 17}" font-size="9.5" font-weight="600" text-anchor="middle" fill="#FFFFFF">${f.personas}</text>`);
+          });
+          if (sobran > 0) p.push(`<text x="12" y="${arriba + filas.length * FILA + 17}" font-size="11" fill="${C.suave}">\u2026 y ${sobran} m\xE1s en la app</text>`);
+          if (g.hoyCol >= 0) {
+            const hx = x(g.hoyCol) + dia / 2;
+            p.push(`<line x1="${hx.toFixed(1)}" y1="${arriba}" x2="${hx.toFixed(1)}" y2="${alto - 16}" stroke="${C.hoy}" stroke-width="1.5" stroke-dasharray="4 3"/>`);
+            p.push(`<text x="${(hx + 3).toFixed(1)}" y="${alto - 4}" font-size="9.5" fill="${C.hoy}">hoy</text>`);
+          }
+          p.push("</svg>");
+          return p.join("");
+        }
+        const dataUri = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        return { ganttSvg, dataUri };
+      });
     }
   });
 
@@ -246033,13 +252310,13 @@ ${lineas.map((l) => `\xB7 ${l.cantidad} \xD7 ${l.descripcion}`).join("\n")}` : "
             acciones: [botonSi(accion, "S\xED, dar el parte", { obraId: ctx.obraId, fotos: ctx.fotos }), ir("partes", "Mejor lo relleno yo")]
           });
         }
-        const { hoyLocal } = require_fecha();
+        const { hoyLocal: hoyLocal2 } = require_fecha();
         const r = await pedir(ctx.llamar, "POST", "api/parte", {
           obraId: ctx.obraId,
           tipo: p.tipo,
           titulo: p.titulo,
           descripcion: p.descripcion || p.titulo,
-          fecha: hoyLocal(),
+          fecha: hoyLocal2(),
           gravedad: p.gravedad,
           zona: p.zona,
           causa: p.tipo === "avance" ? p.causa || "otra" : void 0,
@@ -246209,6 +252486,271 @@ Motivo: \xAB${p.motivo}\xBB` : ""}`, acciones: [botonSi({ ...accion, parametros:
         if (!r.ok) return fila("S\xED, pedirlo", { respuesta: r.error });
         return fila("S\xED, pedirlo", { respuesta: `Pedido: ${TIPOS_DIAS[p.tipo]} ${cuando}. Te avisar\xE1 tu responsable; lo ves en Mi jornada.`, acciones: [ir("jornada", "Abrir Mi jornada")] });
       }
+      var PC = require_planesConcretos();
+      var GS = require_ganttSvg();
+      var igual = (a, b) => CAT.normal(a).replace(/[^a-z0-9]+/g, " ").trim() === CAT.normal(b).replace(/[^a-z0-9]+/g, " ").trim();
+      var hoyLocal = () => {
+        const d = /* @__PURE__ */ new Date();
+        return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+      };
+      var ESTADO_PLAN = { borrador: "en borrador (la ves t\xFA y los jefes)", enMarcha: "en marcha (la ve la obra)", cerrada: "cerrada" };
+      function imagenPlan(nombre, estado, tareas, empresas, hoy) {
+        const svg = GS.ganttSvg({ nombre, estado, gantt: PC.modeloGantt(tareas, hoy || hoyLocal()), empresas });
+        return { src: GS.dataUri(svg), alt: `Gantt de \xAB${nombre}\xBB`, ancho: Number((svg.match(/width="(\d+)"/) || [])[1]) || null };
+      }
+      async function planDicho(ctx, nombre) {
+        const r = await pedir(ctx.llamar, "GET", "api/planes-concretos", null, { obra: ctx.obraId });
+        if (!r.ok) return { error: r.error };
+        const lista = r.planes || [];
+        if (nombre) {
+          const exacto = lista.filter((x) => igual(x.nombre, nombre));
+          if (exacto.length) return { plan: exacto[exacto.length - 1], lista };
+          const casi = lista.filter((x) => CAT.normal(x.nombre).includes(CAT.normal(nombre)));
+          if (casi.length === 1) return { plan: casi[0], lista };
+          return { lista };
+        }
+        return lista.length === 1 ? { plan: lista[0], lista } : { lista };
+      }
+      var nombresPlanes = (lista) => lista.slice(0, MAX_LISTA).map((x) => `\xAB${x.nombre}\xBB`).join(", ");
+      function empresaDicha(ctx, dicho, altas = []) {
+        const provs = ctx.repo.db.prepare("SELECT id, nombre FROM proveedores").all();
+        const exacta = provs.filter((x) => igual(x.nombre, dicho));
+        if (exacta.length === 1) return { proveedor: exacta[0] };
+        const r = personaPorNombre(provs, dicho);
+        if (r.persona) return { proveedor: r.persona };
+        if (r.varias) return { varias: r.varias };
+        if (altas.some((a) => igual(a, dicho))) return { alta: llano(dicho) };
+        return { falta: llano(dicho) };
+      }
+      function responsableDicho(ctx, dicho) {
+        if (!dicho) return null;
+        if (/^(yo|mi|m[ií] mismo)$/i.test(llano(dicho))) {
+          const p = ctx.repo.db.prepare("SELECT nombre FROM personas WHERE id = ?").get(ctx.ses.personaId);
+          return { nombre: p && p.nombre || "Yo", yo: true };
+        }
+        try {
+          const obra = ctx.repo.db.prepare("SELECT * FROM obras WHERE id = ?").get(ctx.obraId);
+          const r = personaPorNombre(require_partesIncidencia2().personasDeObra(ctx.repo, obra), dicho);
+          if (r.persona) return { nombre: r.persona.nombre };
+        } catch {
+        }
+        return { nombre: corto(dicho, 80), suelto: true };
+      }
+      var finDe = (inicio, dias, fin) => fin && /^\d{4}-\d{2}-\d{2}$/.test(fin) ? fin : PC.sumarLaborables(inicio, Math.max(1, Number(dias) || 1) - 1);
+      async function montarPlanificacion(ctx, accion, pregunta) {
+        if (!ctx.obraId) return fila(pregunta, { respuesta: SIN_OBRA });
+        const p = accion.parametros;
+        const o = obraDe(ctx.repo, ctx.ses, ctx.obraId);
+        if (!o) return fila(pregunta, { respuesta: "Esa obra no est\xE1 entre las tuyas." });
+        const hitos = Array.isArray(p.hitos) ? p.hitos : [];
+        const tareas = Array.isArray(p.tareas) ? p.tareas : [];
+        const altas = Array.isArray(p.altas) ? p.altas : [];
+        const b = await planDicho(ctx, p.plan);
+        if (b.error) return fila(pregunta, { respuesta: b.error });
+        if (!p.plan && !b.plan) return fila(pregunta, { respuesta: b.lista.length ? `\xBFEn qu\xE9 planificaci\xF3n? En ${o.codigo} est\xE1n ${nombresPlanes(b.lista)}. O dime el nombre de una nueva.` : "\xBFC\xF3mo llamo a la planificaci\xF3n nueva? Dime su nombre." });
+        const nombrePlan = b.plan ? b.plan.nombre : corto(p.plan, 120);
+        if (!b.plan && !hitos.length && !tareas.length) {
+          if (!ctx.confirmado) return fila(pregunta, { respuesta: `\xBFCreo la planificaci\xF3n \xAB${nombrePlan}\xBB en ${o.codigo}, vac\xEDa de momento${p.visible ? " y visible ya para la obra" : " (en borrador: la veis t\xFA y los jefes)"}?`, acciones: [botonSi(accion, "S\xED, crearla", { obraId: ctx.obraId })] });
+        }
+        if (b.plan && !hitos.length && !tareas.length) return fila(pregunta, { respuesta: `\xAB${nombrePlan}\xBB ya est\xE1. \xBFQu\xE9 hitos o tareas le pongo?` });
+        const nuevas = [];
+        const empresas = {};
+        const faltan = [];
+        const dudas = [];
+        const avisos = [];
+        for (const h of hitos) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(llano(h.fecha))) {
+            dudas.push(`\xBFQu\xE9 d\xEDa es el hito \xAB${h.nombre}\xBB?`);
+            continue;
+          }
+          nuevas.push({ tipo: "hito", nombre: corto(h.nombre, 160), inicio: h.fecha, fin: h.fecha, personas: 0 });
+        }
+        tareas.forEach((t, i) => {
+          const nombre = corto(t.nombre, 160);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(llano(t.inicio))) {
+            dudas.push(`\xBFQu\xE9 d\xEDa empieza \xAB${nombre}\xBB?`);
+            return;
+          }
+          if (!t.dias && !t.fin) {
+            dudas.push(`\xBFCu\xE1ntos d\xEDas laborables dura \xAB${nombre}\xBB?`);
+            return;
+          }
+          const operarios = t.operarios ? Number(t.operarios) : 0;
+          if (!Number.isInteger(operarios) || operarios < 0 || operarios > 500) {
+            dudas.push(`\xBFCu\xE1ntos operarios al d\xEDa en \xAB${nombre}\xBB?`);
+            return;
+          }
+          let proveedorId = null;
+          let empresa = "";
+          if (t.empresa) {
+            const e = empresaDicha(ctx, t.empresa, altas);
+            if (e.varias) {
+              dudas.push(`Hay varias empresas que casan con \xAB${t.empresa}\xBB: ${nombres(e.varias)}. \xBFCu\xE1l hace \xAB${nombre}\xBB?`);
+              return;
+            }
+            if (e.falta) {
+              faltan.push(e.falta);
+              proveedorId = `nueva:${CAT.normal(e.falta)}`;
+              empresa = e.falta;
+            } else if (e.alta) {
+              proveedorId = `nueva:${CAT.normal(e.alta)}`;
+              empresa = e.alta;
+            } else {
+              proveedorId = e.proveedor.id;
+              empresa = e.proveedor.nombre;
+            }
+            empresas[proveedorId] = empresa;
+          } else if (operarios > 0) {
+            dudas.push(`\xBFQu\xE9 empresa hace \xAB${nombre}\xBB? Con operarios hace falta la empresa responsable.`);
+            return;
+          }
+          const resp = responsableDicho(ctx, t.responsable);
+          if (resp && resp.suelto) avisos.push(`\xAB${resp.nombre}\xBB no est\xE1 en el equipo de la obra: lo pongo tal cual como responsable.`);
+          const inicio = PC.sumarLaborables(t.inicio, 0);
+          nuevas.push({ tipo: "tarea", nombre, inicio, fin: finDe(inicio, t.dias, t.fin), personas: operarios, proveedorId, empresa, responsable: resp ? resp.nombre : null, orden: i });
+        });
+        if (dudas.length) return fila(pregunta, { respuesta: dudas.join("\n") });
+        const unicas = [...new Set(faltan)];
+        if (unicas.length) {
+          const otra = { ...accion, parametros: { ...p, altas: [...altas, ...unicas] } };
+          return fila(pregunta, {
+            respuesta: `${unicas.map((x) => `\xAB${x}\xBB`).join(" y ")} no ${unicas.length > 1 ? "est\xE1n dadas" : "est\xE1 dada"} de alta como empresa. No me invento empresas: \xBFla${unicas.length > 1 ? "s" : ""} doy de alta y la${unicas.length > 1 ? "s" : ""} meto en ${o.codigo}? Si no, dime c\xF3mo se llama la que ya ten\xE9is.`,
+            acciones: [botonSi(otra, unicas.length > 1 ? "S\xED, darlas de alta" : "S\xED, darla de alta", { obraId: ctx.obraId, confirmado: false, pregunta: unicas.length > 1 ? "S\xED, darlas de alta" : "S\xED, darla de alta" })]
+          });
+        }
+        const dPrevio = b.plan ? await pedir(ctx.llamar, "GET", "api/plan-concreto", null, { obra: ctx.obraId, plan: b.plan.id }) : {};
+        const previas = dPrevio.tareas || [];
+        const previasEmpresas = Object.fromEntries((dPrevio.empresas || []).map((e) => [e.proveedorId, e.nombre]));
+        if (!ctx.confirmado) {
+          const lineas = nuevas.map((t) => t.tipo === "hito" ? `\u25C6 ${t.nombre} \xB7 ${fechaCorta(t.inicio)}` : `\u25AC ${t.nombre} \xB7 ${t.empresa || "sin empresa"}${t.responsable ? ` \xB7 resp. ${t.responsable}` : ""} \xB7 ${fechaCorta(t.inicio)}\u2192${fechaCorta(t.fin)} (${PC.diasLaborables(t.inicio, t.fin).length} d) \xB7 ${t.personas} op.`);
+          const estado = b.plan ? b.plan.estado : p.visible ? "enMarcha" : "borrador";
+          const altasTxt = altas.length ? `
+Doy de alta en ${o.codigo}: ${altas.map((x) => `\xAB${x}\xBB`).join(", ")}.` : "";
+          const cab = b.plan ? `\xBFA\xF1ado a \xAB${nombrePlan}\xBB (${ESTADO_PLAN[b.plan.estado] || b.plan.estado}):` : `\xBFCreo la planificaci\xF3n \xAB${nombrePlan}\xBB en ${o.codigo}, ${ESTADO_PLAN[estado]}, con:`;
+          const previa = imagenPlan(nombrePlan, estado, [...previas, ...nuevas.map((t, i) => ({ ...t, id: `p${i}`, depende: [], partidas: [] }))], { ...previasEmpresas, ...empresas });
+          return fila(pregunta, {
+            respuesta: `${cab}
+${lineas.join("\n")}${altasTxt}${avisos.length ? `
+${avisos.join("\n")}` : ""}
+As\xED quedar\xEDa:`,
+            imagen: previa,
+            acciones: [botonSi(accion, b.plan ? "S\xED, a\xF1adirlo" : "S\xED, montarla", { obraId: ctx.obraId })]
+          });
+        }
+        const hecho = b.plan ? "S\xED, a\xF1adirlo" : "S\xED, montarla";
+        const ids = {};
+        for (const a of altas) {
+          const r = await pedir(ctx.llamar, "POST", "api/plan-concreto/empresa", { obraId: ctx.obraId, nombre: a });
+          if (!r.ok) return fila(hecho, { respuesta: `No he podido dar de alta \xAB${a}\xBB: ${r.error}` });
+          ids[`nueva:${CAT.normal(a)}`] = r.proveedorId;
+        }
+        let planId = b.plan && b.plan.id;
+        if (!planId) {
+          const r = await pedir(ctx.llamar, "POST", "api/plan-concreto", { obraId: ctx.obraId, nombre: nombrePlan, estado: p.visible ? "enMarcha" : "borrador", privado: !p.visible });
+          if (!r.ok) return fila(hecho, { respuesta: r.error });
+          planId = r.id;
+        }
+        const mal = [];
+        for (const t of nuevas) {
+          const proveedorId = t.proveedorId && t.proveedorId.startsWith("nueva:") ? ids[t.proveedorId] : t.proveedorId;
+          const r = await pedir(ctx.llamar, "POST", "api/plan-concreto/tarea", { planId, tarea: { tipo: t.tipo, nombre: t.nombre, inicio: t.inicio, fin: t.fin, personas: t.personas, proveedorId: proveedorId || null, responsable: t.responsable } });
+          if (!r.ok) mal.push(`\xAB${t.nombre}\xBB: ${r.error}`);
+        }
+        return planEnImagen(ctx, planId, hecho, `${b.plan ? `A\xF1adido a \xAB${nombrePlan}\xBB` : `Planificaci\xF3n \xAB${nombrePlan}\xBB creada en ${o.codigo}`}: ${nuevas.length - mal.length} de ${nuevas.length}.${mal.length ? `
+No he podido: ${mal.join("; ")}` : ""}`);
+      }
+      async function planEnImagen(ctx, planId, pregunta, texto) {
+        const d = await pedir(ctx.llamar, "GET", "api/plan-concreto", null, { obra: ctx.obraId, plan: planId });
+        if (!d.ok || !d.plan) return fila(pregunta, { respuesta: texto || d.error || "No veo esa planificaci\xF3n." });
+        const empresas = Object.fromEntries((d.empresas || []).map((e) => [e.proveedorId, e.nombre]));
+        const svg = GS.ganttSvg({ nombre: d.plan.nombre, estado: d.plan.estado, gantt: d.gantt, empresas });
+        const imagen = { src: GS.dataUri(svg), alt: `Gantt de \xAB${d.plan.nombre}\xBB`, ancho: Number((svg.match(/width="(\d+)"/) || [])[1]) || null };
+        const n = (d.tareas || []).filter((t) => t.tipo !== "hito").length;
+        const h = (d.tareas || []).length - n;
+        const acciones = [];
+        if (d.plan.estado === "borrador" && d.permisos && d.permisos.editar) acciones.unshift({ tipo: "hacer", hacer: "catalogo", id: "validarPlanificacion", parametros: { plan: d.plan.nombre }, confirmado: false, texto: "Darla por v\xE1lida", pregunta: "Darla por v\xE1lida", obraId: ctx.obraId });
+        return fila(pregunta, { respuesta: `${texto ? `${texto}
+` : ""}\xAB${d.plan.nombre}\xBB: ${h} hito${h === 1 ? "" : "s"} y ${n} tarea${n === 1 ? "" : "s"}, ${ESTADO_PLAN[d.plan.estado] || d.plan.estado}.`, imagen, acciones });
+      }
+      async function verPlanificacion(ctx, accion, pregunta) {
+        if (!ctx.obraId) return fila(pregunta, { respuesta: SIN_OBRA });
+        const b = await planDicho(ctx, accion.parametros.plan);
+        if (b.error) return fila(pregunta, { respuesta: b.error });
+        if (!b.plan) return fila(pregunta, { respuesta: b.lista.length ? `\xBFCu\xE1l? Est\xE1n ${nombresPlanes(b.lista)}.` : "En esta obra no ves ninguna planificaci\xF3n todav\xEDa." });
+        return planEnImagen(ctx, b.plan.id, pregunta, "");
+      }
+      async function validarPlanificacion(ctx, accion, pregunta) {
+        if (!ctx.obraId) return fila(pregunta, { respuesta: SIN_OBRA });
+        const b = await planDicho(ctx, accion.parametros.plan);
+        if (b.error) return fila(pregunta, { respuesta: b.error });
+        if (!b.plan) return fila(pregunta, { respuesta: b.lista.length ? `\xBFCu\xE1l doy por v\xE1lida? Est\xE1n ${nombresPlanes(b.lista)}.` : "No veo esa planificaci\xF3n." });
+        if (b.plan.estado === "enMarcha") return planEnImagen(ctx, b.plan.id, pregunta, `\xAB${b.plan.nombre}\xBB ya est\xE1 en marcha: la ve la obra.`);
+        if (!ctx.confirmado) return fila(pregunta, { respuesta: `\xBFDoy por v\xE1lida \xAB${b.plan.nombre}\xBB? Pasa a en marcha y la ve la obra seg\xFAn su puesto (cada empresa, sus tareas y los hitos).`, acciones: [botonSi({ ...accion, parametros: { plan: b.plan.nombre } }, "S\xED, darla por v\xE1lida", { obraId: ctx.obraId })] });
+        const r = await pedir(ctx.llamar, "POST", "api/plan-concreto", { obraId: ctx.obraId, id: b.plan.id, estado: "enMarcha" });
+        if (!r.ok) return fila("S\xED, darla por v\xE1lida", { respuesta: r.error });
+        return planEnImagen(ctx, b.plan.id, "S\xED, darla por v\xE1lida", `Hecho: \xAB${b.plan.nombre}\xBB en marcha.`);
+      }
+      async function cambiarPlanificacion(ctx, accion, pregunta) {
+        if (!ctx.obraId) return fila(pregunta, { respuesta: SIN_OBRA });
+        const p = accion.parametros;
+        const b = await planDicho(ctx, p.plan);
+        if (b.error) return fila(pregunta, { respuesta: b.error });
+        let candidatos = b.plan ? [b.plan] : p.plan ? [] : b.lista;
+        if (!candidatos.length) return fila(pregunta, { respuesta: b.lista.length ? `\xBFEn qu\xE9 planificaci\xF3n? Est\xE1n ${nombresPlanes(b.lista)}.` : "No veo esa planificaci\xF3n." });
+        const halladas = [];
+        for (const pl2 of candidatos.slice(0, 12)) {
+          const d = await pedir(ctx.llamar, "GET", "api/plan-concreto", null, { obra: ctx.obraId, plan: pl2.id });
+          for (const t2 of d.tareas || []) if (igual(t2.nombre, p.tarea) || CAT.normal(t2.nombre).includes(CAT.normal(p.tarea))) halladas.push({ t: t2, pl: pl2, exacta: igual(t2.nombre, p.tarea) });
+        }
+        const exactas = halladas.filter((x) => x.exacta);
+        const una = exactas.length === 1 ? exactas[0] : halladas.length === 1 ? halladas[0] : null;
+        if (!una) return fila(pregunta, { respuesta: halladas.length ? `Hay varias que casan con \xAB${p.tarea}\xBB: ${halladas.slice(0, MAX_LISTA).map((x) => `\xAB${x.t.nombre}\xBB (${x.pl.nombre})`).join(", ")}. \xBFCu\xE1l?` : `No encuentro \xAB${p.tarea}\xBB en ${b.plan ? `\xAB${b.plan.nombre}\xBB` : "las planificaciones que ves"}.` });
+        const { t, pl } = una;
+        const cambios = {};
+        const dice = [];
+        if (p.nombre) {
+          cambios.nombre = corto(p.nombre, 160);
+          dice.push(`nombre \xAB${cambios.nombre}\xBB`);
+        }
+        if (p.inicio) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(llano(p.inicio))) return fila(pregunta, { respuesta: "\xBFA qu\xE9 d\xEDa? D\xEDmelo con fecha." });
+          cambios.inicio = p.inicio;
+          if (t.tipo === "hito") cambios.fin = p.inicio;
+          dice.push(t.tipo === "hito" ? `el ${fechaCorta(p.inicio)}` : `empieza el ${fechaCorta(p.inicio)}`);
+        }
+        if (p.dias && t.tipo !== "hito") {
+          const ini = cambios.inicio || t.inicio;
+          cambios.inicio = ini;
+          cambios.fin = finDe(ini, p.dias);
+          dice.push(`${Number(p.dias)} d\xEDas (hasta el ${fechaCorta(cambios.fin)})`);
+        }
+        if (p.operarios && t.tipo !== "hito") {
+          const n = Number(p.operarios);
+          if (!Number.isInteger(n) || n < 0 || n > 500) return fila(pregunta, { respuesta: "\xBFCu\xE1ntos operarios al d\xEDa? Un n\xFAmero entero." });
+          cambios.personas = n;
+          dice.push(`${n} operarios`);
+        }
+        if (p.empresa) {
+          const e = empresaDicha(ctx, p.empresa);
+          if (e.varias) return fila(pregunta, { respuesta: `Hay varias empresas que casan con \xAB${p.empresa}\xBB: ${nombres(e.varias)}. \xBFCu\xE1l?` });
+          if (e.falta) return fila(pregunta, { respuesta: `\xAB${e.falta}\xBB no est\xE1 dada de alta como empresa. No me invento empresas: p\xEDdeme que la meta en una tarea nueva y te ofrezco darla de alta, o dime una que ya teng\xE1is.` });
+          cambios.proveedorId = e.proveedor.id;
+          dice.push(`la hace ${e.proveedor.nombre}`);
+        }
+        if (p.responsable) {
+          const r2 = responsableDicho(ctx, p.responsable);
+          cambios.responsable = r2.nombre;
+          dice.push(`responsable ${r2.nombre}`);
+        }
+        if (!dice.length) return fila(pregunta, { respuesta: `\xBFQu\xE9 le cambio a \xAB${t.nombre}\xBB? Fecha, d\xEDas, operarios, empresa o responsable.` });
+        if (!ctx.confirmado) {
+          return fila(pregunta, { respuesta: `\xBFCambio ${t.tipo === "hito" ? "el hito" : "la tarea"} \xAB${t.nombre}\xBB de \xAB${pl.nombre}\xBB: ${dice.join(", ")}?`, acciones: [botonSi({ ...accion, parametros: { ...p, plan: pl.nombre } }, "S\xED, cambiarlo", { obraId: ctx.obraId })] });
+        }
+        const r = await pedir(ctx.llamar, "POST", "api/plan-concreto/tarea", { tareaId: t.id, cambios });
+        if (!r.ok) return fila("S\xED, cambiarlo", { respuesta: r.error });
+        const movidas = (r.movidas || []).length;
+        return planEnImagen(ctx, pl.id, "S\xED, cambiarlo", `Cambiado \xAB${cambios.nombre || t.nombre}\xBB.${movidas ? ` Se mueven tambi\xE9n ${movidas} que dependen de ella.` : ""}`);
+      }
       var EJECUTA = {
         irA,
         formulario,
@@ -246243,7 +252785,11 @@ Motivo: \xAB${p.motivo}\xBB` : ""}`, acciones: [botonSi({ ...accion, parametros:
         gestionarParte,
         estadoTarea,
         marcarPpi,
-        pedirDias
+        pedirDias,
+        montarPlanificacion,
+        cambiarPlanificacion,
+        validarPlanificacion,
+        verPlanificacion
       };
       async function ejecutar(ctx, accion, pregunta) {
         const def = accion && CAT.POR_ID.get(accion.id);
@@ -251857,6 +258403,7 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
       var { crearRutasReparaciones, PERMISOS_REPARACIONES } = require_rutasReparaciones();
       var { crearRutasAvance, PERMISOS_AVANCE } = require_rutasAvance();
       var { crearRutasPlanificacion, PERMISOS_PLANIFICACION } = require_rutasPlanificacion();
+      var { crearRutasPlanesConcretos, PERMISOS_PLANES_CONCRETOS } = require_rutasPlanesConcretos();
       var { crearRutasIarvisAcciones, PERMISOS_IARVIS_ACCIONES } = require_rutasIarvisAcciones();
       var { crearRutasIarvisExperto, PERMISOS_IARVIS_EXPERTO } = require_rutasIarvisExperto();
       var { crearRutasMantenimiento, PERMISOS_MANTENIMIENTO } = require_rutasMantenimiento();
@@ -251898,6 +258445,8 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
         ...PERMISOS_AVANCE,
         /* «Lo que me toca» del Inicio (electron/movil/rutasPlanificacion.js). */
         ...PERMISOS_PLANIFICACION,
+        /* 28-nov: planificaciones concretas que Iarvis monta desde el chat (rutasPlanesConcretos.js). */
+        ...PERMISOS_PLANES_CONCRETOS,
         /* Iarvis que actúa: abrir, marcar instalado, foto como prueba (rutasIarvisAcciones.js). */
         ...PERMISOS_IARVIS_ACCIONES,
         /* 19-nov: gestionar partes y tareas y marcar PPI desde Iarvis, con la licencia de la unidad. */
@@ -252158,6 +258707,7 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
           ...crearRutasReparaciones({ repo, carpeta: carpetaDocumentos || carpeta, fotosPedidas, soltar }),
           ...crearRutasAvance({ repo, carpeta: carpetaDocumentos || carpeta, fotosPedidas, soltar }),
           ...rutasPlanificacion,
+          ...crearRutasPlanesConcretos({ repo }),
           ...crearRutasIarvisExperto({ repo }),
           /* Va detrás: su «preguntar» mira antes si es una acción y, si no, pasa a la planificación. */
           ...crearRutasIarvisAcciones({ repo, carpeta: carpetaDocumentos || carpeta, fotosPedidas, soltar, preguntarDespues: rutasPlanificacion["POST api/iarvis/preguntar"], llamar: llamarComo }),
@@ -253250,6 +259800,29 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
     };
     if (aviso) aviso.remove();
     ota.arrancoBien();
+    setTimeout(() => {
+      const C = globalThis.Capacitor;
+      if (!C || !C.getPlatform || C.getPlatform() !== "ios" || document.visibilityState !== "visible") return;
+      const sonda = document.createElement("div");
+      sonda.style.cssText = "position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)";
+      document.body.appendChild(sonda);
+      const medida = parseFloat(getComputedStyle(sonda).paddingTop) || 0;
+      sonda.remove();
+      let yaRecargada = false;
+      try {
+        yaRecargada = Boolean(sessionStorage.getItem("cxobra.zonaSeguraRecargada"));
+      } catch {
+      }
+      const que = ota.queHacerZonaSegura({ medida, guardada: Number(leerLS("cxobra.zonaSegura")) || 0, yaRecargada, vertical: innerHeight > innerWidth });
+      if (que === "guardar") ponerLS("cxobra.zonaSegura", String(medida));
+      if (que === "recargar") {
+        try {
+          sessionStorage.setItem("cxobra.zonaSeguraRecargada", "1");
+        } catch {
+        }
+        location.reload();
+      }
+    }, 1500);
     globalThis.cxObra.ota = { info: ota.info, buscar: ota.buscar };
     globalThis.cxObra.sync = {
       activa: conNube,

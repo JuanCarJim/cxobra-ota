@@ -43,7 +43,8 @@
        lo demás sigue a la nube. Sin PDF en el teléfono: resumen y «Abrir la planificación». */
     const LOCALES = 'iarvis-respuestas-locales';
     const leerLocales = () => { try { return JSON.parse(almacen.getItem(LOCALES) || '[]'); } catch { return []; } };
-    const escribirLocales = (l) => { try { almacen.setItem(LOCALES, JSON.stringify(l.slice(0, 60))); } catch { /* lleno */ } };
+    /* 28-nov: el Gantt en imagen pesa; solo las 6 últimas lo guardan (las demás, el texto). */
+    const escribirLocales = (l) => { try { almacen.setItem(LOCALES, JSON.stringify(l.slice(0, 60).map((x, i) => (i < 6 || !x || !x.imagen ? x : { ...x, imagen: undefined })))); } catch { /* lleno */ } };
     const guardarLocal = (f) => escribirLocales([f, ...leerLocales().filter((x) => x.id !== f.id)]);
     /* 13-nov: escalar cuando duda (shared/ia/escalado.js), criterio fino (juicio.js) y encargos (encargo.js). */
     const ESC = window.IarvisEscalado || null;
