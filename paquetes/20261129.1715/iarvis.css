@@ -59,6 +59,9 @@ html.conVisorCorreo > body { --apartarFlotantes: var(--anchoVisorCorreo, 0px); }
 .iaVacio { color: var(--textoSuave, #6b7280); font-size: 13px; }
 .iaPregunta { align-self: flex-end; max-width: 85%; padding: 6px 10px; border-radius: 12px; background: color-mix(in srgb, var(--marca-verde, #0f766e) 12%, transparent); font-size: 13px; white-space: pre-wrap; }
 .iaRespuesta { max-width: 95%; font-size: 13px; line-height: 1.5; border-left: 2px solid var(--marca-verde, #0f766e); padding-left: 8px; }
+/* 28-nov: el pantallazo del Gantt en la respuesta; ancho del chat, se abre en grande al tocarlo. */
+.iaRespuesta .iaImagen { display: block; margin: 6px 0; border: 1px solid var(--rejillaSuave, #E1E6E7); border-radius: 6px; overflow: hidden; background: #FFFFFF; }
+.iaRespuesta .iaImagen img { display: block; width: 100%; height: auto; }
 .iaRespuesta.iaEspera { color: var(--textoSuave, #6b7280); border-left-style: dashed; }
 .iaRespuesta .iaIr { border: 0; background: none; color: var(--vd-acento-texto, var(--marca-verde, #0f766e)); text-decoration: underline; cursor: pointer; padding: 0; font: inherit; }
 .iaPie { display: flex; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--textoSuave, #6b7280); align-items: center; }
