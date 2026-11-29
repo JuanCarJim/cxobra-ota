@@ -43,7 +43,8 @@
        lo demás sigue a la nube. Sin PDF en el teléfono: resumen y «Abrir la planificación». */
     const LOCALES = 'iarvis-respuestas-locales';
     const leerLocales = () => { try { return JSON.parse(almacen.getItem(LOCALES) || '[]'); } catch { return []; } };
-    const escribirLocales = (l) => { try { almacen.setItem(LOCALES, JSON.stringify(l.slice(0, 60))); } catch { /* lleno */ } };
+    /* 28-nov: el Gantt en imagen pesa; solo las 6 últimas lo guardan (las demás, el texto). */
+    const escribirLocales = (l) => { try { almacen.setItem(LOCALES, JSON.stringify(l.slice(0, 60).map((x, i) => (i < 6 || !x || !x.imagen ? x : { ...x, imagen: undefined })))); } catch { /* lleno */ } };
     const guardarLocal = (f) => escribirLocales([f, ...leerLocales().filter((x) => x.id !== f.id)]);
     /* 13-nov: escalar cuando duda (shared/ia/escalado.js), criterio fino (juicio.js) y encargos (encargo.js). */
     const ESC = window.IarvisEscalado || null;
@@ -170,6 +171,7 @@
             try { const b = await AG0.leerFoto(f.local); return b ? { ...f, fotoId: await C.subirFoto(b) } : f; } catch { return f; }
           })) };
         }
+        if (window.EN_DIRECTO) window.EN_DIRECTO.mirar(); /* 29-nov: el panel en directo, atento desde ya */
         const r = await C.postJson('api/iarvis/accion', { accion: a });
         if (r && r.fila) {
           guardarLocal(r.fila);

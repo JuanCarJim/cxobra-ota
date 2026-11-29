@@ -18,8 +18,11 @@ const FAMILIAS = new Set([
   'SP_VENTILACION', 'SP_PARKING', 'SP_PRESURIZACION',
   /* El catálogo genérico por tipo del Gestor. */
   'VENTILACION', 'VENTILACION_PARKING', 'PRESURIZACION',
+  /* 27-nov (JC): «no hay para splits PM de fabricante, sí toma de datos de puesta en marcha». Splits y VRF. */
+  'PANASONIC_SPLIT', 'PANASONIC_VRF', 'SPLIT', 'VRF',
 ]);
-const PLANTILLAS_PM = new Set(['VENTILADOR_AXIAL', 'VENTILADOR_EXTRACTOR', 'VENT_COMPLETO']);
+const PLANTILLAS_PM = new Set(['VENTILADOR_AXIAL', 'VENTILADOR_EXTRACTOR', 'VENT_COMPLETO',
+  'SPLIT_UD_INTERIOR', 'SPLIT_UD_EXTERIOR', 'VRF_UI_CONDUCTOS', 'VRF_UI_CASSETTE', 'VRF_UD_EXTERIOR']);
 
 const clave = (v) => String(v == null ? '' : v).trim().toUpperCase();
 

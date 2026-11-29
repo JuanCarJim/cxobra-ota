@@ -106,7 +106,7 @@
       preguntar: (d) => p.iarvisPreguntar(d), historial: () => p.iarvisHistorial(), valorar: (id, v) => p.iarvisValorar(id, v),
       estado: (id) => p.iarvisEstado(id), adjuntar: (n, b, t) => p.iarvisAdjuntar(n, b, t),
       /* 8-nov: el botón «hacer» (guardar la respuesta del claim) también en el escritorio. */
-      hacer: p.iarvisHacer ? (a) => p.iarvisHacer(a) : undefined,
+      hacer: p.iarvisHacer ? (a) => { if (window.EN_DIRECTO) window.EN_DIRECTO.mirar(); return p.iarvisHacer(a); } : undefined, /* 29-nov: + el panel en directo */
       /* 11-nov: «Empezar de cero» también para la memoria de Iarvis (shared/ia/charla.js). */
       nueva: p.iarvisNueva ? () => p.iarvisNueva() : undefined,
     };
@@ -524,7 +524,10 @@
     const pie = valorable ? `<div class="iaPie">${quien}
       <button data-ia-valorar="util" data-id="${esc(f.id)}" class="${f.valoracion === 'util' ? 'elegida' : ''}" title="Me ha servido" aria-label="Me ha servido">${ICONO_UTIL}</button>
       <button data-ia-valorar="no_util" data-id="${esc(f.id)}" class="${f.valoracion === 'no_util' ? 'elegida' : ''}" title="No me ha servido" aria-label="No me ha servido">${ICONO_NO_UTIL}</button></div>` : '';
-    return `<div class="iaRespuesta${espera ? ' iaEspera' : ''}">${textoConEnlaces(f.respuesta)}${pintarAcciones(f)}${pintarPropuestas(f)}${pie}</div>`;
+    /* 28-nov: el pantallazo del Gantt (una imagen SVG hecha en shared/obra/ganttSvg.js); solo data:image/svg. */
+    const img = f.imagen && typeof f.imagen.src === 'string' && f.imagen.src.startsWith('data:image/svg+xml')
+      ? `<a class="iaImagen" href="${esc(f.imagen.src)}" target="_blank" rel="noopener"><img src="${esc(f.imagen.src)}" alt="${esc(f.imagen.alt || 'Imagen')}" loading="lazy"></a>` : '';
+    return `<div class="iaRespuesta${espera ? ' iaEspera' : ''}">${textoConEnlaces(f.respuesta)}${img}${pintarAcciones(f)}${pintarPropuestas(f)}${pie}</div>`;
   }
 
   function pintarPropuestas(f) {
