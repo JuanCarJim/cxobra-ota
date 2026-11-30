@@ -171,6 +171,7 @@
             try { const b = await AG0.leerFoto(f.local); return b ? { ...f, fotoId: await C.subirFoto(b) } : f; } catch { return f; }
           })) };
         }
+        if (window.EN_DIRECTO) window.EN_DIRECTO.mirar(); /* 29-nov: el panel en directo, atento desde ya */
         const r = await C.postJson('api/iarvis/accion', { accion: a });
         if (r && r.fila) {
           guardarLocal(r.fila);

@@ -871,7 +871,7 @@
   /* 8-nov: si el inicio se pintaba antes de cargar inicioRol.js, la app arrancaba con «IR().tipoDeInicio». */
   const IR = () => window.CX.inicioRol || window.CXInicioRol;
   const esB = () => IR().tipoDeInicio((sesion() || {}).rol) === 'dia';
-  const BLOQUES_INICIO = [['dia', 'Hoy'], ['atras', 'Atrasadas'], ['avance', 'Avance'], ['cifras', 'Resumen']];
+  const BLOQUES_INICIO = [['dia', 'Hoy'], ['faltaDF', 'PM hecha: falta para la DF'], ['atras', 'Atrasadas'], ['avance', 'Avance'], ['cifras', 'Resumen']];
 
   /*
    * EL INICIO PINTA SEGÚN LLEGA (5-nov-2026, JC: «la app móvil tarda muchísimo
@@ -900,8 +900,8 @@
   }
 
   /* De qué peticiones sale cada bloque. */
-  const DEPENDE_BLOQUE = { dia: ['plan', 'dia'], atras: ['plan', 'dia'], avance: ['cx'], cifras: ['cx', 'ncr'] };
-  const bloquesDe = () => (esB() ? ['dia', 'atras'] : ['dia', 'atras', 'avance', 'cifras']);
+  const DEPENDE_BLOQUE = { dia: ['plan', 'dia'], faltaDF: ['faltaDF'], atras: ['plan', 'dia'], avance: ['cx'], cifras: ['cx', 'ncr'] };
+  const bloquesDe = () => (esB() ? ['dia', 'atras'] : ['dia', 'faltaDF', 'atras', 'avance', 'cifras']);
 
   async function inicioPedir() {
     const yo = sesion();
@@ -921,6 +921,8 @@
       ['ncr', mando ? 'ncr' : null, `api/ncr?obra=${q}`],
       ['plan', tocaPlan ? 'plan_' : null, `api/mi-planificacion?obra=${q}`],
       ['cx', mando ? 'commissioning' : null, `api/commissioning?obra=${q}`],
+      /* 29-nov (JC): lo que le falta para la DF a lo ya puesto en marcha (solo sale al jefe de obra). */
+      ['faltaDF', mando ? 'commissioning' : null, `api/aviso-falta-df?obra=${q}`],
     ];
     const r = {};
     const pendientes = new Set();
@@ -971,6 +973,7 @@
       atras: atras && I.htmlAtrasadas(atras, h, 'Atrasadas'),
       avance: falta('avance') ? null : I.htmlAvance(I.avance(r.cx), h),
       cifras: falta('cifras') ? null : I.htmlCifras(I.cifras({ cx: r.cx, ncr: r.ncr }), h),
+      faltaDF: falta('faltaDF') ? null : (I.htmlFaltaDF ? I.htmlFaltaDF(r.faltaDF, h) : ''),
     };
   }
 

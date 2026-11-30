@@ -11920,7 +11920,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var CONFIG = require_ota();
-      var VERSION = true ? "20261128.1954" : "0";
+      var VERSION = true ? "20261130.1125" : "0";
       var URL_OTA = "" ? "" : CONFIG.url;
       var CANAL = "produccion" ? "produccion" : CONFIG.canal;
       var CLAVE = "cxobra.ota";
@@ -21922,9 +21922,23 @@ globalThis.CX_VARIANTE="cxobra";
           /* El catálogo genérico por tipo del Gestor. */
           "VENTILACION",
           "VENTILACION_PARKING",
-          "PRESURIZACION"
+          "PRESURIZACION",
+          /* 27-nov (JC): «no hay para splits PM de fabricante, sí toma de datos de puesta en marcha». Solo splits:
+             30-nov (JC): «fan coils de expansión directa de los VRF sí llevan las fichas de PM del fabricante». */
+          "PANASONIC_SPLIT",
+          "SPLIT",
+          /* 30-nov (JC): «fan coils de agua tampoco». */
+          "AIRLAN_FANCOIL",
+          "FANCOIL"
         ]);
-        const PLANTILLAS_PM = /* @__PURE__ */ new Set(["VENTILADOR_AXIAL", "VENTILADOR_EXTRACTOR", "VENT_COMPLETO"]);
+        const PLANTILLAS_PM = /* @__PURE__ */ new Set([
+          "VENTILADOR_AXIAL",
+          "VENTILADOR_EXTRACTOR",
+          "VENT_COMPLETO",
+          "SPLIT_UD_INTERIOR",
+          "SPLIT_UD_EXTERIOR",
+          "FAN_COIL_AGUA"
+        ]);
         const clave = (v) => String(v == null ? "" : v).trim().toUpperCase();
         function sinHojaFabricante(x) {
           if (x == null) return false;
@@ -27860,7 +27874,7 @@ ${obsO}` : obsO).slice(0, 4e3);
         if (!ft) falta.push("FT");
         if (!ce) falta.push("CE");
         if (!manual) falta.push("manual");
-        if (!fichaPM) falta.push("hoja PM del fabricante");
+        if (!fichaPM && !sinHojaCx.sinHojaFabricante(e)) falta.push("hoja PM del fabricante");
         if (checklist === false && !fichasFaltan.some((n) => /checklist/i.test(n))) falta.push("checklist");
         for (const n of fichasFaltan) if (!falta.includes(n)) falta.push(n);
         if (ensayo === false) {
@@ -28468,9 +28482,10 @@ ${obsO}` : obsO).slice(0, 4e3);
         }
         return r;
       }
+      var plantaEntrega = (l) => String(l.df && l.df.planta || l.planta || "");
       function pasaFiltroEntrega(l, f = {}, info = null) {
         const x = info && info.get(l.id) || {};
-        if (f.planta && String(l.planta || "") !== String(f.planta)) return false;
+        if (f.planta && plantaEntrega(l) !== String(f.planta)) return false;
         if (f.tipo && l.tipoEntrega !== f.tipo) return false;
         if (f.proveedor && String(x.proveedor || "") !== String(f.proveedor)) return false;
         const q = String(f.q || "").trim().toLowerCase();
@@ -28494,7 +28509,7 @@ ${obsO}` : obsO).slice(0, 4e3);
         const ordenEntrega = { listo: 0, casi: 1, entregado: 2 };
         for (const l of [...completosDe(grupos), ...casi ? casiListosDe(grupos, casi) : []]) {
           if (!pasaFiltroEntrega(l, filtro, info)) continue;
-          const pl = String(l.planta || "").trim() || "Sin planta";
+          const pl = plantaEntrega(l).trim() || "Sin planta";
           if (!plantas.has(pl)) plantas.set(pl, /* @__PURE__ */ new Map());
           const tipos = plantas.get(pl);
           if (!tipos.has(l.tipoEntrega)) tipos.set(l.tipoEntrega, []);
@@ -28520,7 +28535,7 @@ ${obsO}` : obsO).slice(0, 4e3);
         const alfa = (a, b) => a.valor.localeCompare(b.valor, "es", { numeric: true });
         const limpio = (o) => o.filter((x) => !/^sin (planta|proveedor|tipolog[ií]a)$/i.test(x.valor)).sort(alfa);
         return {
-          plantas: limpio(cuenta((l) => String(l.planta || "").trim())),
+          plantas: limpio(cuenta((l) => plantaEntrega(l).trim())),
           tipos: limpio(cuenta((l) => l.tipoEntrega)),
           proveedores: limpio(cuenta((l) => String((info && info.get(l.id) || {}).proveedor || "").trim()))
         };
@@ -34217,6 +34232,8 @@ ${obsO}` : obsO).slice(0, 4e3);
         /* 27-nov (JC: «poder marcar algo como ya terminado»): cuándo y quién marcó hecha la tarea o el hito. */
         ["planConcretoTareas", "hechaEn", "TEXT"],
         ["planConcretoTareas", "hechaPor", "TEXT"],
+        /* 30-nov (JC: «que Iarvis meta esa columna»): el Responsable de la tarea = «ENCARGADO DE SEGUIMIENTO» del Excel de trabajos pendientes. */
+        ["planConcretoTareas", "seguimiento", "TEXT"],
         /* 13-nov (licencias por unidad de negocio): de qué unidad es cada persona; sin ella, ve todo lo de su rol. */
         ["personas", "unidadNegocioId", "TEXT"],
         /* 19-nov (lo que saca Iarvis, con el formato de quien lo pide): la marca de la licencia (JSON: empresa, logo PNG
@@ -128182,6 +128199,7 @@ ${fallos.join("\r\n")}\r
       var { puede } = require_roles();
       var P = require_paqueteDF();
       var AL = require_alcanceEntregaDF();
+      var PL = require_plantaEquipos();
       var { COLUMNAS_DF } = P;
       var llano = (v) => String(v == null ? "" : v).trim();
       var DOC_DE_CLASE = Object.fromEntries(COLUMNAS_DF.filter((c) => c.origen === "app").flatMap((c) => (c.clases || []).map((k) => [k, c.clave])));
@@ -128226,6 +128244,8 @@ ${fallos.join("\r\n")}\r
         const delTipo = todas.filter((l) => !tipo || control.tipoParaEntrega(l) === tipo);
         const cfg = (repo.listar("configCommissioning", sesion, { condicion: "obraId = ?", params: [obraId], limite: 1 }) || [])[0] || {};
         const alcanceDF = AL.normalizar(cfg.alcanceEntregaDF);
+        const eqPlanta = { ...PL.normalizarEquivalencias(cfg.equivalenciasPlanta), ...alcanceDF.equivalencias };
+        const plantaN = (v) => PL.canonica(v, eqPlanta) || v;
         const alcance = alcanceDF.activo ? delTipo.filter((l) => AL.dentro(l, alcanceDF, cfg.equivalenciasPlanta, (x) => control.tipoParaEntrega(x) || "Otros")) : delTipo;
         const veredicto = C.lineasParaDF(repo, sesion, obraId, alcance.map((l) => l.id), { soloVer, incluirEntregados: alcanceDF.activo });
         if (!veredicto || veredicto.ok === false) return { ok: false, error: veredicto && veredicto.error || "No se puede preparar la entrega." };
@@ -128276,7 +128296,7 @@ ${fallos.join("\r\n")}\r
           return {
             id: l.id,
             tag: l.tag,
-            planta: l.planta,
+            planta: plantaN(l.planta),
             sala: salaGrisTexto(l) || salaGrisTexto(ms[0] || {}),
             salaNombre: salaGrisTexto(l) ? salaGrisNombre(l) : salaGrisNombre(ms[0] || {}),
             /* La zona del estadio (GOL NORTE, GOL SUR, LATERAL, TRIBUNA): la del conjunto o la de alguna de sus unidades (13-nov, Iarvis «lo de GN»). */
@@ -128357,6 +128377,7 @@ ${fallos.join("\r\n")}\r
           ok: true,
           lineas: d.lineas.map((l) => ({
             id: l.id,
+            planta: l.planta,
             tipo: l.tipoEntrega,
             estado: l.estado === "entregado" ? "completo" : "retenido",
             motivos: l.motivos || [],
@@ -151055,6 +151076,8 @@ ${reglas}`;
       var FICHA = (cod) => `https://sede.xunta.gal/detalle-procedemento?codtram=${cod}`;
       var ANEXO = (id, nombre) => `https://sede.xunta.gal/doc-invia/rest/anexos/${id}/${encodeURIComponent(nombre)}`;
       var HOY = "2026-11-05";
+      var HOY_RITE = "2026-11-30";
+      var HOY_BT = "2026-11-30";
       var C = "ProcedimientoXunta[0].IN622B_Boletin[0].";
       var BT = "ProcedimientoXunta[0].IN614C_Boletin[0].";
       var MTD = "ProcedimientoXunta[0].IN614C_Memoria[0].";
@@ -151075,7 +151098,7 @@ ${reglas}`;
           url: ANEXO(23289301, "Certificado de instalaci\xF3n.pdf"),
           formato: "acroform",
           archivo: "ccaa/galicia/IN622B-certificado-instalacion-termica.pdf",
-          vigencia: verificado(HOY, "sin versi\xF3n en el PDF; Orde do 24-02-2010; ModDate 24-10-2014"),
+          vigencia: verificado(HOY_RITE, "sin versi\xF3n en el PDF; Orde do 24-02-2010; ModDate 24-10-2014"),
           firma: "Persoa instaladora e empresa instaladora (e director/a da instalaci\xF3n se houbo proxecto)",
           aplica: (d) => d.hay.rite,
           secciones: [
@@ -151095,7 +151118,7 @@ ${reglas}`;
           url: ANEXO(23289303, "Memoria t\xE9cnica.pdf"),
           formato: "acroform",
           archivo: "ccaa/galicia/IN622B-memoria-tecnica-RITE.pdf",
-          vigencia: verificado(HOY, "sin versi\xF3n en el PDF; Orde do 24-02-2010; ModDate 2014"),
+          vigencia: verificado(HOY_RITE, "sin versi\xF3n en el PDF; Orde do 24-02-2010; ModDate 2014"),
           firma: "Instalador/a e empresa instaladora, ou t\xE9cnico titulado competente",
           aplica: (d) => d.hay.rite && d.bt.requisitos === "Mem\xF2ria",
           secciones: [
@@ -151114,7 +151137,7 @@ ${reglas}`;
           url: ANEXO(23289302, "Certificado das instalaci\xF3ns individuais contidas na memoria t\xE9cnica.pdf"),
           formato: "acroform",
           archivo: "ccaa/galicia/IN622B-certificado-instalacion-individual.pdf",
-          vigencia: verificado(HOY, "sin versi\xF3n en el PDF; anexo V Orde do 24-02-2010; ModDate 11-09-2014"),
+          vigencia: verificado(HOY_RITE, "sin versi\xF3n en el PDF; anexo V Orde do 24-02-2010; ModDate 11-09-2014"),
           firma: "Persoa instaladora e selo da empresa instaladora",
           /* Só en edificios de vivendas: un por cada xerador térmico. */
           aplica: (d) => d.hay.rite && /vivend|residencial/i.test(String(d.obra?.uso || "")),
@@ -151134,7 +151157,7 @@ ${reglas}`;
           url: ANEXO(23216267, "Certificado de instalaci\xF3n.pdf"),
           formato: "acroform",
           archivo: "ccaa/galicia/IN614C-certificado-instalacion-electrica.pdf",
-          vigencia: verificado(HOY, "sin versi\xF3n en el PDF; ModDate 16-10-2014"),
+          vigencia: verificado(HOY_BT, "sin versi\xF3n en el PDF; ModDate 16-10-2014"),
           firma: "Instalador/a e selo da empresa instaladora",
           aplica: (d) => d.hay.bt,
           secciones: [
@@ -151156,7 +151179,7 @@ ${reglas}`;
           url: ANEXO(23216268, "Memoria t\xE9cnica de dese\xF1o (Memoria T\xE9cnica).pdf"),
           formato: "acroform",
           archivo: "ccaa/galicia/IN614C-memoria-tecnica-deseno.pdf",
-          vigencia: verificado(HOY, "sin versi\xF3n en el PDF; ModDate 11-08-2014"),
+          vigencia: verificado(HOY_BT, "sin versi\xF3n en el PDF; ModDate 11-08-2014"),
           firma: "Instalador/a (ou t\xE9cnico titulado competente)",
           aplica: (d) => d.hay.bt && d.bt.requisitos === "Mem\xF2ria",
           secciones: [
@@ -151246,8 +151269,8 @@ ${reglas}`;
       ];
       var fuentes = [
         { id: "ccaa:gal-portal", titulo: "Oficina virtual de Industria (procedementos de instalaci\xF3ns)", url: "https://oficinavirtualindustria.xunta.gal/RUE-Portal/", verificado: HOY },
-        { id: "ccaa:gal-rite", titulo: "IN622B \xB7 Rexistro de instalaci\xF3ns t\xE9rmicas en edificios", url: FICHA("IN622B"), verificado: HOY },
-        { id: "ccaa:gal-bt", titulo: "IN614C \xB7 Rexistro de instalaci\xF3ns el\xE9ctricas de baixa tensi\xF3n", url: FICHA("IN614C"), verificado: HOY }
+        { id: "ccaa:gal-rite", titulo: "IN622B \xB7 Rexistro de instalaci\xF3ns t\xE9rmicas en edificios", url: FICHA("IN622B"), verificado: HOY_RITE },
+        { id: "ccaa:gal-bt", titulo: "IN614C \xB7 Rexistro de instalaci\xF3ns el\xE9ctricas de baixa tensi\xF3n", url: FICHA("IN614C"), verificado: HOY_BT }
       ];
       module.exports = { ccaa: "Galicia", organismo: ORGANISMO, modelos: modelos2, fuentes, _: { f, marca, verificado } };
     }
@@ -151664,15 +151687,16 @@ ${reglas}`;
           secciones: []
         }
       ];
+      var COMPROBADO = "2026-11-30";
       var fuentes = [
-        { id: "ccaa:ast-portal", titulo: "miPrincipado \xB7 Servicios y tr\xE1mites (sede electr\xF3nica del Principado de Asturias)", url: "https://miprincipado.asturias.es/servicios-tramites", verificado: HOY },
-        { id: "ccaa:ast-rite", titulo: "RECE0050T01 \xB7 Registro del certificado de instalaci\xF3n t\xE9rmica en edificios (RITE, tambi\xE9n RITE + RSF)", url: F_RITE, verificado: HOY },
-        { id: "ccaa:ast-bt", titulo: "RECE0017T01 \xB7 Registro de instalaciones el\xE9ctricas de baja tensi\xF3n", url: F_BT, verificado: HOY },
-        { id: "ccaa:ast-at", titulo: "AUTO0245T03 \xB7 Puesta en servicio de instalaciones el\xE9ctricas de alta tensi\xF3n", url: F_AT, verificado: HOY },
-        { id: "ccaa:ast-pci", titulo: "RECE0085T01 \xB7 Registro de instalaciones de protecci\xF3n contra incendios", url: F_PCI, verificado: HOY },
-        { id: "ccaa:ast-presion", titulo: "RECE0086T01 \xB7 Instalaci\xF3n y puesta en servicio de equipos a presi\xF3n", url: F_PRES, verificado: HOY },
-        { id: "ccaa:ast-gas", titulo: "DECO0011T01 \xB7 Comunicaci\xF3n de instalaciones receptoras de gas (ICG 07)", url: F_GAS, verificado: HOY },
-        { id: "ccaa:ast-ascensores", titulo: "RECE0031T01 \xB7 Puesta en servicio y registro de ascensores", url: F_ASC, verificado: HOY }
+        { id: "ccaa:ast-portal", titulo: "miPrincipado \xB7 Servicios y tr\xE1mites (sede electr\xF3nica del Principado de Asturias)", url: "https://miprincipado.asturias.es/servicios-tramites", verificado: COMPROBADO, vigilar: false },
+        { id: "ccaa:ast-rite", titulo: "RECE0050T01 \xB7 Registro del certificado de instalaci\xF3n t\xE9rmica en edificios (RITE, tambi\xE9n RITE + RSF)", url: F_RITE, verificado: COMPROBADO },
+        { id: "ccaa:ast-bt", titulo: "RECE0017T01 \xB7 Registro de instalaciones el\xE9ctricas de baja tensi\xF3n", url: F_BT, verificado: COMPROBADO },
+        { id: "ccaa:ast-at", titulo: "AUTO0245T03 \xB7 Puesta en servicio de instalaciones el\xE9ctricas de alta tensi\xF3n", url: F_AT, verificado: COMPROBADO },
+        { id: "ccaa:ast-pci", titulo: "RECE0085T01 \xB7 Registro de instalaciones de protecci\xF3n contra incendios", url: F_PCI, verificado: COMPROBADO },
+        { id: "ccaa:ast-presion", titulo: "RECE0086T01 \xB7 Instalaci\xF3n y puesta en servicio de equipos a presi\xF3n", url: F_PRES, verificado: COMPROBADO },
+        { id: "ccaa:ast-gas", titulo: "DECO0011T01 \xB7 Comunicaci\xF3n de instalaciones receptoras de gas (ICG 07)", url: F_GAS, verificado: COMPROBADO },
+        { id: "ccaa:ast-ascensores", titulo: "RECE0031T01 \xB7 Puesta en servicio y registro de ascensores", url: F_ASC, verificado: COMPROBADO }
       ];
       module.exports = { ccaa: "Principado de Asturias", organismo: ORGANISMO, modelos: modelos2, fuentes, _: { f, marca, verificado } };
     }
@@ -152237,7 +152261,7 @@ ${reglas}`;
       var import_buffer_global10 = __toESM(require_buffer_global());
       var { f, marca, verificado } = require_comun2();
       var ORGANISMO = "Junta de Extremadura \xB7 Direcci\xF3n General de Industria, Energ\xEDa y Minas (seguridad industrial)";
-      var HOY = "2026-11-05";
+      var HOY = "2026-11-30";
       var FICHA = "https://www.juntaex.es/w/5625";
       var KAMINO = "http://industriaextremadura.juntaex.es/kamino";
       var ADJ = (articulo, nombre) => `${KAMINO}/attachments/article/${articulo}/${nombre}`;
@@ -153463,7 +153487,7 @@ ${reglas}`;
         presion: FICHA("registro-de-equipos-a-presion"),
         ascensores: FICHA("Registro-y-puesta-en-servicio-de-ascensores")
       };
-      var enBlanco = ({ fichero, materia, version, ...m }) => ({
+      var enBlanco = ({ fichero, materia, version, hoy = HOY, ...m }) => ({
         ...m,
         ref: m.codigo,
         pagina: PAG[materia],
@@ -153471,7 +153495,7 @@ ${reglas}`;
         formato: "original",
         archivo: `ccaa/navarra/${fichero}`,
         version,
-        vigencia: verificado(HOY, version),
+        vigencia: verificado(hoy, version),
         secciones: []
       });
       var INSTALADORA = "Empresa instaladora";
@@ -153502,29 +153526,29 @@ ${reglas}`;
         enBlanco({ id: "nav-at-registro", disciplina: "at", materia: "at", codigo: "Fc709164", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Registro", fichero: "AT-registro.doc", version: "rev. 4", firma: "Titular o representante", aplica: (d) => d.hay.at }),
         enBlanco({ id: "nav-at-cert", disciplina: "at", materia: "at", codigo: "Fc709165", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Certificado de instalaci\xF3n", fichero: "AT-certificado-instalacion.docx", version: "rev. 5", firma: INSTALADORA, aplica: (d) => d.hay.at }),
         // ── Instalaciones térmicas ──
-        enBlanco({ id: "nav-rite-registro", disciplina: "rite", materia: "rite", codigo: "Fc709153", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Registro", fichero: "RITE-registro.doc", version: "rev. 3", firma: "Titular o representante", aplica: (d) => d.hay.rite }),
+        enBlanco({ id: "nav-rite-registro", hoy: "2026-11-30", disciplina: "rite", materia: "rite", codigo: "Fc709153", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Registro", fichero: "RITE-registro.doc", version: "rev. 3", firma: "Titular o representante", aplica: (d) => d.hay.rite }),
         enBlanco({ id: "nav-rite-carpeta", disciplina: "rite", materia: "rite", codigo: "Carpeta CC", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Carpeta de la instalaci\xF3n", fichero: "RITE-carpeta.doc", version: "sin versi\xF3n en el documento", firma: INSTALADORA, aplica: (d) => d.hay.rite }),
-        enBlanco({ id: "nav-rite-cert", disciplina: "rite", materia: "rite", codigo: "Fc709098", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Certificado de instalaci\xF3n", fichero: "RITE-certificado-instalacion.xlsm", version: "rev. 10", firma: INSTALADORA, aplica: (d) => d.hay.rite }),
+        enBlanco({ id: "nav-rite-cert", hoy: "2026-11-30", disciplina: "rite", materia: "rite", codigo: "Fc709098", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Certificado de instalaci\xF3n", fichero: "RITE-certificado-instalacion.xlsm", version: "rev. 10", firma: INSTALADORA, aplica: (d) => d.hay.rite }),
         // La sede lo publica como Fc709100ccRev3.docx.doc: por dentro es RTF y se guarda igual, con su .doc, que Word abre.
         enBlanco({ id: "nav-rite-memoria", disciplina: "rite", materia: "rite", codigo: "Fc709100", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Memoria", fichero: "RITE-memoria.doc", version: "rev. 3", firma: "Instalador o t\xE9cnico titulado", aplica: (d) => d.hay.rite }),
         // ── Gas ──
-        enBlanco({ id: "nav-gas-registro-receptoras", disciplina: "gas", materia: "gas", codigo: "Fc709094", nombre: "Instalaciones receptoras de gas \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-receptoras.doc", version: "rev. 2", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
+        enBlanco({ id: "nav-gas-registro-receptoras", disciplina: "gas", materia: "gas", codigo: "Fc709094", nombre: "Instalaciones receptoras de gas \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-receptoras.doc", version: "rev. 2", hoy: "2026-11-30", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-registro-combustibles", disciplina: "gas", materia: "gas", codigo: "Fc709093", nombre: "Instalaciones de gas combustible \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-combustibles.doc", version: "rev. 5", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg1", disciplina: "gas", materia: "gas", codigo: "IRG-1", nombre: "Gas \xB7 Certificado de acometida interior", fichero: "GAS-IRG-1.docx", version: "rev. 3", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg2", disciplina: "gas", materia: "gas", codigo: "IRG-2", nombre: "Gas \xB7 Certificado de instalaci\xF3n com\xFAn", fichero: "GAS-IRG-2.docx", version: "rev. 2", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg3", disciplina: "gas", materia: "gas", codigo: "IRG-3", nombre: "Gas \xB7 Certificado de instalaci\xF3n individual", fichero: "GAS-IRG-3.docx", version: "rev. 2", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-marcha", disciplina: "gas", materia: "gas", codigo: "CPM", nombre: "Gas \xB7 Certificado de puesta en marcha de aparato", fichero: "GAS-puesta-en-marcha.doc", version: "rev. 1", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         // ── Frigoríficas, PCI, presión y ascensores ──
-        enBlanco({ id: "nav-frig-registro", disciplina: "frig", materia: "frig", codigo: "Fc709152", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Registro", fichero: "FRIG-registro.doc", version: "rev. 1", firma: "Titular o representante", aplica: (d) => d.hay.frig }),
-        enBlanco({ id: "nav-frig-cert", disciplina: "frig", materia: "frig", codigo: "Fc709131", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Certificado de instalaci\xF3n", fichero: "FRIG-certificado-instalacion.doc", version: "rev. 6", firma: INSTALADORA, aplica: (d) => d.hay.frig }),
-        enBlanco({ id: "nav-pci-registro", disciplina: "pci-activa", materia: "pci", codigo: "Fc709163", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Registro", fichero: "PCI-registro.doc", version: "rev. 2", firma: "Titular o representante", aplica: (d) => d.hay.pciActiva }),
-        enBlanco({ id: "nav-pci-cert", disciplina: "pci-activa", materia: "pci", codigo: "Fc709117", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Certificado de instalaci\xF3n", fichero: "PCI-certificado-instalacion.xlsm", version: "rev. 12", firma: "Personal t\xE9cnico competente de la empresa instaladora", aplica: (d) => d.hay.pciActiva }),
-        enBlanco({ id: "nav-presion-solicitud", disciplina: "presion", materia: "presion", codigo: "Fc709115", nombre: "Equipos a presi\xF3n \xB7 Formulario de solicitud", fichero: "PRESION-solicitud.doc", version: "rev. 7", firma: "Titular o representante", aplica: (d) => d.hay.presion }),
-        enBlanco({ id: "nav-asc-registro", disciplina: "ascensores", materia: "ascensores", codigo: "Fc709158", nombre: "Ascensores \xB7 Registro de instalaci\xF3n", fichero: "ASC-registro.doc", version: "rev. 6", firma: "Titular o representante", aplica: (d) => d.hay.ascensores })
+        enBlanco({ id: "nav-frig-registro", hoy: "2026-11-30", disciplina: "frig", materia: "frig", codigo: "Fc709152", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Registro", fichero: "FRIG-registro.doc", version: "rev. 1", firma: "Titular o representante", aplica: (d) => d.hay.frig }),
+        enBlanco({ id: "nav-frig-cert", hoy: "2026-11-30", disciplina: "frig", materia: "frig", codigo: "Fc709131", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Certificado de instalaci\xF3n", fichero: "FRIG-certificado-instalacion.doc", version: "rev. 6", firma: INSTALADORA, aplica: (d) => d.hay.frig }),
+        enBlanco({ id: "nav-pci-registro", hoy: "2026-11-30", disciplina: "pci-activa", materia: "pci", codigo: "Fc709163", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Registro", fichero: "PCI-registro.doc", version: "rev. 2", firma: "Titular o representante", aplica: (d) => d.hay.pciActiva }),
+        enBlanco({ id: "nav-pci-cert", hoy: "2026-11-30", disciplina: "pci-activa", materia: "pci", codigo: "Fc709117", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Certificado de instalaci\xF3n", fichero: "PCI-certificado-instalacion.xlsm", version: "rev. 12", firma: "Personal t\xE9cnico competente de la empresa instaladora", aplica: (d) => d.hay.pciActiva }),
+        enBlanco({ id: "nav-presion-solicitud", hoy: "2026-11-30", disciplina: "presion", materia: "presion", codigo: "Fc709115", nombre: "Equipos a presi\xF3n \xB7 Formulario de solicitud", fichero: "PRESION-solicitud.doc", version: "rev. 7", firma: "Titular o representante", aplica: (d) => d.hay.presion }),
+        enBlanco({ id: "nav-asc-registro", hoy: "2026-11-30", disciplina: "ascensores", materia: "ascensores", codigo: "Fc709158", nombre: "Ascensores \xB7 Registro de instalaci\xF3n", fichero: "ASC-registro.doc", version: "rev. 6", firma: "Titular o representante", aplica: (d) => d.hay.ascensores })
       ];
       var fuentes = [
         { id: "ccaa:nav-portal", titulo: "Instalaciones \xB7 Industria en Navarra", url: "https://www.navarra.es/es/industria/instalaciones", verificado: HOY },
-        { id: "ccaa:nav-bt", titulo: "Registro de instalaciones el\xE9ctricas de baja tensi\xF3n", url: PAG.bt, verificado: HOY },
+        { id: "ccaa:nav-bt", titulo: "Registro de instalaciones el\xE9ctricas de baja tensi\xF3n", url: PAG.bt, verificado: "2026-11-30" },
         { id: "ccaa:nav-rite", titulo: "Registro de instalaciones t\xE9rmicas de edificios", url: PAG.rite, verificado: HOY }
       ];
       module.exports = { ccaa: "Comunidad Foral de Navarra", organismo: ORGANISMO, modelos: modelos2, fuentes };
@@ -153541,7 +153565,7 @@ ${reglas}`;
       var WEB = "https://www.melilla.es/melillaportal";
       var DOCS = `${WEB}/RecursosWeb/DOCUMENTOS/1`;
       var SECCION = (n) => `https://www.melilla.es/melillaPortal/contenedor.jsp?seccion=s_fdoc_d4_v1.jsp&contenido=${n}&tipo=5&nivel=1400`;
-      var HOY = "2026-11-08";
+      var HOY = "2026-11-30";
       var SIN_VERSION = "sin versi\xF3n en el documento";
       var PAG = {
         bt: SECCION(21677),
@@ -153566,15 +153590,15 @@ ${reglas}`;
         url: PAG.oficina,
         formato: "acroform",
         archivo: null,
-        vigencia: "no descargable 08-11-2026 (la web de la Ciudad no publica este impreso; pedirlo a la Oficina T\xE9cnica de Industria)",
+        vigencia: "no descargable 30-11-2026 (la web de la Ciudad no publica este impreso; pedirlo a la Oficina T\xE9cnica de Industria)",
         secciones: []
       });
       var INSTALADORA = "Empresa instaladora";
       var modelos2 = [
         // ── Baja tensión ──
         enWord({ id: "mel-bt-comunicacion", disciplina: "bt", materia: "bt", codigo: "Comunicaci\xF3n BT", nombre: "Instalaciones de baja tensi\xF3n \xB7 Comunicaci\xF3n de puesta en servicio", fichero: "BT-comunicacion-puesta-en-servicio.doc", descarga: "22_15211_1.doc", firma: "Titular o representante", aplica: (d) => d.hay.bt }),
-        enWord({ id: "mel-bt-cert", disciplina: "bt", materia: "bt", codigo: "Certificado BT \xB7 RD 842/2002", nombre: "Instalaciones de baja tensi\xF3n \xB7 Certificado de instalaci\xF3n", fichero: "BT-certificado-instalacion.doc", descarga: "27_15212_1.doc", firma: INSTALADORA, aplica: (d) => d.hay.bt }),
-        enWord({ id: "mel-bt-memoria", disciplina: "bt", materia: "bt", codigo: "MTD BT", nombre: "Instalaciones de baja tensi\xF3n \xB7 Memoria t\xE9cnica de dise\xF1o", fichero: "BT-memoria-tecnica-diseno.doc", descarga: "25_15210_1.doc", firma: "Instalador o t\xE9cnico titulado", aplica: (d) => d.hay.bt && d.bt.requisitos === "Mem\xF2ria" }),
+        enWord({ id: "mel-bt-cert", disciplina: "bt", materia: "bt", codigo: "Certificado BT \xB7 RD 842/2002", nombre: "Instalaciones de baja tensi\xF3n \xB7 Certificado de instalaci\xF3n", fichero: "BT-certificado-instalacion.doc", descarga: "28_15212_1.doc", firma: INSTALADORA, aplica: (d) => d.hay.bt }),
+        enWord({ id: "mel-bt-memoria", disciplina: "bt", materia: "bt", codigo: "MTD BT", nombre: "Instalaciones de baja tensi\xF3n \xB7 Memoria t\xE9cnica de dise\xF1o", fichero: "BT-memoria-tecnica-diseno.doc", descarga: "26_15210_1.doc", firma: "Instalador o t\xE9cnico titulado", aplica: (d) => d.hay.bt && d.bt.requisitos === "Mem\xF2ria" }),
         // ── Fotovoltaica ──
         enWord({ id: "mel-fv-cert", disciplina: "fv", materia: "bt", codigo: "Certificado FV", nombre: "Instalaci\xF3n fotovoltaica en baja tensi\xF3n \xB7 Certificado de instalaci\xF3n", fichero: "FV-certificado-instalacion.doc", descarga: "12_27452_1.doc", firma: INSTALADORA, aplica: (d) => d.hay.fv }),
         enWord({ id: "mel-fv-memoria", disciplina: "fv", materia: "bt", codigo: "MTD FV", nombre: "Instalaci\xF3n fotovoltaica en baja tensi\xF3n \xB7 Memoria t\xE9cnica de dise\xF1o", fichero: "FV-memoria-tecnica-diseno.doc", descarga: "11_27453_1.doc", firma: "Instalador o t\xE9cnico titulado", aplica: (d) => d.hay.fv }),
@@ -153610,7 +153634,7 @@ ${reglas}`;
       var BASE = "https://sede.ceuta.es/controlador/controlador";
       var FICHA = (t) => `${BASE}?cmd=tramite&modulo=tramites&tramite=${t}`;
       var IMPRESO = (id) => `${BASE}?cmd=descargar-impreso&modulo=tramites&descarga=1&id=${id}`;
-      var HOY = "2026-11-08";
+      var HOY = "2026-11-30";
       var SIN_VERSION = "sin versi\xF3n en el documento";
       var PAG = {
         bt: FICHA("IEDBT"),
@@ -153637,7 +153661,7 @@ ${reglas}`;
         url: PAG.industria,
         formato: "acroform",
         archivo: null,
-        vigencia: "no descargable 08-11-2026 (la sede no tiene tr\xE1mite ni impreso propio; se pide por la solicitud gen\xE9rica de Industria y Energ\xEDa)",
+        vigencia: "no descargable 30-11-2026 (la sede no tiene tr\xE1mite ni impreso propio; se pide por la solicitud gen\xE9rica de Industria y Energ\xEDa)",
         secciones: []
       });
       var TITULAR = "Titular o representante";
@@ -155330,16 +155354,17 @@ ${reglas}`;
           ["gva-bt", "Comunitat Valenciana", "Generalitat Valenciana \xB7 Instalaciones el\xE9ctricas de baja tensi\xF3n (impresos CERINSBT, DECRESTE)", "https://sede.gva.es/es/detall-tramit?id_proc=434"],
           ["gva-gas", "Comunitat Valenciana", "Generalitat Valenciana \xB7 Instalaciones receptoras de gas (CERININD, CERINCOM, CERACGAS, CERTEREG)", "https://sede.gva.es/es/detall-tramit?id_proc=3192"],
           ["junta-pues", "Andaluc\xEDa", "Junta de Andaluc\xEDa \xB7 Puesta en funcionamiento de instalaciones industriales (proc. 6505, PUES)", "https://www.juntadeandalucia.es/organismos/universidadindustriaenergiaeinnovacion/servicios/procedimientos/detalle/6505.html"],
-          ["carm-bt", "Regi\xF3n de Murcia", "Regi\xF3n de Murcia \xB7 Instalaciones de baja tensi\xF3n (proc. 0019)", "https://sede.carm.es/web/pagina?IDCONTENIDO=19&IDTIPO=240&RASTRO=c$m40288"],
-          ["carm-rite", "Regi\xF3n de Murcia", "Regi\xF3n de Murcia \xB7 Instalaciones t\xE9rmicas en edificios (proc. 0061)", "https://sede.carm.es/web/pagina?IDCONTENIDO=61&IDTIPO=240&RASTRO=c$m40288"]
-        ].map(([id, ccaa, titulo, url]) => ({
+          /* 30-nov: el vigía avisó por el captcha de la sede; sus 5 Word (0019 y 0061) siguen idénticos byte a byte. */
+          ["carm-bt", "Regi\xF3n de Murcia", "Regi\xF3n de Murcia \xB7 Instalaciones de baja tensi\xF3n (proc. 0019)", "https://sede.carm.es/web/pagina?IDCONTENIDO=19&IDTIPO=240&RASTRO=c$m40288", "2026-11-30"],
+          ["carm-rite", "Regi\xF3n de Murcia", "Regi\xF3n de Murcia \xB7 Instalaciones t\xE9rmicas en edificios (proc. 0061)", "https://sede.carm.es/web/pagina?IDCONTENIDO=61&IDTIPO=240&RASTRO=c$m40288", "2026-11-30"]
+        ].map(([id, ccaa, titulo, url, verificado = "2026-11-05"]) => ({
           id: `territorio:${id}`,
           organismo: titulo.split(" \xB7 ")[0],
           titulo,
           url,
           ambito: { nivel: "ccaa", ccaa, provincia: "", municipio: "" },
           version: "",
-          verificado: "2026-11-05"
+          verificado
         }))
       ];
       var comoFuentes = () => TRAMITES.filter((x) => x.url).map((x) => ({
@@ -155510,7 +155535,7 @@ ${reglas}`;
           titulo: "RD 1027/2007, Reglamento de Instalaciones T\xE9rmicas en los Edificios (RITE), texto consolidado",
           url: "https://www.boe.es/buscar/act.php?id=BOE-A-2007-15820",
           version: "texto consolidado (\xFAlt. actualizaci\xF3n publicada el 02-08-2022; \xFAlt. modificaci\xF3n RD 390/2021, sobre la de RD 178/2021)",
-          verificado: "2026-11-27",
+          verificado: "2026-11-28",
           citas: "Art. 22 (control de la instalaci\xF3n terminada), art. 23 (certificado de la instalaci\xF3n), art. 24 (puesta en servicio); IT 2 (pruebas)"
         },
         {
@@ -155519,7 +155544,7 @@ ${reglas}`;
           titulo: "RITE, texto original con la IT 2 (pruebas de puesta en servicio)",
           url: "https://www.boe.es/buscar/doc.php?id=BOE-A-2007-15820",
           version: "BOE 207, 29-08-2007 (texto original; sin referencias posteriores nuevas desde el RDL 14/2022)",
-          verificado: "2026-11-27",
+          verificado: "2026-11-28",
           citas: "IT 2.2 (pruebas de equipos, estanquidad de redes de agua y frigor\xEDficas, libre dilataci\xF3n, conductos, chimeneas, pruebas finales), IT 2.3 (ajuste y equilibrado), IT 2.4 (eficiencia energ\xE9tica)"
         },
         {
@@ -155561,7 +155586,7 @@ ${reglas}`;
         for (const f of [...NORMAS, ...deCatalogo(), ...TERRITORIO.comoFuentes(), ...TERRITORIO.FUENTES_TERRITORIO, ...require_ccaa().FUENTES]) {
           if (vistas.has(f.url)) continue;
           vistas.add(f.url);
-          out.push({ ...f, ambito: f.ambito || ESTATAL, vigilar: !esPortada(f.url) });
+          out.push({ ...f, ambito: f.ambito || ESTATAL, vigilar: f.vigilar === false ? false : !esPortada(f.url) });
         }
         return out;
       }
@@ -165315,7 +165340,10 @@ ${offsets.find((o) => o.n === nX).off}
       function textoHtml(html) {
         return String(html).replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
       }
-      var METODO = "v3";
+      var METODO = "v4";
+      function pdfEstable(bytes) {
+        return Buffer.from(bytes.toString("latin1").replace(/\/ModDate\s*\([^)]*\)/g, "/ModDate()").replace(/\/ID\s*\[[^\]]*\]/g, "/ID[]").replace(/<(xap:ModifyDate|xap:MetadataDate|xmp:ModifyDate|xmp:MetadataDate|xapMM:InstanceID|xmpMM:InstanceID)>[^<]*</g, "<$1><"), "latin1");
+      }
       function cuerpoDocumento(html) {
         const s = String(html);
         const i = s.search(/<div[^>]*\bid="contenido"/i);
@@ -165326,15 +165354,18 @@ ${offsets.find((o) => o.n === nX).off}
         if (bytes.length >= 4 && (bytes.subarray(0, 4).toString("latin1") === "PK" || bytes.subarray(0, 4).toString("latin1") === "%PDF")) return false;
         return /^\s*text\//i.test(tipo) || /[/+]x?html/i.test(tipo);
       };
+      var ANTIBOTS = /Radware Captcha Page|captcha\.perfdrive\.com|you are a bot|Attention Required! \| Cloudflare|cf-challenge/i;
+      var esBloqueo = (tipo, bytes) => esTexto(tipo, bytes) && ANTIBOTS.test(bytes.toString("utf8").slice(0, 2e4));
       async function huella(url) {
         const r = await fetch(url, { redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (Macintosh) vidaire-vigia" }, signal: AbortSignal.timeout(6e4) });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const tipo = r.headers.get("content-type") || "";
         const bytes = Buffer.from(await r.arrayBuffer());
+        if (esBloqueo(tipo, bytes)) throw Object.assign(new Error("la sede ha servido un captcha antibots, no la p\xE1gina"), { bloqueo: true });
         return { ...huellaDe(bytes, tipo), tipo };
       }
       function huellaDe(bytes, tipo = "") {
-        const base = esTexto(tipo, bytes) ? Buffer.from(textoHtml(cuerpoDocumento(bytes.toString("utf8"))), "utf8") : bytes;
+        const base = esTexto(tipo, bytes) ? Buffer.from(textoHtml(cuerpoDocumento(bytes.toString("utf8"))), "utf8") : bytes.subarray(0, 4).toString("latin1") === "%PDF" ? pdfEstable(bytes) : bytes;
         return { hash: crypto2.createHash("sha256").update(base).digest("hex"), bytes: bytes.length, metodo: METODO };
       }
       function avisar(f, motivo) {
@@ -165401,6 +165432,13 @@ _Clave: ${clave}_`], { stdio: "pipe", timeout: 6e4, encoding: "utf8" });
             e.tipo = h.tipo;
           } catch (err) {
             e.error = String(err.message || err);
+            if (err.bloqueo) {
+              e.comprobado = ahora;
+              e.bloqueos = (prev.bloqueos || 0) + 1;
+              informe.push(`BLOQUEO ${f.id}: ${e.error}`);
+              estado.fuentes[f.id] = e;
+              continue;
+            }
             e.fallos = (prev.fallos || 0) + 1;
             informe.push(`ERROR ${f.id}: ${e.error} (${e.fallos})`);
             if (e.fallos === FALLOS_AVISO) e.aviso = avisar(f, `la URL no responde desde hace ${FALLOS_AVISO} d\xEDas (${e.error})`);
@@ -165474,7 +165512,7 @@ Estado: ${ESTADO}`);
         });
       }
       if (__require.main === module) cli(process.argv[2]);
-      module.exports = { cli, textoHtml, cuerpoDocumento, huella, huellaDe, esTexto, METODO, comprobar, aVigilar, territoriosSinFuentes, vale, UBICACIONES };
+      module.exports = { cli, textoHtml, cuerpoDocumento, huella, huellaDe, esTexto, esBloqueo, METODO, comprobar, aVigilar, territoriosSinFuentes, vale, UBICACIONES };
     }
   });
 
@@ -188862,6 +188900,46 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
     }
   });
 
+  // electron/data/avisoFaltaDocPM.js
+  var require_avisoFaltaDocPM = __commonJS({
+    "electron/data/avisoFaltaDocPM.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var { esJefeDeObra } = require_jefesObra();
+      var control = require_control();
+      var tomada = (m) => Boolean(m && m.pmFichas && (m.pmFichas.fichaPM === "hecha" || m.pmFichas.fichaPM === "noApta"));
+      function deObra(repo, sesion, obra) {
+        const C = require_commissioning();
+        const t = C.tablaRecordada(repo, sesion, obra.id);
+        if (!t || !Array.isArray(t.filas)) return [];
+        const filas = [];
+        const vistas = /* @__PURE__ */ new Set();
+        for (const f of t.filas) {
+          const l = control.conjuntoDeEquipo(t.conjuntos, f.id) || f;
+          if (vistas.has(l.id)) continue;
+          vistas.add(l.id);
+          if (l.envio === "enviada") continue;
+          const unidades = l.miembros && l.miembros.length ? l.miembros : [l];
+          if (!unidades.some(tomada)) continue;
+          const falta = C.faltaParaDF(repo, sesion, l).filter((x) => x && x !== "algo");
+          if (!falta.length) continue;
+          const fechas = unidades.map((m) => m.pmFichas && (m.pmFichas.fechaFichaPM || m.pmFichas.fechaToma) || m.fechaPuestaMarcha || "").filter(Boolean).sort();
+          filas.push({ obraId: obra.id, obra: obra.codigo, id: l.id, tag: l.tag, falta, fechaToma: fechas.length ? fechas[fechas.length - 1] : null });
+        }
+        return filas;
+      }
+      function avisos(repo, sesion, { obraId = null } = {}) {
+        if (!sesion || !sesion.personaId) return null;
+        const obras = repo.listar("obras", sesion).filter((o) => (!obraId || o.id === obraId) && !o.cerradaEn && esJefeDeObra(o, sesion.personaId));
+        if (!obras.length) return null;
+        const filas = require_fichasPM().enLote(() => obras.flatMap((o) => deObra(repo, sesion, o)));
+        filas.sort((a, b) => String(b.fechaToma || "").localeCompare(String(a.fechaToma || "")) || String(a.tag).localeCompare(String(b.tag)));
+        return { filas };
+      }
+      module.exports = { avisos, deObra };
+    }
+  });
+
   // electron/movil/rutasObra.js
   var require_rutasObra = __commonJS({
     "electron/movil/rutasObra.js"(exports, module) {
@@ -188917,6 +188995,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
       var PERMISOS_OBRA = {
         "GET api/obras": [["obras", "ver"]],
         "GET api/commissioning": [["commissioning", "ver"]],
+        "GET api/aviso-falta-df": [["commissioning", "ver"]],
         "GET api/equipo": [["commissioning", "ver"]],
         "GET api/equipo/localizacion": [["commissioning", "ver"]],
         "POST api/boca": [["commissioning", "editar"]],
@@ -190232,6 +190311,8 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
         return {
           "GET api/obras": obras,
           "GET api/commissioning": commissioning,
+          /* 29-nov (JC): al jefe de obra, lo que le falta para la DF a lo ya puesto en marcha (electron/data/avisoFaltaDocPM.js). */
+          "GET api/aviso-falta-df": ({ ses, query }) => ({ ok: true, ...require_avisoFaltaDocPM().avisos(repo, ses, { obraId: String(query.obra || "") }) || { filas: [] } }),
           "GET api/equipo": equipo,
           "GET api/equipo/documento": equipoDocumentoVer,
           "GET api/equipo/localizacion": equipoLocalizacion,
@@ -212557,12 +212638,16 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           let y = +m[2];
           a = +m[3];
           if (a < 100) a += 2e3;
+          const aMano = /\*\s*$/.test(texto(v)) || /^0\d/.test(m[1]) || /^0\d/.test(m[2]);
           if (x > 12) {
             d = x;
             mes = y;
           } else if (y > 12) {
             mes = x;
             d = y;
+          } else if (aMano) {
+            d = x;
+            mes = y;
           } else {
             mes = x;
             d = y;
@@ -212606,6 +212691,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             empresa: sinDato(empresaTxt) ? null : empresaTxt,
             empresaPorDecidir: Boolean(empresaTxt) && sinDato(empresaTxt) && /\?/.test(empresaTxt),
             encargado: sinDato(v(f, "encargado")) ? null : v(f, "encargado"),
+            seguimiento: sinDato(v(f, "seguimiento")) ? null : v(f, "seguimiento").replace(/\s+/g, " "),
             personas: personasDe(col.personas === void 0 ? null : f[col.personas]),
             inicio: fechaDe(col.inicio === void 0 ? null : f[col.inicio]),
             fin: fechaDe(col.fin === void 0 ? null : f[col.fin]),
@@ -212720,6 +212806,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             if (proveedorId && proveedorId !== hit.proveedorId) cambios.proveedorId = proveedorId;
             const encargado = f.encargado || personaPropia;
             if (encargado && encargado.slice(0, 80) !== (hit.responsable || "")) cambios.responsable = encargado.slice(0, 80);
+            if (f.seguimiento && f.seguimiento.slice(0, 80) !== (hit.seguimiento || "")) cambios.seguimiento = f.seguimiento.slice(0, 80);
             const personaApunte = personaPropia && f.encargado && !llano(f.encargado).includes(llano(personaPropia)) ? personaPropia : null;
             if (f.personas !== null && f.personas !== (hit.personas || 0)) {
               if (f.personas > 0 && !(cambios.proveedorId || hit.proveedorId)) res.noAplicado.push({ nombre: f.nombre, motivo: "trae personal estimado pero la tarea no tiene empresa en la app: queda sin personas al d\xEDa" });
@@ -212765,6 +212852,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             grupo,
             padreId: padre ? padre.id : null,
             responsable: f.encargado || personaPropia ? (f.encargado || personaPropia).slice(0, 80) : null,
+            seguimiento: f.seguimiento ? f.seguimiento.slice(0, 80) : null,
             notas: notasDe("", { prioridad: f.prioridad, obs: f.obs, empresaSinResolver, personaApunte: personaPropia && f.encargado && !llano(f.encargado).includes(llano(personaPropia)) ? personaPropia : null }),
             depende: [],
             partidas: []
@@ -213872,6 +213960,7 @@ ${texto.slice(0, 4e3)}`, (r.mes || "").slice(0, 4) || null),
           grupo: texto(t.grupo).slice(0, 80) || null,
           padreId,
           responsable: texto(t.responsable).slice(0, 80) || null,
+          seguimiento: texto(t.seguimiento).slice(0, 80) || null,
           personasDia
         } };
       }
@@ -214604,6 +214693,10 @@ ${texto.slice(0, 4e3)}`, (r.mes || "").slice(0, 4) || null),
           const antes = todas.find((x) => x.id === t.id);
           if (antes) t = { ...t, personasDia: antes.personasDia };
         }
+        if (t.id && t.seguimiento === void 0) {
+          const antes = todas.find((x) => x.id === t.id);
+          if (antes) t = { ...t, seguimiento: antes.seguimiento };
+        }
         const v = PC.validarTarea(t);
         if (!v.ok) return v;
         const ajena = v.limpio.depende.find((d) => !todas.some((x) => x.id === d));
@@ -214672,7 +214765,7 @@ ${texto.slice(0, 4e3)}`, (r.mes || "").slice(0, 4) || null),
         const t = repo.leer("planConcretoTareas", sesion, tareaId);
         if (!t) return mal("No existe la tarea o no la ves.");
         const actual = deFila(t);
-        const CAMPOS = ["nombre", "tipo", "proveedorId", "inicio", "fin", "personas", "depende", "grupo", "padreId", "responsable", "notas", "partidas", "personasDia"];
+        const CAMPOS = ["nombre", "tipo", "proveedorId", "inicio", "fin", "personas", "depende", "grupo", "padreId", "responsable", "seguimiento", "notas", "partidas", "personasDia"];
         const nueva = { ...actual };
         for (const k of CAMPOS) if (k in cambios) nueva[k] = cambios[k];
         if ("inicio" in cambios && !("fin" in cambios) && nueva.tipo !== "hito" && PC.esFecha(cambios.inicio)) {
@@ -220546,16 +220639,16 @@ ${LEYENDA}`;
     "shared/ia/capturaPlan.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
-      var CABECERAS = ["PRIORIDAD", "TRABAJO", "SUBTAREA", "EMPRESA", "ENCARGADO", "PERSONAL ESTIMADO", "FECHA INICIO", "FECHA ACABADO"];
-      var ETIQUETA = { trabajo: "nombre", empresa: "empresa", encargado: "encargado", personas: "personal estimado", inicio: "fecha de inicio", fin: "fecha de acabado", prioridad: "prioridad" };
+      var CABECERAS = ["PRIORIDAD", "TRABAJO", "SUBTAREA", "EMPRESA", "ENCARGADO", "ENCARGADO DE SEGUIMIENTO", "PERSONAL ESTIMADO", "FECHA INICIO", "FECHA ACABADO"];
+      var ETIQUETA = { trabajo: "nombre", empresa: "empresa", encargado: "encargado", seguimiento: "encargado de seguimiento", personas: "personal estimado", inicio: "fecha de inicio", fin: "fecha de acabado", prioridad: "prioridad" };
       var SISTEMA = `Eres Iarvis. Te llega una CAPTURA DE PANTALLA de la tabla \xABPLANIFICACION TRABAJOS PENDIENTES\xBB (un Excel). Transcribe SOLO las filas que se ven, de arriba abajo, sin a\xF1adir ni deducir nada.
 Devuelve un \xFAnico JSON, sin texto alrededor:
-{"filas":[{"trabajo":"nombre de la tarea","sub":false,"empresa":null,"encargado":null,"personas":null,"inicio":null,"fin":null,"prioridad":null,"color":"azul|morado|ninguno","dudas":[]}],"dudas":[]}
+{"filas":[{"trabajo":"nombre de la tarea","sub":false,"empresa":null,"encargado":null,"seguimiento":null,"personas":null,"inicio":null,"fin":null,"prioridad":null,"color":"azul|morado|ninguno","dudas":[]}],"dudas":[]}
 Reglas:
 - Una fila con \xAB->\xBB en la columna TRABAJO es una subtarea de la fila de arriba: pon sub:true y en \xABtrabajo\xBB el nombre de la subtarea (columna SUBTAREA).
-- Columnas: EMPRESA, ENCARGADO (no \xABencargado de seguimiento\xBB), PERSONAL ESTIMADO (n\xFAmero entero), FECHA INICIO y FECHA ACABADO (AAAA-MM-DD; las fechas de la tabla vienen como d\xEDa/mes/a\xF1o), PRIORIDAD (1, 2 o 3 si pone P1, P2, P3).
+- Columnas: EMPRESA, ENCARGADO (en \xABencargado\xBB), ENCARGADO DE SEGUIMIENTO (en \xABseguimiento\xBB; son columnas distintas, no las mezcles), PERSONAL ESTIMADO (n\xFAmero entero), FECHA INICIO y FECHA ACABADO (AAAA-MM-DD; las fechas de la tabla vienen como d\xEDa/mes/a\xF1o), PRIORIDAD (1, 2 o 3 si pone P1, P2, P3).
 - color: el fondo de la fila: azul \u2192 "azul", morado \u2192 "morado", blanco o sin color \u2192 "ninguno".
-- Si una celda no se lee con seguridad (cortada, borrosa, ambigua), d\xE9jala en null y apunta su columna en \xABdudas\xBB de esa fila (trabajo, empresa, encargado, personas, inicio, fin, prioridad). NUNCA adivines ni inventes un valor.
+- Si una celda no se lee con seguridad (cortada, borrosa, ambigua), d\xE9jala en null y apunta su columna en \xABdudas\xBB de esa fila (trabajo, empresa, encargado, seguimiento, personas, inicio, fin, prioridad). NUNCA adivines ni inventes un valor.
 - Una celda vac\xEDa en la imagen es null, y NO es una duda.
 - Si no ves ninguna tabla, devuelve {"filas":[],"dudas":["no veo la tabla"]}.`;
       var txt = (v) => v === null || v === void 0 ? "" : String(v).replace(/\s+/g, " ").trim();
@@ -220597,8 +220690,8 @@ Reglas:
             dudas.push("una fila cuyo nombre no se lee");
             continue;
           }
-          const r = { trabajo: nombre, sub: f.sub === true, empresa: null, encargado: null, personas: null, inicio: null, fin: null, prioridad: null, color: COLOR(f.color) };
-          for (const k of ["empresa", "encargado"]) if (!marcadas.has(k) && txt(f[k])) r[k] = txt(f[k]);
+          const r = { trabajo: nombre, sub: f.sub === true, empresa: null, encargado: null, seguimiento: null, personas: null, inicio: null, fin: null, prioridad: null, color: COLOR(f.color) };
+          for (const k of ["empresa", "encargado", "seguimiento"]) if (!marcadas.has(k) && txt(f[k])) r[k] = txt(f[k]);
           if (!marcadas.has("personas") && txt(f.personas) !== "") {
             const n = Number(String(f.personas).replace(",", "."));
             if (Number.isInteger(n) && n >= 0) r.personas = n;
@@ -220628,7 +220721,7 @@ Reglas:
         const dudas = [...t.dudas];
         t.filas.forEach((f) => {
           const i = matriz.length;
-          matriz.push([f.prioridad ? `P${f.prioridad}` : "", f.sub ? "->" : f.trabajo, f.sub ? f.trabajo : "", f.empresa || "", f.encargado || "", f.personas === null ? "" : f.personas, f.inicio || "", f.fin || ""]);
+          matriz.push([f.prioridad ? `P${f.prioridad}` : "", f.sub ? "->" : f.trabajo, f.sub ? f.trabajo : "", f.empresa || "", f.encargado || "", f.seguimiento || "", f.personas === null ? "" : f.personas, f.inicio || "", f.fin || ""]);
           if (f.color === "azul") colores.push([i, "PB"]);
           else if (f.color === "morado") colores.push([i, "altas"]);
           if (f.dudas.length) dudas.push(`\xAB${f.trabajo}\xBB: ${f.dudas.map((k) => ETIQUETA[k]).join(", ")}`);
@@ -220770,7 +220863,7 @@ Reglas:
         if (k === "proveedorId") return String(v);
         return String(v);
       };
-      var ETIQUETA = { nombre: "nombre", inicio: "inicio", fin: "fin", personas: "pers.", responsable: "encargado", notas: "observaciones", grupo: "cap\xEDtulo", proveedorId: "empresa" };
+      var ETIQUETA = { nombre: "nombre", inicio: "inicio", fin: "fin", personas: "pers.", responsable: "encargado", seguimiento: "responsable", notas: "observaciones", grupo: "cap\xEDtulo", proveedorId: "empresa" };
       function aplicar(repo, yo, planId, calc, obraId) {
         const hecho = { creadas: [], cambiadas: [], fallos: [], antes: [], empresasCreadas: [] };
         const ids = /* @__PURE__ */ new Map();
@@ -251253,7 +251346,7 @@ En el claim, esta l\xEDnea suma su venta: ${eur(venta)}. El plazo (coste indirec
         const FILA = 26;
         const MAX_FILAS = 40;
         const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-        const ESTADO = { borrador: "Borrador \xB7 solo t\xFA y los jefes", enMarcha: "En marcha \xB7 la ve la obra", cerrada: "Cerrada" };
+        const ESTADO = { borrador: "Borrador \xB7 solo usted y los jefes", enMarcha: "En marcha \xB7 la ve la obra", cerrada: "Cerrada" };
         const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         const corta = (s, n) => {
           const t = String(s || "");
@@ -251327,6 +251420,187 @@ En el claim, esta l\xEDnea suma su venta: ${eur(venta)}. El plazo (coste indirec
         const dataUri = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
         return { ganttSvg, dataUri };
       });
+    }
+  });
+
+  // shared/ia/enDirecto.js
+  var require_enDirecto = __commonJS({
+    "shared/ia/enDirecto.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function(fabrica) {
+        const API = fabrica();
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.IarvisEnDirecto = API;
+      })(() => {
+        const PROTOCOLO = 1;
+        const MAX_TEXTO = 300;
+        const MAX_DATOS = 16e3;
+        const uuid = () => globalThis.crypto && globalThis.crypto.randomUUID ? globalThis.crypto.randomUUID() : `ed-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+        const corto = (s, n = MAX_TEXTO) => String(s == null ? "" : s).slice(0, n);
+        const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+        const datosQueCaben = (d) => {
+          if (d == null) return null;
+          try {
+            const j = JSON.stringify(d);
+            return j.length <= MAX_DATOS ? JSON.parse(j) : null;
+          } catch {
+            return null;
+          }
+        };
+        function crearEmisor({ persona, espacio = "principal", titulo = "", pantalla = null, enviar = () => {
+        }, ritmo = 0, ahora = () => (/* @__PURE__ */ new Date()).toISOString() } = {}) {
+          const encargo = uuid();
+          let n = 0;
+          let acabado = false;
+          const mandar = async (ev) => {
+            try {
+              await enviar(ev);
+            } catch {
+            }
+            if (ritmo > 0) await espera(ritmo);
+            return ev;
+          };
+          const evento = (texto, extra = {}, fin = false) => ({
+            protocolo: PROTOCOLO,
+            encargo,
+            n: ++n,
+            persona: corto(persona, 80),
+            espacio: corto(espacio, 80),
+            titulo: corto(titulo, 160),
+            pantalla: corto(extra.pantalla || pantalla || "", 40) || null,
+            texto: corto(texto),
+            datos: datosQueCaben(extra.datos),
+            fin,
+            ok: fin ? extra.ok !== false : null,
+            acciones: fin && Array.isArray(extra.acciones) ? extra.acciones.slice(0, 3) : [],
+            t: ahora()
+          });
+          return {
+            encargo,
+            paso: (texto, extra) => acabado || !persona ? Promise.resolve(null) : mandar(evento(texto, extra)),
+            fin: (texto, extra) => {
+              if (acabado || !persona) return Promise.resolve(null);
+              acabado = true;
+              return mandar(evento(texto, extra, true));
+            }
+          };
+        }
+        function crearBus({ max = 300 } = {}) {
+          let seq = 0;
+          const l = [];
+          return {
+            meter(ev) {
+              if (!ev || !ev.persona) return null;
+              const e = { ...ev, seq: ++seq };
+              l.push(e);
+              if (l.length > max) l.splice(0, l.length - max);
+              return e;
+            },
+            /** Lo de ESA persona desde `desde` (sin `desde`: lo de los últimos `reciente` ms, para quien acaba de abrir). */
+            desde(persona, desde = null, { reciente = 12e4, ahora = Date.now() } = {}) {
+              const mios = l.filter((e) => e.persona === persona);
+              if (desde == null) return mios.filter((e) => ahora - Date.parse(e.t) < reciente);
+              return mios.filter((e) => e.seq > desde);
+            },
+            ultimo: () => seq
+          };
+        }
+        function reducir(estado, ev) {
+          const s = estado && estado.encargos ? estado : { encargos: {}, orden: [] };
+          if (!ev || !ev.encargo || !(ev.n > 0)) return s;
+          const viejo = s.encargos[ev.encargo] || { encargo: ev.encargo, titulo: ev.titulo, pasos: [], pantalla: null, datos: null, fin: false, ok: null, texto: "", acciones: [] };
+          if (viejo.pasos.some((p) => p.n === ev.n)) return s;
+          const pasos = [...viejo.pasos, { n: ev.n, texto: ev.texto, fin: ev.fin, t: ev.t }].sort((a, b) => a.n - b.n);
+          const masNuevo = !viejo.pasos.length || ev.n > Math.max(...viejo.pasos.map((p) => p.n));
+          const e = {
+            ...viejo,
+            titulo: viejo.titulo || ev.titulo,
+            pasos,
+            ...masNuevo ? { texto: ev.texto, pantalla: ev.pantalla || viejo.pantalla, ...ev.datos ? { datos: ev.datos } : {} } : !viejo.datos && ev.datos ? { datos: ev.datos, pantalla: viejo.pantalla || ev.pantalla } : {},
+            /* llegó tarde: solo si no había nada */
+            ...ev.fin ? { fin: true, ok: ev.ok, acciones: ev.acciones || [] } : {}
+          };
+          const orden = s.orden.includes(ev.encargo) ? s.orden : [...s.orden, ev.encargo].slice(-10);
+          const encargos = Object.fromEntries(orden.map((id) => [id, id === ev.encargo ? e : s.encargos[id]]));
+          return { encargos, orden };
+        }
+        const ultimo = (estado) => estado && estado.orden && estado.orden.length ? estado.encargos[estado.orden[estado.orden.length - 1]] : null;
+        function vista(e, { visibles = 3 } = {}) {
+          if (!e) return null;
+          const pasos = e.pasos.filter((p) => !p.fin);
+          return {
+            titulo: e.titulo || "Iarvis trabajando",
+            cuenta: e.fin ? `${pasos.length} paso${pasos.length === 1 ? "" : "s"}` : `Paso ${pasos.length}`,
+            actual: e.fin ? null : e.texto,
+            hechos: (e.fin ? pasos : pasos.slice(0, -1)).slice(-visibles).reverse(),
+            plegados: Math.max(0, (e.fin ? pasos.length : pasos.length - 1) - visibles),
+            resultado: e.fin ? { ok: e.ok !== false, texto: e.texto } : null,
+            principal: e.fin ? (e.acciones || [])[0] || null : null,
+            pantalla: e.pantalla,
+            datos: e.datos
+          };
+        }
+        const hayAbierto = (estado) => Boolean(estado && estado.orden && estado.orden.some((id) => !estado.encargos[id].fin));
+        return { PROTOCOLO, MAX_DATOS, crearEmisor, crearBus, reducir, ultimo, vista, hayAbierto };
+      });
+    }
+  });
+
+  // electron/data/enDirecto.js
+  var require_enDirecto2 = __commonJS({
+    "electron/data/enDirecto.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var ED = require_enDirecto();
+      var bus = ED.crearBus({ max: 400 });
+      var nube = null;
+      var TABLA = "ia_en_directo";
+      var ENV = typeof process !== "undefined" && process.env || {};
+      var RITMO = ENV.NODE_TEST_CONTEXT || ENV.VIDAIRE_EN_DIRECTO_RITMO === "0" ? 0 : 400;
+      function ponerNube(c) {
+        nube = c && c.nube ? { nube: c.nube, espacio: c.espacio || "principal", viva: true } : null;
+      }
+      var aFila = (ev) => ({ espacio: ev.espacio, persona_id: ev.persona, encargo: ev.encargo, n: ev.n, titulo: ev.titulo, texto: ev.texto, pantalla: ev.pantalla, datos: ev.datos, fin: ev.fin, ok: ev.ok, acciones: ev.acciones, creado: ev.t });
+      var deFila = (f) => ({ protocolo: ED.PROTOCOLO, encargo: f.encargo, n: f.n, persona: f.persona_id, espacio: f.espacio, titulo: f.titulo, texto: f.texto, pantalla: f.pantalla, datos: f.datos, fin: f.fin, ok: f.ok, acciones: f.acciones || [], t: f.creado, id: f.id });
+      async function enviar(ev) {
+        bus.meter(ev);
+        if (!nube || !nube.viva) return;
+        try {
+          await nube.nube.meterSinDevolver(TABLA, [aFila(ev)]);
+        } catch {
+          nube.viva = false;
+        }
+      }
+      function emisor(ses, { titulo, pantalla = null, ritmo = RITMO } = {}) {
+        return ED.crearEmisor({ persona: ses && ses.personaId, espacio: nube ? nube.espacio : "principal", titulo, pantalla, enviar, ritmo });
+      }
+      async function leer(ses, cursor = {}, { nubeLectora = null } = {}) {
+        const persona = ses && ses.personaId;
+        if (!persona) return { eventos: [], cursor: {} };
+        const c = cursor && typeof cursor === "object" ? cursor : {};
+        const eventos = bus.desde(persona, Number.isInteger(c.bus) ? c.bus : null);
+        const sig = { bus: bus.ultimo() };
+        const n = nubeLectora || (nube && nube.viva ? nube.nube : null);
+        if (n) {
+          try {
+            const desde = Number.isInteger(c.nube) ? `&id=gt.${c.nube}` : `&creado=gt.${new Date(Date.now() - 12e4).toISOString()}`;
+            const espacio = nube ? `&espacio=eq.${encodeURIComponent(nube.espacio)}` : "";
+            const filas = await n.leer(TABLA, `select=*&persona_id=eq.${encodeURIComponent(persona)}${espacio}${desde}&order=id.asc&limit=200`);
+            const vistos = new Set(eventos.map((e) => `${e.encargo}:${e.n}`));
+            for (const f of Array.isArray(filas) ? filas : []) {
+              if (f.persona_id !== persona) continue;
+              const e = deFila(f);
+              if (!vistos.has(`${e.encargo}:${e.n}`)) eventos.push(e);
+            }
+            sig.nube = Array.isArray(filas) && filas.length ? Math.max(...filas.map((f) => f.id)) : c.nube;
+          } catch {
+            sig.nube = c.nube;
+          }
+        }
+        return { eventos, cursor: sig };
+      }
+      module.exports = { ponerNube, emisor, leer, TABLA, _bus: bus };
     }
   });
 
@@ -252488,12 +252762,13 @@ Motivo: \xAB${p.motivo}\xBB` : ""}`, acciones: [botonSi({ ...accion, parametros:
       }
       var PC = require_planesConcretos();
       var GS = require_ganttSvg();
+      var EN_DIRECTO = require_enDirecto2();
       var igual = (a, b) => CAT.normal(a).replace(/[^a-z0-9]+/g, " ").trim() === CAT.normal(b).replace(/[^a-z0-9]+/g, " ").trim();
       var hoyLocal = () => {
         const d = /* @__PURE__ */ new Date();
         return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
       };
-      var ESTADO_PLAN = { borrador: "en borrador (la ves t\xFA y los jefes)", enMarcha: "en marcha (la ve la obra)", cerrada: "cerrada" };
+      var ESTADO_PLAN = { borrador: "en borrador (la ve usted y los jefes)", enMarcha: "en marcha (la ve la obra)", cerrada: "cerrada" };
       function imagenPlan(nombre, estado, tareas, empresas, hoy) {
         const svg = GS.ganttSvg({ nombre, estado, gantt: PC.modeloGantt(tareas, hoy || hoyLocal()), empresas });
         return { src: GS.dataUri(svg), alt: `Gantt de \xAB${nombre}\xBB`, ancho: Number((svg.match(/width="(\d+)"/) || [])[1]) || null };
@@ -252547,10 +252822,10 @@ Motivo: \xAB${p.motivo}\xBB` : ""}`, acciones: [botonSi({ ...accion, parametros:
         const altas = Array.isArray(p.altas) ? p.altas : [];
         const b = await planDicho(ctx, p.plan);
         if (b.error) return fila(pregunta, { respuesta: b.error });
-        if (!p.plan && !b.plan) return fila(pregunta, { respuesta: b.lista.length ? `\xBFEn qu\xE9 planificaci\xF3n? En ${o.codigo} est\xE1n ${nombresPlanes(b.lista)}. O dime el nombre de una nueva.` : "\xBFC\xF3mo llamo a la planificaci\xF3n nueva? Dime su nombre." });
+        if (!p.plan && !b.plan) return fila(pregunta, { respuesta: b.lista.length ? `\xBFEn qu\xE9 planificaci\xF3n? En ${o.codigo} est\xE1n ${nombresPlanes(b.lista)}. O d\xEDgame el nombre de una nueva.` : "\xBFC\xF3mo llamo a la planificaci\xF3n nueva? D\xEDgame su nombre." });
         const nombrePlan = b.plan ? b.plan.nombre : corto(p.plan, 120);
         if (!b.plan && !hitos.length && !tareas.length) {
-          if (!ctx.confirmado) return fila(pregunta, { respuesta: `\xBFCreo la planificaci\xF3n \xAB${nombrePlan}\xBB en ${o.codigo}, vac\xEDa de momento${p.visible ? " y visible ya para la obra" : " (en borrador: la veis t\xFA y los jefes)"}?`, acciones: [botonSi(accion, "S\xED, crearla", { obraId: ctx.obraId })] });
+          if (!ctx.confirmado) return fila(pregunta, { respuesta: `\xBFCreo la planificaci\xF3n \xAB${nombrePlan}\xBB en ${o.codigo}, vac\xEDa de momento${p.visible ? " y visible ya para la obra" : " (en borrador: la ve usted y los jefes)"}?`, acciones: [botonSi(accion, "S\xED, crearla", { obraId: ctx.obraId })] });
         }
         if (b.plan && !hitos.length && !tareas.length) return fila(pregunta, { respuesta: `\xAB${nombrePlan}\xBB ya est\xE1. \xBFQu\xE9 hitos o tareas le pongo?` });
         const nuevas = [];
@@ -252614,7 +252889,7 @@ Motivo: \xAB${p.motivo}\xBB` : ""}`, acciones: [botonSi({ ...accion, parametros:
         if (unicas.length) {
           const otra = { ...accion, parametros: { ...p, altas: [...altas, ...unicas] } };
           return fila(pregunta, {
-            respuesta: `${unicas.map((x) => `\xAB${x}\xBB`).join(" y ")} no ${unicas.length > 1 ? "est\xE1n dadas" : "est\xE1 dada"} de alta como empresa. No me invento empresas: \xBFla${unicas.length > 1 ? "s" : ""} doy de alta y la${unicas.length > 1 ? "s" : ""} meto en ${o.codigo}? Si no, dime c\xF3mo se llama la que ya ten\xE9is.`,
+            respuesta: `${unicas.map((x) => `\xAB${x}\xBB`).join(" y ")} no ${unicas.length > 1 ? "est\xE1n dadas" : "est\xE1 dada"} de alta como empresa. No me invento empresas: \xBFla${unicas.length > 1 ? "s" : ""} doy de alta y la${unicas.length > 1 ? "s" : ""} meto en ${o.codigo}? Si no, d\xEDgame c\xF3mo se llama la que ya tienen.`,
             acciones: [botonSi(otra, unicas.length > 1 ? "S\xED, darlas de alta" : "S\xED, darla de alta", { obraId: ctx.obraId, confirmado: false, pregunta: unicas.length > 1 ? "S\xED, darlas de alta" : "S\xED, darla de alta" })]
           });
         }
@@ -252638,26 +252913,43 @@ As\xED quedar\xEDa:`,
           });
         }
         const hecho = b.plan ? "S\xED, a\xF1adirlo" : "S\xED, montarla";
+        const vivo = EN_DIRECTO.emisor(ctx.ses, { titulo: `Montando \xAB${nombrePlan}\xBB \xB7 ${o.codigo}`, pantalla: "planesConcretos" });
+        let planId = b.plan && b.plan.id;
+        const aqui = (cambio = null) => ({ datos: { obraId: ctx.obraId, planId: planId || null, cambio } });
+        await vivo.paso(b.plan ? `Abriendo \xAB${nombrePlan}\xBB` : `Preparando \xAB${nombrePlan}\xBB en ${o.codigo}`, aqui());
+        const fallo = async (respuesta) => {
+          await vivo.fin(respuesta, { ok: false, ...aqui() });
+          return fila(hecho, { respuesta });
+        };
         const ids = {};
         for (const a of altas) {
           const r = await pedir(ctx.llamar, "POST", "api/plan-concreto/empresa", { obraId: ctx.obraId, nombre: a });
-          if (!r.ok) return fila(hecho, { respuesta: `No he podido dar de alta \xAB${a}\xBB: ${r.error}` });
+          if (!r.ok) return fallo(`No he podido dar de alta \xAB${a}\xBB: ${r.error}`);
           ids[`nueva:${CAT.normal(a)}`] = r.proveedorId;
+          await vivo.paso(`Empresa dada de alta: ${a}`, aqui());
         }
-        let planId = b.plan && b.plan.id;
         if (!planId) {
           const r = await pedir(ctx.llamar, "POST", "api/plan-concreto", { obraId: ctx.obraId, nombre: nombrePlan, estado: p.visible ? "enMarcha" : "borrador", privado: !p.visible });
-          if (!r.ok) return fila(hecho, { respuesta: r.error });
+          if (!r.ok) return fallo(r.error);
           planId = r.id;
+          await vivo.paso(`Planificaci\xF3n creada (${p.visible ? "en marcha" : "en borrador"})`, aqui());
         }
         const mal = [];
         for (const t of nuevas) {
           const proveedorId = t.proveedorId && t.proveedorId.startsWith("nueva:") ? ids[t.proveedorId] : t.proveedorId;
           const r = await pedir(ctx.llamar, "POST", "api/plan-concreto/tarea", { planId, tarea: { tipo: t.tipo, nombre: t.nombre, inicio: t.inicio, fin: t.fin, personas: t.personas, proveedorId: proveedorId || null, responsable: t.responsable } });
-          if (!r.ok) mal.push(`\xAB${t.nombre}\xBB: ${r.error}`);
+          if (!r.ok) {
+            mal.push(`\xAB${t.nombre}\xBB: ${r.error}`);
+            await vivo.paso(`No he podido a\xF1adir \xAB${t.nombre}\xBB`, aqui());
+            continue;
+          }
+          await vivo.paso(t.tipo === "hito" ? `A\xF1adido el hito \xAB${t.nombre}\xBB \xB7 ${fechaCorta(t.inicio)}` : `A\xF1adida la tarea \xAB${t.nombre}\xBB \xB7 ${t.empresa || "sin empresa"} \xB7 ${t.personas} op.`, aqui({ tipo: t.tipo === "hito" ? "hito" : "tarea", id: r.id }));
         }
-        return planEnImagen(ctx, planId, hecho, `${b.plan ? `A\xF1adido a \xAB${nombrePlan}\xBB` : `Planificaci\xF3n \xAB${nombrePlan}\xBB creada en ${o.codigo}`}: ${nuevas.length - mal.length} de ${nuevas.length}.${mal.length ? `
-No he podido: ${mal.join("; ")}` : ""}`);
+        const resumen = `${b.plan ? `A\xF1adido a \xAB${nombrePlan}\xBB` : `Planificaci\xF3n \xAB${nombrePlan}\xBB creada en ${o.codigo}`}: ${nuevas.length - mal.length} de ${nuevas.length}.${mal.length ? `
+No he podido: ${mal.join("; ")}` : ""}`;
+        const final = await planEnImagen(ctx, planId, hecho, resumen);
+        await vivo.fin(resumen, { ok: !mal.length, ...aqui(), acciones: (final.acciones || []).slice(0, 1) });
+        return final;
       }
       async function planEnImagen(ctx, planId, pregunta, texto) {
         const d = await pedir(ctx.llamar, "GET", "api/plan-concreto", null, { obra: ctx.obraId, plan: planId });
@@ -252676,7 +252968,7 @@ No he podido: ${mal.join("; ")}` : ""}`);
         if (!ctx.obraId) return fila(pregunta, { respuesta: SIN_OBRA });
         const b = await planDicho(ctx, accion.parametros.plan);
         if (b.error) return fila(pregunta, { respuesta: b.error });
-        if (!b.plan) return fila(pregunta, { respuesta: b.lista.length ? `\xBFCu\xE1l? Est\xE1n ${nombresPlanes(b.lista)}.` : "En esta obra no ves ninguna planificaci\xF3n todav\xEDa." });
+        if (!b.plan) return fila(pregunta, { respuesta: b.lista.length ? `\xBFCu\xE1l? Est\xE1n ${nombresPlanes(b.lista)}.` : "En esta obra no ve ninguna planificaci\xF3n todav\xEDa." });
         return planEnImagen(ctx, b.plan.id, pregunta, "");
       }
       async function validarPlanificacion(ctx, accion, pregunta) {
@@ -257066,9 +257358,12 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var IA = require_iarvisAcciones();
+      var EN_DIRECTO = require_enDirecto2();
       var PERMISOS_IARVIS_ACCIONES = {
         "POST api/iarvis/preguntar": [["*", "*"]],
-        "POST api/iarvis/accion": [["*", "*"]]
+        "POST api/iarvis/accion": [["*", "*"]],
+        /* 29-nov · Iarvis en directo: lo que va haciendo para ESTA persona (solo lo suyo; electron/data/enDirecto.js). */
+        "GET api/iarvis/en-directo": [["*", "*"]]
       };
       function crearRutasIarvisAcciones({ repo, carpeta, fotosPedidas, soltar, preguntarDespues = null, llamar = null }) {
         const como = (ses, quien) => llamar ? (metodo, ruta, cuerpo, query) => llamar(ses, quien, metodo, ruta, cuerpo, query) : null;
@@ -257082,6 +257377,15 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
           else PENDIENTE.delete(ses.personaId);
         };
         return {
+          "GET api/iarvis/en-directo": async ({ ses, query }) => {
+            let cursor = {};
+            try {
+              cursor = JSON.parse(String(query.desde || "{}")) || {};
+            } catch {
+              cursor = {};
+            }
+            return { ok: true, ...await EN_DIRECTO.leer(ses, cursor) };
+          },
           "POST api/iarvis/preguntar": async (ctx) => {
             const d = ctx.json() || {};
             const pend = PENDIENTE.get(ctx.ses.personaId);

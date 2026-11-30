@@ -106,7 +106,7 @@
       preguntar: (d) => p.iarvisPreguntar(d), historial: () => p.iarvisHistorial(), valorar: (id, v) => p.iarvisValorar(id, v),
       estado: (id) => p.iarvisEstado(id), adjuntar: (n, b, t) => p.iarvisAdjuntar(n, b, t),
       /* 8-nov: el botón «hacer» (guardar la respuesta del claim) también en el escritorio. */
-      hacer: p.iarvisHacer ? (a) => p.iarvisHacer(a) : undefined,
+      hacer: p.iarvisHacer ? (a) => { if (window.EN_DIRECTO) window.EN_DIRECTO.mirar(); return p.iarvisHacer(a); } : undefined, /* 29-nov: + el panel en directo */
       /* 11-nov: «Empezar de cero» también para la memoria de Iarvis (shared/ia/charla.js). */
       nueva: p.iarvisNueva ? () => p.iarvisNueva() : undefined,
     };
