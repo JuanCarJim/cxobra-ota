@@ -50,9 +50,9 @@ globalThis.CX_VARIANTE="cxobra";
   ));
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // node_modules/base64-js/index.js
+  // ../Vidaire_Obras/node_modules/base64-js/index.js
   var require_base64_js = __commonJS({
-    "node_modules/base64-js/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/base64-js/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       exports.byteLength = byteLength;
@@ -152,9 +152,9 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/ieee754/index.js
+  // ../Vidaire_Obras/node_modules/ieee754/index.js
   var require_ieee754 = __commonJS({
-    "node_modules/ieee754/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/ieee754/index.js"(exports) {
       var import_buffer_global10 = __toESM(require_buffer_global());
       exports.read = function(buffer, offset, isLE2, mLen, nBytes) {
         var e, m;
@@ -236,9 +236,9 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/buffer/index.js
+  // ../Vidaire_Obras/node_modules/buffer/index.js
   var require_buffer = __commonJS({
-    "node_modules/buffer/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/buffer/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var base64 = require_base64_js();
@@ -1850,9 +1850,9 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/sql.js/dist/sql-wasm-browser.js
+  // ../Vidaire_Obras/node_modules/sql.js/dist/sql-wasm-browser.js
   var require_sql_wasm_browser = __commonJS({
-    "node_modules/sql.js/dist/sql-wasm-browser.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/sql.js/dist/sql-wasm-browser.js"(exports, module) {
       var import_buffer_global10 = __toESM(require_buffer_global());
       var initSqlJsPromise = void 0;
       var initSqlJs = function(moduleConfig) {
@@ -4606,7 +4606,7 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/utils.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/utils.js
   function isBytes(a) {
     return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
   }
@@ -4739,7 +4739,7 @@ globalThis.CX_VARIANTE="cxobra";
   }
   var import_buffer_global, atitle, aobject, aopts, isLE, swap32IfBE, oidNist;
   var init_utils = __esm({
-    "node_modules/@noble/hashes/utils.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/utils.js"() {
       import_buffer_global = __toESM(require_buffer_global(), 1);
       atitle = (title) => title ? `"${title}" ` : "";
       aobject = (value, label) => {
@@ -4764,10 +4764,10 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/hmac.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/hmac.js
   var import_buffer_global2, _HMAC, hmac;
   var init_hmac = __esm({
-    "node_modules/@noble/hashes/hmac.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/hmac.js"() {
       import_buffer_global2 = __toESM(require_buffer_global(), 1);
       init_utils();
       _HMAC = class {
@@ -4848,7 +4848,7 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/pbkdf2.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/pbkdf2.js
   function pbkdf2Init(hash, _password, _salt, _opts) {
     ahash(hash);
     const opts = checkOpts({ dkLen: 32, asyncTick: 10 }, _opts);
@@ -4924,14 +4924,14 @@ globalThis.CX_VARIANTE="cxobra";
   }
   var import_buffer_global3;
   var init_pbkdf2 = __esm({
-    "node_modules/@noble/hashes/pbkdf2.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/pbkdf2.js"() {
       import_buffer_global3 = __toESM(require_buffer_global(), 1);
       init_hmac();
       init_utils();
     }
   });
 
-  // node_modules/@noble/hashes/_u64.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/_u64.js
   function fromBig(n, le = false) {
     if (le)
       return { h: Number(n & U32_MASK64), l: Number(n >> _32n & U32_MASK64) };
@@ -4959,7 +4959,7 @@ globalThis.CX_VARIANTE="cxobra";
   }
   var import_buffer_global4, U32_MASK64, _32n, fromNumH, fromNumL, shrSH, shrSL, rotrSH, rotrSL, rotrBH, rotrBL, add3L, add3H, add4L, add4H, add5L, add5H;
   var init_u64 = __esm({
-    "node_modules/@noble/hashes/_u64.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/_u64.js"() {
       import_buffer_global4 = __toESM(require_buffer_global(), 1);
       U32_MASK64 = /* @__PURE__ */ (() => BigInt(2 ** 32 - 1))();
       _32n = /* @__PURE__ */ BigInt(32);
@@ -4980,7 +4980,7 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/_md.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/_md.js
   function Chi(a, b, c) {
     return a & b ^ ~a & c;
   }
@@ -4989,7 +4989,7 @@ globalThis.CX_VARIANTE="cxobra";
   }
   var import_buffer_global5, HashMD, SHA256_IV, SHA224_IV, SHA384_IV, SHA512_IV;
   var init_md = __esm({
-    "node_modules/@noble/hashes/_md.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/_md.js"() {
       import_buffer_global5 = __toESM(require_buffer_global(), 1);
       init_u64();
       init_utils();
@@ -5147,7 +5147,7 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/sha2.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/sha2.js
   var sha2_exports = {};
   __export(sha2_exports, {
     _SHA224: () => _SHA224,
@@ -5165,7 +5165,7 @@ globalThis.CX_VARIANTE="cxobra";
   });
   var import_buffer_global6, SHA256_K, SHA256_W, SHA2_32B, _SHA256, _SHA224, K512, SHA512_Kh, SHA512_Kl, SHA512_W_H, SHA512_W_L, SHA2_64B, _SHA512, _SHA384, T224_IV, T256_IV, _SHA512_224, _SHA512_256, sha256, sha224, sha512, sha384, sha512_256, sha512_224;
   var init_sha2 = __esm({
-    "node_modules/@noble/hashes/sha2.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/sha2.js"() {
       import_buffer_global6 = __toESM(require_buffer_global(), 1);
       init_md();
       init_u64();
@@ -5640,7 +5640,7 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/scrypt.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/scrypt.js
   var scrypt_exports = {};
   __export(scrypt_exports, {
     scrypt: () => scrypt,
@@ -5829,7 +5829,7 @@ globalThis.CX_VARIANTE="cxobra";
   }
   var import_buffer_global7, SCRYPT_DEFAULT_MAXMEM;
   var init_scrypt = __esm({
-    "node_modules/@noble/hashes/scrypt.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/scrypt.js"() {
       import_buffer_global7 = __toESM(require_buffer_global(), 1);
       init_pbkdf2();
       init_sha2();
@@ -11941,7 +11941,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var CONFIG = require_ota();
-      var VERSION = true ? "20261201.0850" : "0";
+      var VERSION = true ? "20261201.2018" : "0";
       var URL_OTA = "" ? "" : CONFIG.url;
       var CANAL = "produccion" ? "produccion" : CONFIG.canal;
       var CLAVE = "cxobra.ota";
@@ -19132,7 +19132,7 @@ globalThis.CX_VARIANTE="cxobra";
         for (const [t, d] of Object.entries(normalizar(mapa))) if (claveTag(t) === k) return d;
         return null;
       }
-      var RETORNO = /* @__PURE__ */ new Set(["rejillaRectRet", "rejaFinConductoRet"]);
+      var RETORNO = /* @__PURE__ */ new Set(["rejillaRectRet", "bocaCircRet", "rejaFinConductoRet"]);
       function textoFuente(d) {
         return [d.fuente, [d.codigo, d.tamano].filter(Boolean).join(" ")].filter(Boolean).join(" \xB7 ").slice(0, 200);
       }
@@ -20116,6 +20116,472 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
+  // shared/commissioning/caudalVelocidades.js
+  var require_caudalVelocidades = __commonJS({
+    "shared/commissioning/caudalVelocidades.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function iniciarCaudalVelocidades() {
+        const FUENTES = Object.freeze({
+          rite232: {
+            id: "rite232",
+            cita: "RITE (RD 1027/2007), IT 2.3.2 \xABSistemas de distribuci\xF3n y difusi\xF3n de aire\xBB, apdos. 3 y 5",
+            texto: "Las unidades terminales de impulsi\xF3n y retorno ser\xE1n ajustadas al caudal de dise\xF1o mediante sus dispositivos de regulaci\xF3n. El caudal de las unidades terminales deber\xE1 quedar ajustado al valor especificado en el proyecto o memoria t\xE9cnica.",
+            contrastada: true,
+            url: "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2007-15820"
+          },
+          rite231: {
+            id: "rite231",
+            cita: "RITE, IT 2.3.1 \xABGeneralidades\xBB, apdo. 1",
+            texto: "Las instalaciones t\xE9rmicas deben ser ajustadas a los valores de las prestaciones que figuren en el proyecto o memoria t\xE9cnica, dentro de los m\xE1rgenes admisibles de tolerancia.",
+            contrastada: true,
+            url: "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2007-15820"
+          },
+          rite227: {
+            id: "rite227",
+            cita: "RITE, IT 2.2.7 \xABPruebas finales\xBB, apdo. 1",
+            texto: "Se consideran v\xE1lidas las pruebas finales que se realicen siguiendo las instrucciones indicadas en la norma UNE-EN 12599:01 en lo que respecta a los controles y mediciones funcionales, indicados en los cap\xEDtulos 5 y 6.",
+            contrastada: true,
+            url: "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2007-15820"
+          },
+          rite225: {
+            id: "rite225",
+            cita: "RITE, IT 2.2.5.2 \xABPruebas de resistencia estructural y estanquidad\xBB, apdo. 2",
+            texto: "El caudal de fuga admitido se ajustar\xE1 a lo indicado en el proyecto o memoria t\xE9cnica, de acuerdo con la clase de estanquidad elegida.",
+            contrastada: true,
+            url: "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2007-15820"
+          },
+          une12599: {
+            id: "une12599",
+            cita: "UNE-EN 12599 \xABVentilaci\xF3n de edificios. Procedimientos de ensayo y m\xE9todos de medici\xF3n para la recepci\xF3n de los sistemas de aire acondicionado y ventilaci\xF3n instalados\xBB (cap\xEDtulos 5 y 6)",
+            texto: null,
+            contrastada: false,
+            motivo: "Norma de pago: el RITE la declara v\xE1lida (IT 2.2.7) pero no reproduce su texto."
+          },
+          iso3966: {
+            id: "iso3966",
+            cita: "ISO 3966 \xABMedici\xF3n del caudal de fluido en conductos cerrados. M\xE9todo de exploraci\xF3n del campo de velocidades con tubos de Pitot\xBB",
+            texto: null,
+            contrastada: false,
+            motivo: "Norma de pago. Las posiciones log-Tchebycheff y de \xE1reas iguales se comprueban por geometr\xEDa en las pruebas."
+          },
+          ashrae111: {
+            id: "ashrae111",
+            cita: "ANSI/ASHRAE 111 \xABTesting, Adjusting and Balancing of Building HVAC Systems\xBB",
+            texto: null,
+            contrastada: false,
+            motivo: "Norma de pago."
+          },
+          smacna: {
+            id: "smacna",
+            cita: "SMACNA \xABHVAC Systems Testing, Adjusting and Balancing\xBB; NEBB \xABProcedural Standards for TAB\xBB",
+            texto: null,
+            contrastada: false,
+            motivo: "Manuales de pago."
+          },
+          cibse: {
+            id: "cibse",
+            cita: "CIBSE Commissioning Code A \xABAir Distribution Systems\xBB",
+            texto: null,
+            contrastada: false,
+            motivo: "Documento de pago."
+          },
+          gum: {
+            id: "gum",
+            cita: "JCGM 100:2008 (GUM) \xABEvaluaci\xF3n de datos de medici\xF3n. Gu\xEDa para la expresi\xF3n de la incertidumbre de medida\xBB",
+            texto: null,
+            contrastada: false,
+            motivo: "De libre descarga (BIPM) pero no se ha le\xEDdo aqu\xED l\xEDnea a l\xEDnea; la propagaci\xF3n en cuadratura y k = 2 son el m\xE9todo est\xE1ndar."
+          },
+          bernoulli: {
+            id: "bernoulli",
+            cita: "Ecuaci\xF3n de Bernoulli: presi\xF3n din\xE1mica pd = \u03C1\xB7v\xB2/2 (mec\xE1nica de fluidos)",
+            texto: null,
+            contrastada: false,
+            motivo: "F\xEDsica elemental; la comprueban las pruebas, no un texto normativo."
+          },
+          gasIdeal: {
+            id: "gasIdeal",
+            cita: "Ley de los gases ideales: \u03C1 = p / (R\xB7T), R = 287,05 J/(kg\xB7K) para aire seco",
+            texto: null,
+            contrastada: false,
+            motivo: "F\xEDsica elemental; la comprueban las pruebas."
+          }
+        });
+        const num = (v) => {
+          if (v === null || v === void 0 || v === "") return null;
+          if (typeof v === "number") return Number.isFinite(v) ? v : null;
+          const n = Number(String(v).trim().replace(/\s/g, "").replace(",", "."));
+          return Number.isFinite(n) ? n : null;
+        };
+        const redondea = (v, d = 2) => v === null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d;
+        const cifra = (v, d = 2) => {
+          const r = redondea(v, d);
+          return r === null ? "\u2014" : r.toLocaleString("es-ES", { minimumFractionDigits: 0, maximumFractionDigits: d });
+        };
+        const SQRT3 = Math.sqrt(3);
+        const R_AIRE_SECO = 287.05;
+        const DENSIDAD_CALIBRACION = 1.204;
+        const P_NIVEL_MAR = 101325;
+        function densidadAire({ temperatura = 20, presion = null, altitud = 0 } = {}) {
+          const t = num(temperatura);
+          if (t === null) return null;
+          const h = num(altitud) || 0;
+          const pAlt = P_NIVEL_MAR * Math.pow(1 - 225577e-10 * h, 5.25588);
+          const p = num(presion) !== null ? num(presion) : pAlt;
+          return { rho: p / (R_AIRE_SECO * (t + 273.15)), presion: p, temperatura: t, deAltitud: num(presion) === null };
+        }
+        function velocidadDePitot(dp, rho = DENSIDAD_CALIBRACION) {
+          const d = num(dp);
+          const r = num(rho);
+          if (d === null || r === null || r <= 0 || d < 0) return null;
+          return Math.sqrt(2 * d / r);
+        }
+        const TCHEBYCHEFF = Object.freeze({
+          5: [0.074, 0.288, 0.5, 0.712, 0.926],
+          6: [0.061, 0.235, 0.437, 0.563, 0.765, 0.939],
+          7: [0.053, 0.203, 0.366, 0.5, 0.634, 0.797, 0.947]
+        });
+        function posicionesLado(n, metodo = "iguales") {
+          const k = Math.round(num(n) || 0);
+          if (k < 1) return [];
+          if (metodo === "tchebycheff") {
+            if (!TCHEBYCHEFF[k]) return null;
+            return TCHEBYCHEFF[k].slice();
+          }
+          return Array.from({ length: k }, (_, i) => (2 * (i + 1) - 1) / (2 * k));
+        }
+        function lineasPorLado(lado, metodo = "iguales") {
+          const l = num(lado);
+          if (l === null || l <= 0) return null;
+          const n = Math.min(7, Math.max(3, Math.ceil(l / 0.2)));
+          return metodo === "tchebycheff" ? Math.min(7, Math.max(5, n)) : n;
+        }
+        function malla(s = {}) {
+          if (s.forma === "circ") {
+            const d = num(s.diametro);
+            if (!(d > 0)) return null;
+            const area = Math.PI * d * d / 4;
+            const metodo2 = s.metodo === "tchebycheff" ? "tchebycheff" : "iguales";
+            let radios;
+            if (metodo2 === "tchebycheff") {
+              const f = [0.032, 0.135, 0.321];
+              radios = f.map((x) => (0.5 - x) * d);
+            } else {
+              const n = Math.max(2, Math.round(num(s.anillos) || Math.min(4, Math.max(2, Math.ceil(d / 0.3)))));
+              radios = Array.from({ length: n }, (_, i) => d / 2 * Math.sqrt((2 * (i + 1) - 1) / (2 * n)));
+            }
+            const puntos2 = [];
+            for (const angulo of [0, 90]) for (const r of radios) {
+              puntos2.push({ r: redondea(r, 4), angulo });
+              puntos2.push({ r: redondea(r, 4), angulo: angulo + 180 });
+            }
+            return { forma: "circ", metodo: metodo2, puntos: puntos2, diametros: 2, area, nRadios: radios.length };
+          }
+          const a = num(s.ancho);
+          const h = num(s.alto);
+          if (!(a > 0 && h > 0)) return null;
+          const metodo = s.metodo === "tchebycheff" ? "tchebycheff" : "iguales";
+          const nx = Math.round(num(s.lineasAncho) || lineasPorLado(a, metodo));
+          const ny = Math.round(num(s.lineasAlto) || lineasPorLado(h, metodo));
+          const px = posicionesLado(nx, metodo);
+          const py = posicionesLado(ny, metodo);
+          if (!px || !py) return null;
+          const puntos = [];
+          py.forEach((fy, j) => px.forEach((fx, i) => puntos.push({ x: redondea(fx * a, 4), y: redondea(fy * h, 4), fila: j + 1, columna: i + 1 })));
+          return { forma: "rect", metodo, puntos, filas: ny, columnas: nx, area: a * h };
+        }
+        const mediaDe = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+        const desvTipica = (v) => {
+          if (v.length < 2) return 0;
+          const m = mediaDe(v);
+          return Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / (v.length - 1));
+        };
+        const T95 = [
+          null,
+          12.706,
+          4.303,
+          3.182,
+          2.776,
+          2.571,
+          2.447,
+          2.365,
+          2.306,
+          2.262,
+          2.228,
+          2.201,
+          2.179,
+          2.16,
+          2.145,
+          2.131,
+          2.12,
+          2.11,
+          2.101,
+          2.093,
+          2.086,
+          2.08,
+          2.074,
+          2.069,
+          2.064,
+          2.06,
+          2.056,
+          2.052,
+          2.048,
+          2.045,
+          2.042
+        ];
+        const t95 = (gl) => gl < 1 ? null : gl <= 30 ? T95[gl] : 2;
+        function areaSeccion(s) {
+          if (!s) return null;
+          if (s.forma === "circ") {
+            const d = num(s.diametro);
+            return d > 0 ? Math.PI * d * d / 4 : null;
+          }
+          const a = num(s.ancho);
+          const h = num(s.alto);
+          return a > 0 && h > 0 ? a * h : null;
+        }
+        function calcular(e = {}) {
+          const pasos = [];
+          const avisos = [];
+          const tipo = e.instrumento && e.instrumento.tipo || (e.presionesDinamicas ? "pitot" : "paletas");
+          let rhoReal = null;
+          const rhoCal = DENSIDAD_CALIBRACION;
+          if (e.aire && num(e.aire.temperatura) !== null) {
+            rhoReal = densidadAire(e.aire);
+            pasos.push({
+              id: "densidad",
+              titulo: "Densidad del aire en la medida",
+              formula: "\u03C1 = p / (R\xB7T)",
+              numeros: `\u03C1 = ${cifra(rhoReal.presion, 0)} / (287,05 \xD7 ${cifra(rhoReal.temperatura + 273.15, 2)}) = ${cifra(rhoReal.rho, 4)} kg/m\xB3` + (rhoReal.deAltitud ? ` (presi\xF3n de la altitud ${cifra(num(e.aire.altitud) || 0, 0)} m)` : ""),
+              resultado: rhoReal.rho,
+              unidad: "kg/m\xB3",
+              fuente: FUENTES.gasIdeal
+            });
+          } else {
+            avisos.push("Sin temperatura del aire se supone la de calibraci\xF3n (20 \xB0C, 101 325 Pa, 1,204 kg/m\xB3).");
+          }
+          const rho = rhoReal ? rhoReal.rho : rhoCal;
+          let v = [];
+          if (tipo === "pitot") {
+            const dps = (e.presionesDinamicas || []).map(num).filter((x) => x !== null && x >= 0);
+            v = dps.map((dp) => velocidadDePitot(dp, rho));
+            pasos.push({
+              id: "pitot",
+              titulo: "Velocidad de cada punto a partir de la presi\xF3n din\xE1mica",
+              formula: "v = \u221A(2\xB7\u0394p / \u03C1)",
+              numeros: dps.map((dp, i) => `v${i + 1} = \u221A(2 \xD7 ${cifra(dp, 1)} / ${cifra(rho, 4)}) = ${cifra(v[i], 2)} m/s`).join(" \xB7 "),
+              resultado: null,
+              unidad: "m/s",
+              fuente: FUENTES.bernoulli
+            });
+          } else {
+            v = (e.lecturas || []).map(num).filter((x) => x !== null && x >= 0);
+          }
+          if (!v.length) return { ok: false, error: "Faltan las lecturas de velocidad.", pasos, avisos };
+          if (tipo === "hilo" && rhoReal) {
+            const f = rhoCal / rho;
+            const antes = v.slice();
+            v = v.map((x) => x * f);
+            pasos.push({
+              id: "corrDensidad",
+              titulo: "Correcci\xF3n de la lectura del anem\xF3metro t\xE9rmico por densidad",
+              formula: "v_real = v_le\xEDda \xB7 \u03C1_calibraci\xF3n / \u03C1_real",
+              numeros: `factor = ${cifra(rhoCal, 3)} / ${cifra(rho, 4)} = ${cifra(f, 4)} \u2192 media ${cifra(mediaDe(antes), 3)} \u2192 ${cifra(mediaDe(v), 3)} m/s`,
+              resultado: f,
+              unidad: "",
+              fuente: { id: "manualHilo", cita: "Manual del fabricante del anem\xF3metro t\xE9rmico (la velocidad m\xE1sica se convierte a volum\xE9trica con \u03C1_cal/\u03C1_real)", contrastada: false, motivo: "Depende del aparato: leer el manual del instrumento." }
+            });
+          } else if (tipo === "hilo") {
+            avisos.push("Anem\xF3metro t\xE9rmico sin temperatura del aire: no se puede corregir la densidad.");
+          }
+          const n = v.length;
+          const vMedia = mediaDe(v);
+          const s = desvTipica(v);
+          pasos.push({
+            id: "media",
+            titulo: "Velocidad media de la secci\xF3n",
+            formula: "v\u0304 = \u03A3v\u1D62 / n",
+            numeros: `v\u0304 = ${v.map((x) => cifra(x, 2)).join(" + ")} / ${n} = ${cifra(vMedia, 3)} m/s (desviaci\xF3n t\xEDpica ${cifra(s, 3)} m/s)`,
+            resultado: vMedia,
+            unidad: "m/s",
+            fuente: { ...FUENTES.iso3966, cita: `${FUENTES.iso3966.cita}; ${FUENTES.une12599.cita}` }
+          });
+          if (n < 4) avisos.push("Menos de 4 puntos: la media de la secci\xF3n es poco fiable. Mide en la malla completa.");
+          const k = num(e.factor) || 1;
+          let vUtil = vMedia;
+          if (k !== 1) {
+            vUtil = vMedia * k;
+            pasos.push({
+              id: "factor",
+              titulo: "Factor de correcci\xF3n del aparato",
+              formula: "v_c = k \xB7 v\u0304",
+              numeros: `v_c = ${cifra(k, 4)} \xD7 ${cifra(vMedia, 3)} = ${cifra(vUtil, 3)} m/s`,
+              resultado: vUtil,
+              unidad: "m/s",
+              fuente: { id: "factorAparato", cita: "Factor k o hoja de calibraci\xF3n del aparato / del fabricante de la rejilla", contrastada: false, motivo: "Es un dato del fabricante: se copia de su ficha." }
+            });
+          }
+          let area;
+          let deArea;
+          const ak = num(e.areaEfectiva);
+          if (ak > 0) {
+            area = ak;
+            deArea = "ef";
+            pasos.push({
+              id: "area",
+              titulo: "\xC1rea efectiva de la rejilla o difusor (Ak)",
+              formula: "A = Ak (dato del fabricante)",
+              numeros: `A = ${cifra(ak, 4)} m\xB2`,
+              resultado: area,
+              unidad: "m\xB2",
+              fuente: { id: "ak", cita: "Ficha t\xE9cnica del terminal: \xE1rea efectiva / factor Ak", contrastada: false, motivo: "Dato del fabricante." }
+            });
+          } else if (e.seccion && e.seccion.forma === "circ" && num(e.seccion.diametro) > 0) {
+            const d = num(e.seccion.diametro);
+            area = areaSeccion(e.seccion);
+            deArea = "circ";
+            pasos.push({
+              id: "area",
+              titulo: "\xC1rea de la secci\xF3n circular",
+              formula: "A = \u03C0\xB7D\xB2/4",
+              numeros: `A = \u03C0 \xD7 ${cifra(d, 3)}\xB2 / 4 = ${cifra(area, 4)} m\xB2`,
+              resultado: area,
+              unidad: "m\xB2",
+              fuente: null
+            });
+          } else if (e.seccion && num(e.seccion.ancho) > 0 && num(e.seccion.alto) > 0) {
+            const a = num(e.seccion.ancho);
+            const h = num(e.seccion.alto);
+            area = a * h;
+            deArea = "rect";
+            pasos.push({
+              id: "area",
+              titulo: "\xC1rea de la secci\xF3n rectangular",
+              formula: "A = ancho \xB7 alto",
+              numeros: `A = ${cifra(a, 3)} \xD7 ${cifra(h, 3)} = ${cifra(area, 4)} m\xB2`,
+              resultado: area,
+              unidad: "m\xB2",
+              fuente: null
+            });
+            if (e.terminal) avisos.push("En una rejilla o difusor la cuenta con el \xE1rea geom\xE9trica sale 2-4 veces alta: usa el \xE1rea efectiva Ak del fabricante.");
+          } else {
+            return { ok: false, error: "Falta la secci\xF3n (ancho \xD7 alto, di\xE1metro) o el \xE1rea efectiva Ak.", pasos, avisos };
+          }
+          const q = vUtil * area * 3600;
+          pasos.push({
+            id: "caudal",
+            titulo: "Caudal",
+            formula: "Q = v \xB7 A \xB7 3600",
+            numeros: `Q = ${cifra(vUtil, 3)} \xD7 ${cifra(area, 4)} \xD7 3600 = ${cifra(q, 0)} m\xB3/h`,
+            resultado: q,
+            unidad: "m\xB3/h",
+            fuente: null
+          });
+          const ins = e.instrumento || {};
+          const relIns = num(ins.precisionRel) !== null ? num(ins.precisionRel) : 0.03;
+          const absIns = num(ins.precisionAbs) !== null ? num(ins.precisionAbs) : 0.03;
+          const uIns = (relIns * vUtil + absIns) / SQRT3;
+          const uEsp = n > 1 ? s / Math.sqrt(n) : 0;
+          const uV = Math.sqrt(uIns ** 2 + uEsp ** 2);
+          const urV = uV / vUtil;
+          let urA = 0;
+          if (deArea === "rect") {
+            const dl = num(e.dimensionIncertidumbre) !== null ? num(e.dimensionIncertidumbre) : 5e-3;
+            const a = num(e.seccion.ancho);
+            const h = num(e.seccion.alto);
+            urA = Math.sqrt((dl / SQRT3 / a) ** 2 + (dl / SQRT3 / h) ** 2);
+          } else if (deArea === "circ") {
+            const dl = num(e.dimensionIncertidumbre) !== null ? num(e.dimensionIncertidumbre) : 5e-3;
+            urA = 2 * dl / SQRT3 / num(e.seccion.diametro);
+          } else {
+            urA = 0.05 / SQRT3;
+          }
+          const urRho = tipo === "hilo" && !rhoReal ? 0.05 / SQRT3 : 0.01 / SQRT3;
+          const urQ = Math.sqrt(urV ** 2 + urA ** 2 + (tipo === "pitot" || tipo === "hilo" ? urRho ** 2 : 0));
+          const U = 2 * urQ;
+          pasos.push({
+            id: "incertidumbre",
+            titulo: "Incertidumbre expandida del caudal (k = 2, \u2248 95 %)",
+            formula: "u(v)\xB2 = u_instrumento\xB2 + u_puntos\xB2;  u(Q)/Q = \u221A( (u(v)/v)\xB2 + (u(A)/A)\xB2 [+ (u(\u03C1)/\u03C1)\xB2] );  U = 2\xB7u",
+            numeros: `u_instr = (${cifra(relIns * 100, 1)} % \xD7 ${cifra(vUtil, 2)} + ${cifra(absIns, 2)}) / \u221A3 = ${cifra(uIns, 3)} m/s \xB7 u_puntos = s/\u221An = ${cifra(uEsp, 3)} m/s \xB7 u(v)/v = ${cifra(urV * 100, 2)} % \xB7 u(A)/A = ${cifra(urA * 100, 2)} % \u2192 U = \xB1${cifra(U * 100, 1)} % (\xB1${cifra(U * q, 0)} m\xB3/h)`,
+            resultado: U,
+            unidad: "fracci\xF3n",
+            fuente: FUENTES.gum
+          });
+          const out = {
+            ok: true,
+            caudal: q,
+            vMedia,
+            vUtil,
+            area,
+            n,
+            desviacionTipica: s,
+            incertidumbre: { rel: U, abs: U * q },
+            tipo,
+            densidad: rho,
+            pasos,
+            avisos
+          };
+          const qp = num(e.proyecto);
+          if (qp > 0) {
+            const dev = (q - qp) / qp;
+            out.desviacion = dev;
+            const tol = num(e.tolerancia);
+            let veredicto = null;
+            let texto = "";
+            if (tol !== null) {
+              if (Math.abs(dev) + U <= tol) {
+                veredicto = "apto";
+                texto = `|${cifra(dev * 100, 1)} %| + U ${cifra(U * 100, 1)} % \u2264 \xB1${cifra(tol * 100, 0)} %: cumple aun en el peor caso de la incertidumbre.`;
+              } else if (Math.abs(dev) - U > tol) {
+                veredicto = "noApto";
+                texto = `|${cifra(dev * 100, 1)} %| \u2212 U ${cifra(U * 100, 1)} % > \xB1${cifra(tol * 100, 0)} %: no cumple ni descontando la incertidumbre.`;
+              } else {
+                veredicto = "aRevisar";
+                texto = `Con ${cifra(dev * 100, 1)} % y U \xB1${cifra(U * 100, 1)} % no se puede afirmar ni que cumple ni que no (tolerancia \xB1${cifra(tol * 100, 0)} %): repetir con m\xE1s puntos o con un aparato m\xE1s preciso.`;
+              }
+              out.veredicto = veredicto;
+            }
+            pasos.push({
+              id: "desviacion",
+              titulo: "Desviaci\xF3n contra proyecto",
+              formula: "desv = (Q_medido \u2212 Q_proyecto) / Q_proyecto",
+              numeros: `desv = (${cifra(q, 0)} \u2212 ${cifra(qp, 0)}) / ${cifra(qp, 0)} = ${cifra(dev * 100, 1)} %` + (texto ? ` \xB7 ${texto}` : ""),
+              resultado: dev,
+              unidad: "fracci\xF3n",
+              fuente: tol !== null ? { ...FUENTES.rite231, cita: `${FUENTES.rite231.cita}. El RITE no fija el n\xFAmero: la tolerancia de \xB1${cifra(tol * 100, 0)} % es la de la obra / del proyecto` } : FUENTES.rite232
+            });
+            if (veredicto === "aRevisar") avisos.push(texto);
+          }
+          return out;
+        }
+        function fuentesDe(resultado) {
+          const vistas = /* @__PURE__ */ new Map();
+          for (const p of resultado && resultado.pasos || []) if (p.fuente && !vistas.has(p.fuente.id)) vistas.set(p.fuente.id, p.fuente);
+          return [...vistas.values()];
+        }
+        (function exportar(API) {
+          if (typeof module !== "undefined" && module.exports) module.exports = API;
+          if (typeof window !== "undefined") window.CAUDAL_VEL = API;
+        })({
+          FUENTES,
+          TCHEBYCHEFF,
+          DENSIDAD_CALIBRACION,
+          densidadAire,
+          velocidadDePitot,
+          posicionesLado,
+          lineasPorLado,
+          malla,
+          areaSeccion,
+          calcular,
+          fuentesDe,
+          t95
+        });
+      })();
+    }
+  });
+
   // shared/commissioning/factoresKTrox.js
   var require_factoresKTrox = __commonJS({
     "shared/commissioning/factoresKTrox.js"(exports, module) {
@@ -20289,6 +20755,10 @@ globalThis.CX_VARIANTE="cxobra";
            se pone a mano o se mide con balómetro: nada de un Ak de ejemplo. */
         rejillaRectImp: { marca: "Otro", modelo: "Reja rectangular", variante: "Impulsi\xF3n \xB7 Ak a mano", nombre: "Reja rectangular de impulsi\xF3n (Ak a mano)", circuito: "impulsion", modo: "ak", ak: null, k: null, propio: true },
         rejillaRectRet: { marca: "Otro", modelo: "Reja rectangular", variante: "Retorno \xB7 Ak a mano", nombre: "Reja rectangular de retorno (Ak a mano)", circuito: "retorno", modo: "ak", ak: null, k: null, propio: true },
+        /* La reja, válvula o difusor CIRCULAR (1-dic-2026, JC): se mide por su Ø y su área libre es π·D²/4, o el Ak de la
+           ficha si se pone a mano (con su fuente). */
+        bocaCircImp: { marca: "Otro", modelo: "Boca circular (\xD8)", variante: "Impulsi\xF3n \xB7 \xE1rea \u03C0\xB7D\xB2/4", nombre: "Boca circular de impulsi\xF3n (\xD8, \xE1rea \u03C0\xB7D\xB2/4)", circuito: "impulsion", modo: "ak", ak: null, k: null, propio: true },
+        bocaCircRet: { marca: "Otro", modelo: "Boca circular (\xD8)", variante: "Retorno \xB7 \xE1rea \u03C0\xB7D\xB2/4", nombre: "Boca circular de retorno (\xD8, \xE1rea \u03C0\xB7D\xB2/4)", circuito: "retorno", modo: "ak", ak: null, k: null, propio: true },
         /* Rejas ficticias a fin de conducto (JC, 16-nov; las crea el Gestor en la misma base): sin este tipo caerían en un difusor de impulsión. */
         rejaFinConductoImp: { marca: "Otro", modelo: "Reja fin de conducto", variante: "Impulsi\xF3n \xB7 ficticia, \xE1rea \xFAtil 1", nombre: "Reja fin de conducto de impulsi\xF3n (ficticia)", circuito: "impulsion", modo: "ak", ak: null, k: null, propio: true, oculto: true },
         rejaFinConductoRet: { marca: "Otro", modelo: "Reja fin de conducto", variante: "Retorno \xB7 ficticia, \xE1rea \xFAtil 1", nombre: "Reja fin de conducto de retorno (ficticia)", circuito: "retorno", modo: "ak", ak: null, k: null, propio: true, oculto: true }
@@ -20857,6 +21327,7 @@ globalThis.CX_VARIANTE="cxobra";
         }
       })();
       var CAT_AK_DIF = typeof __require !== "undefined" ? require_catalogoAk() : window.CATALOGO_AK;
+      var CAUDAL_VEL_DIF = typeof __require !== "undefined" ? require_caudalVelocidades() : typeof window !== "undefined" ? window.CAUDAL_VEL : null;
       var FACTORES_K_DIF = typeof __require !== "undefined" ? require_factoresKTrox() : typeof window !== "undefined" ? window.FACTORES_K_TROX : null;
       function factoresKPuntoDif(p) {
         const t = tipoDif(p && p.tipo);
@@ -20946,6 +21417,9 @@ globalThis.CX_VARIANTE="cxobra";
           k: k !== null && k > 0 ? k : null,
           largo: medidaDif(p.largo),
           alto: medidaDif(p.alto),
+          /* BOCA CIRCULAR (1-dic-2026, JC: «las rejas de extracción y tal también pueden ser circulares»): su Ø en mm, tal cual;
+             nunca se convierte en un rectángulo equivalente. Solo se guarda si lo hay (las bocas de antes no cambian). */
+          ...medidaDif(p.diametro) ? { diametro: medidaDif(p.diametro) } : {},
           tamano: p.tamano === null || p.tamano === void 0 ? null : String(p.tamano).trim().slice(0, 20) || null,
           lecturas: p.lecturas === null || p.lecturas === void 0 ? "" : String(p.lecturas).slice(0, 120),
           velocidad: v !== null && v >= 0 ? v : null,
@@ -21079,6 +21553,11 @@ globalThis.CX_VARIANTE="cxobra";
           const v = akTablaDif(t.tabla, p.largo, p.alto, p.tamano);
           return { modo, valor: v, origen: v ? "tabla" : null };
         }
+        const diametro = medidaDif(p.diametro);
+        if (diametro && modo === "ak" && !t.tabla && t.propio && CAUDAL_VEL_DIF) {
+          const area = CAUDAL_VEL_DIF.areaSeccion({ forma: "circ", diametro: diametro / 1e3 });
+          return { modo, valor: area, origen: area ? "circular" : null };
+        }
         if (p.medidaPlano && typeof p.medidaPlano === "object") return { modo, valor: null, origen: null };
         return { modo, valor: t.modo === "ak" ? t.ak : null, origen: t.modo === "ak" && t.ak ? "catalogo" : null };
       }
@@ -21110,6 +21589,7 @@ globalThis.CX_VARIANTE="cxobra";
       }
       function claveTamanoPuntoDif(p) {
         if (p && p.largo && p.alto) return `${p.largo}\xD7${p.alto}`;
+        if (p && p.diametro) return `\xD8${p.diametro}`;
         return p && p.tamano ? p.tamano : "";
       }
       function mismoGrupoAkDif(p, tipo, clave) {
@@ -27544,7 +28024,7 @@ ${obsO}` : obsO).slice(0, 4e3);
           const fichas = [];
           for (const u of unidades) {
             const pm = u.pm || { fichas: [] };
-            pm.fichas.forEach((f, i) => {
+            (Array.isArray(pm.fichas) ? pm.fichas : []).forEach((f, i) => {
               const k = f.clave && f.plantilla ? `${f.clave}|${f.plantilla}` : `${u.id}|${i}`;
               if (vistas.has(k)) return;
               vistas.add(k);
@@ -41340,9 +41820,9 @@ ${a.texto}` : a.texto;
     }
   });
 
-  // node_modules/fflate/lib/browser.cjs
+  // ../Vidaire_Obras/node_modules/fflate/lib/browser.cjs
   var require_browser = __commonJS({
-    "node_modules/fflate/lib/browser.cjs"(exports) {
+    "../Vidaire_Obras/node_modules/fflate/lib/browser.cjs"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       exports.deflate = deflate;
@@ -57533,7 +58013,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/tslib/tslib.es6.js
+  // ../Vidaire_Obras/node_modules/tslib/tslib.es6.js
   var tslib_es6_exports = {};
   __export(tslib_es6_exports, {
     __assign: () => __assign,
@@ -57838,7 +58318,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
   }
   var import_buffer_global8, extendStatics, __assign;
   var init_tslib_es6 = __esm({
-    "node_modules/tslib/tslib.es6.js"() {
+    "../Vidaire_Obras/node_modules/tslib/tslib.es6.js"() {
       import_buffer_global8 = __toESM(require_buffer_global());
       extendStatics = function(d, b) {
         extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
@@ -57861,9 +58341,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/base64.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/base64.js
   var require_base64 = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/base64.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/base64.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -57931,9 +58411,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/strings.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/strings.js
   var require_strings = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/strings.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/strings.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -58084,9 +58564,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/arrays.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/arrays.js
   var require_arrays = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/arrays.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/arrays.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -58215,9 +58695,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/async.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/async.js
   var require_async = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/async.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/async.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -58232,9 +58712,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/unicode.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/unicode.js
   var require_unicode = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/unicode.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/unicode.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -58375,9 +58855,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/numbers.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/numbers.js
   var require_numbers = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/numbers.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/numbers.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -58418,9 +58898,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/errors.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/errors.js
   var require_errors = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/errors.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/errors.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -58431,9 +58911,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/utils/common.js
+  // ../Vidaire_Obras/node_modules/pako/lib/utils/common.js
   var require_common = __commonJS({
-    "node_modules/pako/lib/utils/common.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/utils/common.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var TYPED_OK = typeof Uint8Array !== "undefined" && typeof Uint16Array !== "undefined" && typeof Int32Array !== "undefined";
@@ -58523,9 +59003,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/trees.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/trees.js
   var require_trees = __commonJS({
-    "node_modules/pako/lib/zlib/trees.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/trees.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var utils = require_common();
@@ -59166,9 +59646,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/adler32.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/adler32.js
   var require_adler32 = __commonJS({
-    "node_modules/pako/lib/zlib/adler32.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/adler32.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       function adler32(adler, buf, len, pos) {
@@ -59189,9 +59669,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/crc32.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/crc32.js
   var require_crc32 = __commonJS({
-    "node_modules/pako/lib/zlib/crc32.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/crc32.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       function makeTable() {
@@ -59218,9 +59698,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/messages.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/messages.js
   var require_messages = __commonJS({
-    "node_modules/pako/lib/zlib/messages.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/messages.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       module.exports = {
@@ -59246,9 +59726,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/deflate.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/deflate.js
   var require_deflate = __commonJS({
-    "node_modules/pako/lib/zlib/deflate.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/deflate.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var utils = require_common();
@@ -60296,9 +60776,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/utils/strings.js
+  // ../Vidaire_Obras/node_modules/pako/lib/utils/strings.js
   var require_strings2 = __commonJS({
-    "node_modules/pako/lib/utils/strings.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/utils/strings.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var utils = require_common();
@@ -60439,9 +60919,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/zstream.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/zstream.js
   var require_zstream = __commonJS({
-    "node_modules/pako/lib/zlib/zstream.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/zstream.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       function ZStream() {
@@ -60462,9 +60942,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/deflate.js
+  // ../Vidaire_Obras/node_modules/pako/lib/deflate.js
   var require_deflate2 = __commonJS({
-    "node_modules/pako/lib/deflate.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/deflate.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var zlib_deflate = require_deflate();
@@ -60624,9 +61104,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/inffast.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/inffast.js
   var require_inffast = __commonJS({
-    "node_modules/pako/lib/zlib/inffast.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/inffast.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var BAD = 30;
@@ -60854,9 +61334,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/inftrees.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/inftrees.js
   var require_inftrees = __commonJS({
-    "node_modules/pako/lib/zlib/inftrees.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/inftrees.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var utils = require_common();
@@ -61171,9 +61651,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/inflate.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/inflate.js
   var require_inflate = __commonJS({
-    "node_modules/pako/lib/zlib/inflate.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/inflate.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var utils = require_common();
@@ -62411,9 +62891,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/constants.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/constants.js
   var require_constants = __commonJS({
-    "node_modules/pako/lib/zlib/constants.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/constants.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       module.exports = {
@@ -62459,9 +62939,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/gzheader.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/gzheader.js
   var require_gzheader = __commonJS({
-    "node_modules/pako/lib/zlib/gzheader.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/gzheader.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       function GZheader() {
@@ -62480,9 +62960,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/inflate.js
+  // ../Vidaire_Obras/node_modules/pako/lib/inflate.js
   var require_inflate2 = __commonJS({
-    "node_modules/pako/lib/inflate.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/inflate.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var zlib_inflate = require_inflate();
@@ -62655,9 +63135,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/index.js
+  // ../Vidaire_Obras/node_modules/pako/index.js
   var require_pako = __commonJS({
-    "node_modules/pako/index.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/index.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var assign = require_common().assign;
@@ -62670,9 +63150,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/utils.js
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/utils.js
   var require_utils = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/utils.js"(exports) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/utils.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -62733,107 +63213,107 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Courier-Bold.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-Bold.compressed.json
   var require_Courier_Bold_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Courier-Bold.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-Bold.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Courier-BoldOblique.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-BoldOblique.compressed.json
   var require_Courier_BoldOblique_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Courier-BoldOblique.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-BoldOblique.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Courier-Oblique.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-Oblique.compressed.json
   var require_Courier_Oblique_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Courier-Oblique.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-Oblique.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Courier.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier.compressed.json
   var require_Courier_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Courier.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier.compressed.json"(exports, module) {
       module.exports = "eJyFWdtSGzkQ/RXXPO1WmZSBEAJvjnESb8AmGENCKg+ypj3Wohk5ugAmlX9fzUCyW6s+ysuUfVqXvh61Zr4XI1PX1PjiuLg6C05U1Ns/Ojx42TsYHB4eFf3irWn8VNQUB4xMsIpsCwatU1DUSm8T+JpUtW7XP6NShToiEy+0ksOm0nHkIP53b9UDlefKy3Vx7G2gfjFaCyukJzundu74wVNTUnlhatE8a/XmjXkojr/s7O33d/YOBv3D3YP+68HB136xiEOtVg2dG6e8Mk1xvLM7GPxHcLlW8rYh54rjOLO4Iuu6YcVgsP9iMBjELabGK/lkymZrWxt6f8g/e7tHr4/68Xk06J673XOve+53z8PesDRL6s23zlPtepNGGrsxVngqX/R6Q617F+1qrndBjuxdRONu4ziqVE01l2vqHNgtMveiKYUtf0rjwJHYvH/26MGrvX7x6ee/l3uv+sXQydZPtjh+tXfUL07o1/+d3YPDfjH35fvrOHO3+3n1/LN19hl5q2T0x5fvxfWnOL/11zQq4jYiuuFH/38wPUgt6hT/Fkw0dKlTSRPqZevnqkllpdFa2BTfkJVtdiYCUUeRi94BGnQBY9YTlhpNKyQC04RrV3S3zCwdXIrKWFQihdfbzZoY66MpyjCWOC3cOoUfyZoUNQ0TJX/PjPRrS8zYVSxZBlV3zFinHhiQ7jjriPdpoziFpdGGWcNRrYBIt1WcbvotCCYHK0uxDhkzvwVyHVOksWd0H6bQmxQapdBJCo1T6G0KvUuh9yk0SaG/UuhDCp2m0FkKTVNolkLnKfQxhS5SaJ5Clym0SKGrFLpOoU8p9DmFblJoGU+iW/I8bSyjDNTp8zzIKVIpqawMDIuGlrRdPDiYEun4jVeG4ZwlU2MM/zIVxHABU1AMy6WQSqG/U4ihV6aEGW8xVcvQ3oZxZQox3MDQC+P7kEJ3KXSfQgyTbhnS5/MLJMKSO0y78bls9EqX8KgvzT3jZ/50bo9L3fYraQq1XR3Ls1vu7FhpYxV7HoBVZLDxGJeMA7uycarrOmHXwnuzCipKagMooBV3C/9GDFy/YqpjxSR+bORYmilFVXFH2hPOtmJPDUcbO7LE1H7shURlxYYjtdj6E2PFv+5dCpfxcF4KXPQrAEBOWquNU0yhRkv92gTUKT4d+nxqRwdwrY+QwXONS8fkK01MOYO6qoW0XA4vLXEbl8YLyddbGa9axNpv2SqU8SoWG26Gu0NTCRtqLQKzjalik8mwtBSsHVTzCTtkWh5jy1Xs8fim8BQcsDOE8xvUkeSCZncQvL/b3pKpTg32NQhnVo+lGa+yMeWZoE1wPAmknwBJE/IRJRC6z1iDUt0pLps/A82GucoQYNIiN2kLJrnu2oVqhHJLLvg6WWA3CFQMC6BdQBPGeJOTSBDc/SNrqPz5voLZClGOBHkgeL9MswpolKOAUS+zq43QaoBVxxmedMBMBwlRgd21eaSmYgQXYIt3WSNDtkhywiEKqQWKSGjrTcZzl2tjmcVmaPcL4Lc5wEug7QJtEPjM7N5tuNA1OExPNAMpOEQ4oNU6aK82mmkzAzDwEhgYWy2vhC7VirldbTE1TME+Kpcs42yaZU4dLJJAjwbRIAroFDhoAhZq37zFhoF7/ba05pYa9g5kqVIOdL3vQLAnOUYJsar5q8gY5JQFBhnkmRsw4QZ47PklF3gFNvZMhzKCpKCzvOVR6wdPRyQYovYhk5XAwY+oNNDeMxQRdPSgSDm0MzZilm1LgIUnpD0TK8+TtL83GUbEqtXMKw0FNDL5PnOMXF+CDqfj8ZjANiYyo9o8k698Rn7I5vEpCJy3oqRaWEZzyrDCBHhpghLnFGgdnbYWmjkZ2psJKHCTy6gGdE2L38QP+IeQQRXg0mjQc1S5oPJOmGdDN8trXkaW4L52GBCiEVAiQDYvleTCcAIWsllrpiA+BuAX+bTOSodgzSHkaL7nmoF1HjMVMkanPdr7NmsKaAQm2VIAKvj85cZUbbwbw70fwVwasCguhb5W5S+03EH+CIxqsktFl+MTQqEaH4f2O+TXfvGBbHMulG2/Hn/98Q/b2xEO";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Bold.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Bold.compressed.json
   var require_Helvetica_Bold_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Bold.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Bold.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Helvetica-BoldOblique.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-BoldOblique.compressed.json
   var require_Helvetica_BoldOblique_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Helvetica-BoldOblique.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-BoldOblique.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Oblique.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Oblique.compressed.json
   var require_Helvetica_Oblique_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Oblique.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Oblique.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Helvetica.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica.compressed.json
   var require_Helvetica_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Helvetica.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Times-Bold.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Bold.compressed.json
   var require_Times_Bold_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Times-Bold.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Bold.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Times-BoldItalic.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-BoldItalic.compressed.json
   var require_Times_BoldItalic_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Times-BoldItalic.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-BoldItalic.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Times-Italic.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Italic.compressed.json
   var require_Times_Italic_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Times-Italic.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Italic.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Times-Roman.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Roman.compressed.json
   var require_Times_Roman_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Times-Roman.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Roman.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Symbol.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Symbol.compressed.json
   var require_Symbol_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Symbol.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Symbol.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/ZapfDingbats.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/ZapfDingbats.compressed.json
   var require_ZapfDingbats_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/ZapfDingbats.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/ZapfDingbats.compressed.json"(exports, module) {
       module.exports = "eJxtmNtu20YQhl+F4FULyMGeD7pz3AY1ChtG7NpFA18w1NomIlECSRcxgrx7SVk7+wOdG8H5OJydf2Z2d5gf9cV+t0v9VK/r+6vXsXlOlbHe28paq229qj/t++m62aXZ4J/m8PRb1z9/baZxefK63Z6eXN5dVMvTCh83u277xr/6kLrnl2XNq7TpXnczuZyabdee98/b2VzM/x4/dd/T5qab2pd6PQ2vaVVfvDRD005puE3Lu7eH1HbN9hTjx4/77/X6y5lcnUmjVzHIVVDicVX/1W/SsO36dLMfu6nb9/X6TAoBD+5euvZbn8axXtuZ36dhPJrVQqgPQoh5hev91LWLkIv94W1Ygq9+aX+tZAx2tfz64284/sblN/rqfLP/mqrbt3FKu7G67Nv9cNgPzZQ2H6rz7bb6vLgZq89pTMO/M/xfEqturJpqSM/d7GJIm2oamk3aNcO3av80O5xh3yyKmm1193ZIT02bqovTKjP+MAf++7zsZvZ3276kYyWWXB0z99S18/PbafPHQ71W4fjn/fxnFO+ZvkrT0LVzTr78qB/+nk38bHM9exgP8zr1z9U7jt6840YW5uSJKcZOCaBBnKgm5mU8MVNYyMwWFvO7Ukagkmgg6sDWQ5yFFqjzUrLEaQ3BEmiwNsMSaZS0vgWfOkPHWQowNeTUc0kumnxZvsgPxlGai6VTGUqAVCTQ6QkWnc77DKEiLktSUBJKqHIQZ86d8gCpHYoiEzMsb1ubYy8vW50DChB5ZhGqrijD0EqUIeiaEHIfCg5Kpuu0ApiToaGPSY0uaQsyr65L2oKi1yFt1PLaQ3lzfXTgXodGoJYzglndSLDMPg1sTPJpQJHJigw0QrGERqD9YhyTOgONQDUyuF1zaxuokc/BW2ztXCMrGZ9WMW1oQZHIXWNBkSCfRZEL5BMUiZw6CzVSFCfUSGZFNjIldoKDkonTKQiJIGzWmFd3BizJJ9SINoLDriOfUCOZS+zg+KGD1qGiLNMLxtJD1/ns00ON6EzyUCM6vbxhoBKaqbG3DFQCNiL1iHccBPV0DHhQH/JW8EW90dkyFKGywCJU0WkVSvSGeiSUODWFFD0HYdPQVoiRgfPMA+/nnRgiAyNYSjpWNQcNSMrtFCUH4ZIRpSCWocFCSuhCEY6hoUClc0WC52BJlCYYLQdhN+hygRRRlo5BKRRLS6oihSqh+ZzzRGG1Mo4Iz1LoP0qsxDGFzk0JE42ji0jCPejomJKCuwil4m5CiRMEUMVSzVLDUstSx1Juc0oVWMpqY295qVltmtWmWW2a1aZZbZrVplltmtWmWW2G1WZYbYbVZlhthtVmWG2G1WZYbYbVZlhtltVmWW2W1WZZbZbVZlltltVmWW2W1QYjQCh7E2aAQHeGhCFgPoNoy8KNb2wxBhmGKBxoUZXlLGsLI6AsftEDHV0wIURVbANLcTKlGGBIKPOAxCmhePCKUwFzAmpDFRQvjA9R06Hq8TONvshgKDCuRAZTXigUxjxNFfKRo3CLhnIJBMFRvMZpqpNBMlQJzGT5WFQMVQI/AikPMIhEU1aDjqJvQwmjSHB05cC9jbYwc5UtAHNLhDw41ha+lEqF4JaH3gmB61SYcqInxTDmQK8v08vjqv4zDf1N0w3Lf4A8/vwPpfK11w==";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Font.js
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Font.js
   var require_Font = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Font.js"(exports) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Font.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -62928,16 +63408,16 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/all-encodings.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/all-encodings.compressed.json
   var require_all_encodings_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/all-encodings.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/all-encodings.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Encoding.js
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js
   var require_Encoding = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Encoding.js"(exports) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -62983,9 +63463,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/index.js
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/index.js
   var require_lib = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       function __export2(m) {
@@ -62997,9 +63477,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/objects.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/objects.js
   var require_objects = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/objects.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/objects.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -63020,9 +63500,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/validators.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/validators.js
   var require_validators = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/validators.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/validators.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -63206,9 +63686,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/pdfDocEncoding.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/pdfDocEncoding.js
   var require_pdfDocEncoding = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/pdfDocEncoding.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/pdfDocEncoding.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -63273,9 +63753,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/Cache.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/Cache.js
   var require_Cache = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/Cache.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/Cache.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -63307,9 +63787,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/index.js
   var require_utils2 = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -63331,9 +63811,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/errors.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/errors.js
   var require_errors2 = __commonJS({
-    "node_modules/pdf-lib/cjs/core/errors.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/errors.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -63742,9 +64222,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/CharCodes.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/CharCodes.js
   var require_CharCodes = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/CharCodes.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/CharCodes.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -63813,9 +64293,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/document/PDFHeader.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFHeader.js
   var require_PDFHeader = __commonJS({
-    "node_modules/pdf-lib/cjs/core/document/PDFHeader.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFHeader.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -63864,9 +64344,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFObject.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFObject.js
   var require_PDFObject = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFObject.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFObject.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -63895,9 +64375,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFNumber.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFNumber.js
   var require_PDFNumber = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFNumber.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFNumber.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -63943,9 +64423,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFArray.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFArray.js
   var require_PDFArray = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFArray.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFArray.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64071,9 +64551,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFBool.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFBool.js
   var require_PDFBool = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFBool.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFBool.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64131,9 +64611,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/Delimiters.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Delimiters.js
   var require_Delimiters = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/Delimiters.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Delimiters.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64154,9 +64634,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/Whitespace.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Whitespace.js
   var require_Whitespace = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/Whitespace.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Whitespace.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64173,9 +64653,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/Irregular.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Irregular.js
   var require_Irregular = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/Irregular.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Irregular.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64194,9 +64674,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFName.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFName.js
   var require_PDFName = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFName.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFName.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64330,9 +64810,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFNull.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFNull.js
   var require_PDFNull = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFNull.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFNull.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64372,9 +64852,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFDict.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFDict.js
   var require_PDFDict = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFDict.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFDict.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64517,9 +64997,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFStream.js
   var require_PDFStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64601,9 +65081,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFRawStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFRawStream.js
   var require_PDFRawStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFRawStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFRawStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64644,9 +65124,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFRef.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFRef.js
   var require_PDFRef = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFRef.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFRef.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64702,9 +65182,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/operators/PDFOperator.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/operators/PDFOperator.js
   var require_PDFOperator = __commonJS({
-    "node_modules/pdf-lib/cjs/core/operators/PDFOperator.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/operators/PDFOperator.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64768,9 +65248,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/operators/PDFOperatorNames.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/operators/PDFOperatorNames.js
   var require_PDFOperatorNames = __commonJS({
-    "node_modules/pdf-lib/cjs/core/operators/PDFOperatorNames.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/operators/PDFOperatorNames.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64854,9 +65334,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFFlateStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFFlateStream.js
   var require_PDFFlateStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFFlateStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFFlateStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64898,9 +65378,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFContentStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFContentStream.js
   var require_PDFContentStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFContentStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFContentStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64971,9 +65451,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/rng.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/rng.js
   var require_rng = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/rng.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/rng.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64998,9 +65478,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/PDFContext.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/PDFContext.js
   var require_PDFContext = __commonJS({
-    "node_modules/pdf-lib/cjs/core/PDFContext.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/PDFContext.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65198,9 +65678,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFPageLeaf.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFPageLeaf.js
   var require_PDFPageLeaf = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFPageLeaf.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFPageLeaf.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65413,9 +65893,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/PDFObjectCopier.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/PDFObjectCopier.js
   var require_PDFObjectCopier = __commonJS({
-    "node_modules/pdf-lib/cjs/core/PDFObjectCopier.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/PDFObjectCopier.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65511,9 +65991,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/document/PDFCrossRefSection.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFCrossRefSection.js
   var require_PDFCrossRefSection = __commonJS({
-    "node_modules/pdf-lib/cjs/core/document/PDFCrossRefSection.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFCrossRefSection.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65641,9 +66121,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/document/PDFTrailer.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFTrailer.js
   var require_PDFTrailer = __commonJS({
-    "node_modules/pdf-lib/cjs/core/document/PDFTrailer.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFTrailer.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65693,9 +66173,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/document/PDFTrailerDict.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFTrailerDict.js
   var require_PDFTrailerDict = __commonJS({
-    "node_modules/pdf-lib/cjs/core/document/PDFTrailerDict.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFTrailerDict.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65736,9 +66216,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFObjectStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFObjectStream.js
   var require_PDFObjectStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFObjectStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFObjectStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65823,9 +66303,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/writers/PDFWriter.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/writers/PDFWriter.js
   var require_PDFWriter = __commonJS({
-    "node_modules/pdf-lib/cjs/core/writers/PDFWriter.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/writers/PDFWriter.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65977,9 +66457,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFInvalidObject.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFInvalidObject.js
   var require_PDFInvalidObject = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFInvalidObject.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFInvalidObject.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66020,9 +66500,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFCrossRefStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFCrossRefStream.js
   var require_PDFCrossRefStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFCrossRefStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFCrossRefStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66213,9 +66693,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/writers/PDFStreamWriter.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/writers/PDFStreamWriter.js
   var require_PDFStreamWriter = __commonJS({
-    "node_modules/pdf-lib/cjs/core/writers/PDFStreamWriter.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/writers/PDFStreamWriter.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66337,9 +66817,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFHexString.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFHexString.js
   var require_PDFHexString = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFHexString.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFHexString.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66420,9 +66900,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js
   var require_StandardFontEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66514,9 +66994,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/CMap.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CMap.js
   var require_CMap = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/CMap.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CMap.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66564,9 +67044,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/FontFlags.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/FontFlags.js
   var require_FontFlags = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/FontFlags.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/FontFlags.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66610,9 +67090,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFString.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFString.js
   var require_PDFString = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFString.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFString.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66732,9 +67212,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/CustomFontEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CustomFontEmbedder.js
   var require_CustomFontEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/CustomFontEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CustomFontEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66976,9 +67456,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/CustomFontSubsetEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CustomFontSubsetEmbedder.js
   var require_CustomFontSubsetEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/CustomFontSubsetEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CustomFontSubsetEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67053,9 +67533,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/FileEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/FileEmbedder.js
   var require_FileEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/FileEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/FileEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67134,9 +67614,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/JpegEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/JpegEmbedder.js
   var require_JpegEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/JpegEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/JpegEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67254,9 +67734,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/@pdf-lib/upng/cjs/UPNG.js
+  // ../Vidaire_Obras/node_modules/@pdf-lib/upng/cjs/UPNG.js
   var require_UPNG = __commonJS({
-    "node_modules/@pdf-lib/upng/cjs/UPNG.js"(exports) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/upng/cjs/UPNG.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", {
@@ -68725,9 +69205,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/png.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/png.js
   var require_png = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/png.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/png.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68801,9 +69281,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/PngEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/PngEmbedder.js
   var require_PngEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/PngEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/PngEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68876,9 +69356,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/Stream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/Stream.js
   var require_Stream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/Stream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/Stream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68984,9 +69464,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/DecodeStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/DecodeStream.js
   var require_DecodeStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/DecodeStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/DecodeStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -69132,9 +69612,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/Ascii85Stream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/Ascii85Stream.js
   var require_Ascii85Stream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/Ascii85Stream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/Ascii85Stream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -69216,9 +69696,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/AsciiHexStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/AsciiHexStream.js
   var require_AsciiHexStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/AsciiHexStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/AsciiHexStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -69282,9 +69762,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/FlateStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/FlateStream.js
   var require_FlateStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/FlateStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/FlateStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70170,9 +70650,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/LZWStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/LZWStream.js
   var require_LZWStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/LZWStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/LZWStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70302,9 +70782,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/RunLengthStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/RunLengthStream.js
   var require_RunLengthStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/RunLengthStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/RunLengthStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70353,9 +70833,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/decode.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/decode.js
   var require_decode = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/decode.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/decode.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70416,9 +70896,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/PDFPageEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/PDFPageEmbedder.js
   var require_PDFPageEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/PDFPageEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/PDFPageEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70512,9 +70992,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/interactive/ViewerPreferences.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/interactive/ViewerPreferences.js
   var require_ViewerPreferences = __commonJS({
-    "node_modules/pdf-lib/cjs/core/interactive/ViewerPreferences.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/interactive/ViewerPreferences.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70760,9 +71240,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroField.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroField.js
   var require_PDFAcroField = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroField.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroField.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70908,9 +71388,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/BorderStyle.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/BorderStyle.js
   var require_BorderStyle = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/BorderStyle.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/BorderStyle.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70947,9 +71427,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/PDFAnnotation.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/PDFAnnotation.js
   var require_PDFAnnotation = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/PDFAnnotation.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/PDFAnnotation.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71077,9 +71557,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/AppearanceCharacteristics.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/AppearanceCharacteristics.js
   var require_AppearanceCharacteristics = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/AppearanceCharacteristics.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/AppearanceCharacteristics.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71207,9 +71687,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/PDFWidgetAnnotation.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/PDFWidgetAnnotation.js
   var require_PDFWidgetAnnotation = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/PDFWidgetAnnotation.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/PDFWidgetAnnotation.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71326,9 +71806,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroTerminal.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroTerminal.js
   var require_PDFAcroTerminal = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroTerminal.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroTerminal.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71395,9 +71875,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroButton.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroButton.js
   var require_PDFAcroButton = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroButton.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroButton.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71494,9 +71974,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroCheckBox.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroCheckBox.js
   var require_PDFAcroCheckBox = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroCheckBox.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroCheckBox.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71553,9 +72033,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/flags.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/flags.js
   var require_flags = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/flags.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/flags.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71598,9 +72078,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroChoice.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroChoice.js
   var require_PDFAcroChoice = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroChoice.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroChoice.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71730,9 +72210,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroComboBox.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroComboBox.js
   var require_PDFAcroComboBox = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroComboBox.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroComboBox.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71765,9 +72245,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroNonTerminal.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroNonTerminal.js
   var require_PDFAcroNonTerminal = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroNonTerminal.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroNonTerminal.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71808,9 +72288,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroSignature.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroSignature.js
   var require_PDFAcroSignature = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroSignature.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroSignature.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71833,9 +72313,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroText.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroText.js
   var require_PDFAcroText = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroText.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroText.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71911,9 +72391,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroPushButton.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroPushButton.js
   var require_PDFAcroPushButton = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroPushButton.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroPushButton.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71946,9 +72426,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroRadioButton.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroRadioButton.js
   var require_PDFAcroRadioButton = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroRadioButton.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroRadioButton.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72012,9 +72492,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroListBox.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroListBox.js
   var require_PDFAcroListBox = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroListBox.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroListBox.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72045,9 +72525,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/utils.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/utils.js
   var require_utils3 = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/utils.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/utils.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72156,9 +72636,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroForm.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroForm.js
   var require_PDFAcroForm = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroForm.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroForm.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72245,9 +72725,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/index.js
   var require_acroform = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72309,9 +72789,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFCatalog.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFCatalog.js
   var require_PDFCatalog = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFCatalog.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFCatalog.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72390,9 +72870,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFPageTree.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFPageTree.js
   var require_PDFPageTree = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFPageTree.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFPageTree.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72546,9 +73026,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/Numeric.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Numeric.js
   var require_Numeric = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/Numeric.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Numeric.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72579,9 +73059,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/BaseParser.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/BaseParser.js
   var require_BaseParser = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/BaseParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/BaseParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72695,9 +73175,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/ByteStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/ByteStream.js
   var require_ByteStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/ByteStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/ByteStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72768,9 +73248,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/Keywords.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Keywords.js
   var require_Keywords = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/Keywords.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Keywords.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72860,9 +73340,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/PDFObjectParser.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFObjectParser.js
   var require_PDFObjectParser = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/PDFObjectParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFObjectParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73081,9 +73561,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/PDFObjectStreamParser.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFObjectStreamParser.js
   var require_PDFObjectStreamParser = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/PDFObjectStreamParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFObjectStreamParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73168,9 +73648,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/PDFXRefStreamParser.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFXRefStreamParser.js
   var require_PDFXRefStreamParser = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/PDFXRefStreamParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFXRefStreamParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73263,9 +73743,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/PDFParser.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFParser.js
   var require_PDFParser = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/PDFParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73605,9 +74085,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/flags.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/flags.js
   var require_flags2 = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/flags.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/flags.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73631,9 +74111,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/index.js
   var require_annotation = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73654,9 +74134,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/index.js
   var require_core = __commonJS({
-    "node_modules/pdf-lib/cjs/core/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73858,9 +74338,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/objects.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/objects.js
   var require_objects2 = __commonJS({
-    "node_modules/pdf-lib/cjs/api/objects.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/objects.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73878,9 +74358,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/rotations.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/rotations.js
   var require_rotations = __commonJS({
-    "node_modules/pdf-lib/cjs/api/rotations.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/rotations.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73959,9 +74439,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/operators.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/operators.js
   var require_operators = __commonJS({
-    "node_modules/pdf-lib/cjs/api/operators.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/operators.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74206,9 +74686,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/colors.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/colors.js
   var require_colors = __commonJS({
-    "node_modules/pdf-lib/cjs/api/colors.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/colors.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74259,9 +74739,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/svgPath.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/svgPath.js
   var require_svgPath = __commonJS({
-    "node_modules/pdf-lib/cjs/api/svgPath.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/svgPath.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74622,9 +75102,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/operations.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/operations.js
   var require_operations = __commonJS({
-    "node_modules/pdf-lib/cjs/api/operations.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/operations.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75075,9 +75555,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/errors.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/errors.js
   var require_errors3 = __commonJS({
-    "node_modules/pdf-lib/cjs/api/errors.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/errors.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75285,9 +75765,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/text/alignment.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/alignment.js
   var require_alignment = __commonJS({
-    "node_modules/pdf-lib/cjs/api/text/alignment.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/alignment.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75301,9 +75781,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/text/layout.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/layout.js
   var require_layout = __commonJS({
-    "node_modules/pdf-lib/cjs/api/text/layout.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/layout.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75505,9 +75985,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/appearances.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/appearances.js
   var require_appearances = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/appearances.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/appearances.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75906,9 +76386,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFEmbeddedPage.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFEmbeddedPage.js
   var require_PDFEmbeddedPage = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFEmbeddedPage.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFEmbeddedPage.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75967,9 +76447,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFFont.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFFont.js
   var require_PDFFont = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFFont.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFFont.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76052,9 +76532,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFImage.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFImage.js
   var require_PDFImage = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFImage.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFImage.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76130,9 +76610,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/image/alignment.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/image/alignment.js
   var require_alignment2 = __commonJS({
-    "node_modules/pdf-lib/cjs/api/image/alignment.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/image/alignment.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76146,9 +76626,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/image/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/image/index.js
   var require_image = __commonJS({
-    "node_modules/pdf-lib/cjs/api/image/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/image/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76157,9 +76637,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFField.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFField.js
   var require_PDFField = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFField.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFField.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76386,9 +76866,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFCheckBox.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFCheckBox.js
   var require_PDFCheckBox = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFCheckBox.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFCheckBox.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76504,9 +76984,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFDropdown.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFDropdown.js
   var require_PDFDropdown = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFDropdown.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFDropdown.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76723,9 +77203,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFOptionList.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFOptionList.js
   var require_PDFOptionList = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFOptionList.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFOptionList.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76920,9 +77400,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFRadioGroup.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFRadioGroup.js
   var require_PDFRadioGroup = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFRadioGroup.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFRadioGroup.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77086,9 +77566,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFSignature.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFSignature.js
   var require_PDFSignature = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFSignature.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFSignature.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77121,9 +77601,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFTextField.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFTextField.js
   var require_PDFTextField = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFTextField.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFTextField.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77364,9 +77844,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/StandardFonts.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/StandardFonts.js
   var require_StandardFonts = __commonJS({
-    "node_modules/pdf-lib/cjs/api/StandardFonts.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/StandardFonts.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77391,9 +77871,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFForm.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFForm.js
   var require_PDFForm = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFForm.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFForm.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77771,9 +78251,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/sizes.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/sizes.js
   var require_sizes = __commonJS({
-    "node_modules/pdf-lib/cjs/api/sizes.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/sizes.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77833,9 +78313,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFDocumentOptions.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFDocumentOptions.js
   var require_PDFDocumentOptions = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFDocumentOptions.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFDocumentOptions.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77850,9 +78330,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFEmbeddedFile.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFEmbeddedFile.js
   var require_PDFEmbeddedFile = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFEmbeddedFile.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFEmbeddedFile.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77917,9 +78397,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFJavaScript.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFJavaScript.js
   var require_PDFJavaScript = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFJavaScript.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFJavaScript.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77980,9 +78460,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/JavaScriptEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/JavaScriptEmbedder.js
   var require_JavaScriptEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/JavaScriptEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/JavaScriptEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -78027,9 +78507,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFDocument.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFDocument.js
   var require_PDFDocument = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFDocument.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFDocument.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -78735,9 +79215,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFPageOptions.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFPageOptions.js
   var require_PDFPageOptions = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFPageOptions.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFPageOptions.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -78760,9 +79240,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFPage.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFPage.js
   var require_PDFPage = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFPage.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFPage.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79432,9 +79912,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFButton.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFButton.js
   var require_PDFButton = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFButton.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFButton.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79543,9 +80023,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/index.js
   var require_form = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79590,9 +80070,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/text/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/index.js
   var require_text = __commonJS({
-    "node_modules/pdf-lib/cjs/api/text/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79602,9 +80082,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/index.js
   var require_api = __commonJS({
-    "node_modules/pdf-lib/cjs/api/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79649,18 +80129,18 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/types/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/types/index.js
   var require_types = __commonJS({
-    "node_modules/pdf-lib/cjs/types/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/types/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
     }
   });
 
-  // node_modules/pdf-lib/cjs/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/index.js
   var require_cjs = __commonJS({
-    "node_modules/pdf-lib/cjs/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -85206,7 +85686,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           if (t === d) return "vale";
           return t < d ? "antes" : "despues";
         }
-        function filasFuera(filas, conjuntoDe = (id) => id, tomaDe = () => null) {
+        function filasFuera(filas, conjuntoDe = (id) => id, tomaDe = () => null, balanceoDe = () => []) {
           const grupos = /* @__PURE__ */ new Map();
           for (const f of filas || []) {
             if (!f || !CONFORMIDAD.has(f.rol) || !String(f.imagen || "").trim()) continue;
@@ -85221,8 +85701,17 @@ ${subtitulo}`, c[5]] : c.slice())]);
             const D = diaDeFirma(g);
             for (const f of g) {
               const fechaToma = dia(tomaDe(f.equipoId));
-              const motivo = veredicto(D, fechaToma);
-              motivos.set(f.id, { motivo, diaFirma: D, fechaToma });
+              let motivo = veredicto(D, fechaToma);
+              let diaFirma = D;
+              if (motivo !== "vale") {
+                const balanceo = new Set((balanceoDe(f.equipoId) || []).map(dia).filter(Boolean));
+                const propia = dia(f.fecha);
+                if (propia && (propia === fechaToma || balanceo.has(propia)) && balanceo.has(dia(f.creadoEn))) {
+                  motivo = "vale";
+                  diaFirma = propia;
+                }
+              }
+              motivos.set(f.id, { motivo, diaFirma, fechaToma });
               if (motivo !== "vale") fuera.add(f.id);
             }
           }
@@ -86240,7 +86729,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
         const tomas = filas.length ? indiceToma(repo, sesion, obraId) : /* @__PURE__ */ new Map();
         const unidades = (id) => conjuntos.get(id) || [id];
         const tomaDe = (id) => unidades(id).map((u) => tomas.get(u)).filter(Boolean).sort()[0] || null;
-        const r = FDIA.filasFuera(filas, (id) => unidades(id)[0], tomaDe);
+        const balanceos = filas.length ? indiceBalanceo(repo, obraId) : /* @__PURE__ */ new Map();
+        const balanceoDe = (id) => unidades(id).flatMap((u) => balanceos.get(u) || []);
+        const r = FDIA.filasFuera(filas, (id) => unidades(id)[0], tomaDe, balanceoDe);
         if (marca && repo && typeof repo === "object") {
           porObra.set(obraId, { marca, r });
           copiadasPorObra.set(repo, porObra);
@@ -86268,6 +86759,20 @@ ${subtitulo}`, c[5]] : c.slice())]);
         for (const [eq, fichas] of porEquipo) {
           const t = FPM.tomaDeFichas(fichas, (id) => fechaDe.get(id) || null).fechaToma;
           if (t) indice.set(eq, t);
+        }
+        return indice;
+      }
+      function indiceBalanceo(repo, obraId) {
+        const indice = /* @__PURE__ */ new Map();
+        try {
+          const filas = repo.db.prepare(`SELECT DISTINCT p.equipoId AS equipoId, substr(h.creadoEn, 1, 10) AS dia FROM historial h
+      JOIN planosDifusores p ON p.id = h.registroId WHERE h.entidad = 'planosDifusores' AND h.campo = 'puntos' AND p.obraId = ?`).all(obraId);
+          for (const f of filas) {
+            if (!f.equipoId || !ISO_DIA.test(String(f.dia || ""))) continue;
+            if (!indice.has(f.equipoId)) indice.set(f.equipoId, []);
+            indice.get(f.equipoId).push(f.dia);
+          }
+        } catch {
         }
         return indice;
       }
@@ -86663,6 +87168,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
       }
       module.exports = { firmasDeHojaMarcada, firmasCopiadas, firmasFueraDeObra, ROLES, PAPELES, CARGOS, rotuloCargo, firmar, firmasDeEquipo, firmasDeEquipos, equiposConFirmas, firmasDeClave, paraPdf, conFechaPM, fechaIntervencion, fechaPuestaMarchaDe, bytesDeImagen, unidadesDelConjunto, fechaDelTrabajo, firmaGuardada, firmaPropia, nombreDeSesion, imagenAFirmar, ponerFirmaTecnico, autorDelTrazo, quienPusoLaImagen, mismaFecha, fechaDelTecnico };
       module.exports.filasValidas = filasValidas;
+      module.exports.indiceBalanceo = indiceBalanceo;
     }
   });
 
@@ -89510,12 +90016,19 @@ ${subtitulo}`, c[5]] : c.slice())]);
           const gemelo = String(tipoId || "").replace(/-(imp|ext)$/, circuito === "impulsion" ? "-imp" : "-ext");
           return D.TIPOS[gemelo] && D.TIPOS[gemelo].circuito === circuito ? gemelo : null;
         }
-        const tipoAMano = (clase, circuito) => clase === "reja" ? circuito === "impulsion" ? "rejillaRectImp" : "rejillaRectRet" : circuito === "impulsion" ? "propioImp" : "propioRet";
+        const tipoAMano = (clase, circuito, circular = false) => circular ? circuito === "impulsion" ? "bocaCircImp" : "bocaCircRet" : clase === "reja" ? circuito === "impulsion" ? "rejillaRectImp" : "rejillaRectRet" : circuito === "impulsion" ? "propioImp" : "propioRet";
+        const diametroDeDim = (dim) => {
+          const m = /^\s*(?:[ØøΦφ⌀]\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*[ØøΦφ⌀])/.exec(String(dim || ""));
+          const n = m ? Number(String(m[1] || m[2]).replace(",", ".")) : null;
+          return n && n > 0 ? Math.round(n) : null;
+        };
         function camposDe(datos = {}, puntos = []) {
           const manual = normalizarManual({ ...datos, nota: datos.nota });
           const circuito = circuitoDe(manual.sistema);
           const largo = D.num(datos.largo);
           const alto = D.num(datos.alto);
+          const diametro = D.num(datos.diametro);
+          const circular = diametro !== null && diametro > 0;
           const qp = D.num(datos.caudalProyecto);
           const campos = { tipo: null, modo: "ak", ak: null, k: null, largo: null, alto: null, tamano: null };
           const modelo = manual.modelo;
@@ -89524,7 +90037,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
             const tipo = tipoEnCircuito(deHoja.tipo, circuito);
             if (!datos.clase && deHoja.clase) manual.clase = deHoja.clase;
             if (tipo) Object.assign(campos, { tipo, modo: deHoja.modo, ak: deHoja.akDe === "ficha" ? deHoja.akPropio : null, largo: deHoja.largo, alto: deHoja.alto, tamano: deHoja.tamano });
-            else campos.tipo = tipoAMano(manual.clase, circuito);
+            else campos.tipo = tipoAMano(manual.clase, circuito, circular);
           } else if (modelo) {
             const r = D.buscarAk({ texto: modelo, circuito });
             if (r && r.tipo && !r.ambiguo) {
@@ -89532,7 +90045,8 @@ ${subtitulo}`, c[5]] : c.slice())]);
               if (tipo) Object.assign(campos, { tipo, largo: r.tamano && r.tamano.largo, alto: r.tamano && r.tamano.alto, tamano: r.tamano && r.tamano.tamano });
             }
           }
-          if (!campos.tipo) campos.tipo = tipoAMano(manual.clase, circuito);
+          if (!campos.tipo) campos.tipo = tipoAMano(manual.clase, circuito, circular);
+          if (circular) campos.diametro = Math.round(diametro);
           if (largo !== null && largo > 0) campos.largo = largo;
           if (alto !== null && alto > 0) campos.alto = alto;
           if ((largo !== null || alto !== null) && !deHoja) campos.tamano = null;
@@ -89552,7 +90066,8 @@ ${subtitulo}`, c[5]] : c.slice())]);
         function datosDeModelo(boca = {}) {
           const sistema = { impulsion: "impulsion", aporte: "impulsion", retorno: "retorno", extraccion: "extraccion" }[boca.circuito];
           if (!sistema || !/^[A-Z]{1,2}\d{1,3}$/.test(String(boca.etiqueta || ""))) return null;
-          return { sistema, clase: boca.clase === "reja" ? "reja" : "difusor", sala: boca.sala || null, nota: `Del modelo \xB7 ${boca.etiqueta}` };
+          const diametro = diametroDeDim(boca.dim);
+          return { sistema, clase: boca.clase === "reja" ? "reja" : "difusor", sala: boca.sala || null, nota: `Del modelo \xB7 ${boca.etiqueta}`, ...diametro ? { diametro } : {} };
         }
         function notaDe(manual) {
           const m = normalizarManual(manual);
@@ -89666,7 +90181,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           const n = D.num(v);
           return n !== null && n > 0 ? Math.round(n) : null;
         };
-        const tamanoDe = (p) => p && p.largo && p.alto ? `${p.largo}\xD7${p.alto}` : p && p.tamano ? String(p.tamano) : "";
+        const tamanoDe = (p) => p && p.largo && p.alto ? `${p.largo}\xD7${p.alto}` : p && p.diametro ? `\xD8${p.diametro}` : p && p.tamano ? String(p.tamano) : "";
         const esFicha = (fuente) => /(^|[\s_(])PD[\s_-]/.test(String(fuente || ""));
         function akDeBoca(p) {
           let r = akDeBocaSolo(p);
@@ -89701,6 +90216,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
             const ficha = esFicha(fuente);
             return { valor: f.valor, tamano: tam, fuente, deFicha: ficha, texto: `Ak ${coma(f.valor)} m\xB2 (${nombre}, ${ficha ? "FT" : "no es la ficha t\xE9cnica:"} ${fuente})` };
           }
+          if (f.origen === "circular") return { valor: f.valor, tamano: tam, fuente: "geometr\xEDa de la secci\xF3n", deFicha: false, texto: `\xC1rea ${coma(Math.round(f.valor * 1e4) / 1e4)} m\xB2 (${nombre}: A = \u03C0\xB7D\xB2/4, secci\xF3n circular; si la ficha da un Ak, ponlo a mano con su fuente)` };
           if (f.origen === "catalogo") return { valor: f.valor, tamano: tam, fuente: "cat\xE1logo de ejemplo", deFicha: false, texto: `Ak ${coma(f.valor)} m\xB2 (${nombre}, valor de ejemplo del cat\xE1logo: no es de ficha t\xE9cnica)` };
           if (t.tabla && D.TABLAS[t.tabla]) {
             const tb = D.TABLAS[t.tabla];
@@ -89731,13 +90247,14 @@ ${subtitulo}`, c[5]] : c.slice())]);
           return { ok: true, punto: D.normalizarPunto(sigue), cambiado: true, avisos };
         }
         const CAMPOS_PLANO = ["largo", "alto", "tamano", "tipo"];
-        const CAMPOS_OBRA = ["tipo", "modo", "largo", "alto", "tamano", "ak", "akFuente", "medidaPlano"];
+        const CAMPOS_OBRA = ["tipo", "modo", "largo", "alto", "diametro", "tamano", "ak", "akFuente", "medidaPlano"];
         const vacio = (v) => v === null || v === void 0 || String(v).trim() === "";
         const igualPlano = (a, b) => CAMPOS_PLANO.every((k) => String(vacio(a[k]) ? "" : a[k]) === String(vacio(b[k]) ? "" : b[k]));
         const planoDe = (p) => ({ largo: medida(p.largo), alto: medida(p.alto), tamano: vacio(p.tamano) ? null : String(p.tamano), tipo: p.tipo || null });
         function formaMedida(p) {
           const t = D.tipo(p && p.tipo || "");
           const tb = t.tabla ? D.TABLAS[t.tabla] : null;
+          if (p && p.diametro || /^bocaCirc/.test(t.id || "")) return "circular";
           if (/^PL\d+(_\d)?$/.test(t.tabla || "") || /lineal/i.test(`${t.nombre || ""} ${t.modelo || ""}`)) return "lineal";
           if (tb && tb.forma === "lista") return "nominal";
           return "largoAlto";
@@ -89762,6 +90279,19 @@ ${subtitulo}`, c[5]] : c.slice())]);
             if (n > 6e3) return { ok: false, error: "M\xE1s de 6 m: revisa las medidas (van en mm)." };
             sigue[k] = n;
           }
+          if (c.diametro !== void 0) {
+            if (vacio(c.diametro)) delete sigue.diametro;
+            else {
+              const n = medida(c.diametro);
+              if (n === null) return { ok: false, error: "El di\xE1metro va en mm, un n\xFAmero mayor que 0." };
+              if (n > 6e3) return { ok: false, error: "M\xE1s de 6 m: revisa el di\xE1metro (va en mm)." };
+              sigue.diametro = n;
+              if (c.largo === void 0 && c.alto === void 0) {
+                sigue.largo = null;
+                sigue.alto = null;
+              }
+            }
+          }
           if (c.tamano !== void 0) {
             const t = String(c.tamano ?? "").trim().replace(/^LN\s*/i, "");
             if (t && /^\d+([.,]\d+)?$/.test(t)) {
@@ -89770,7 +90300,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
               sigue.tamano = String(n);
             } else sigue.tamano = t ? t.slice(0, 20) : null;
           }
-          const cambiaTam = !igualPlano(planoDe(p), planoDe(sigue));
+          const cambiaTam = !igualPlano(planoDe(p), planoDe(sigue)) || String(p.diametro || "") !== String(sigue.diametro || "");
           if (c.ak !== void 0) {
             const v = vacio(c.ak) ? null : D.num(String(c.ak).replace(",", "."));
             if (v === null) {
@@ -89860,6 +90390,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           return antes.some((q) => q && q.id === id);
         }
         return {
+          diametroDeDim,
           etiquetaModelo,
           datosDeModelo,
           SISTEMAS,
@@ -105620,6 +106151,89 @@ ${linea}` : linea;
         }
         return filas >= 5 && partidas.length ? partidas : null;
       }
+      var numEsGd = (v) => {
+        const t = String(v ?? "").replace(/[€\s]/g, "");
+        if (!/^-?[\d.]+(,\d+)?$/.test(t)) return null;
+        const x = parseFloat(t.replace(/\./g, "").replace(",", "."));
+        return Number.isFinite(x) ? x : null;
+      };
+      function leerErpOrigenGd(texto, { periodo = null } = {}) {
+        const F = filasGd(texto);
+        const i0 = F.findIndex((r) => String(r[0]).trim() === "=== ERP ===");
+        if (i0 < 0 || !periodo) return null;
+        const partidas = [];
+        let sinCuadrar = 0;
+        for (const r of F.slice(i0 + 1)) {
+          if (String(r[1] || "").trim() !== "PAR" || r.length < 12) continue;
+          const [precio, antes, cantidad, importe, acumulado] = [r[4], r[6], r[8], r[9], r[10]].map(numEsGd);
+          if (cantidad === 0 && importe === 0) continue;
+          const descripcion = String(r[2] || "").trim();
+          if ([precio, antes, cantidad, importe, acumulado].includes(null) || !descripcion || Math.abs(antes + cantidad - acumulado) > 0.011 || Math.abs(cantidad * precio - importe) > 0.02 + Math.abs(importe) * 1e-3) {
+            sinCuadrar += 1;
+            continue;
+          }
+          partidas.push({ codigo: null, descripcion, unidad: null, disciplina: disciplinaTextoGd(descripcion), adicional: false, precio, meses: { [periodo]: { cantidad, importe: r2Gd(importe) } } });
+        }
+        return partidas.length || sinCuadrar ? { modo: "mes", partidas, sinCuadrar } : null;
+      }
+      function leerPlantillaBoqGd(texto, { periodo = null } = {}) {
+        const F = filasGd(texto);
+        const limpio = (c) => sinTildesGd(c).trim().toUpperCase();
+        const iCab = F.findIndex((r) => {
+          const h = r.map(limpio);
+          return h.includes("BOQ CODE") && h.includes("MEDICION") && h.includes("DESCRIPCION");
+        });
+        if (iCab < 0) return null;
+        const H = F[iCab].map(limpio);
+        const iCod = H.indexOf("BOQ CODE");
+        const iMed = H.indexOf("MEDICION");
+        const iUd = H.indexOf("UNIT");
+        const iDesc = H.indexOf("DESCRIPCION");
+        const iPrecio = H.indexOf("PRECIO");
+        const iTotal = H.indexOf("TOTAL");
+        if (iUd < 0 || iPrecio < 0 || iTotal < 0) return null;
+        const anioDoc = Number(String(periodo || "").slice(0, 4)) || null;
+        const col = [];
+        let acumuladoHasta = null;
+        (F[iCab - 1] || []).forEach((c, i) => {
+          const x = /^CERTIFICACION\s+([A-Z]+)(?:\s+(20\d\d))?(\s+A\s+ORIGEN)?/.exec(limpio(c));
+          const m = x ? MESES_ES_GD.indexOf(x[1].replace(/(.)\1/g, "$1")) : -1;
+          const a = x && (Number(x[2]) || anioDoc);
+          if (m < 0 || !a) return;
+          col.push({ mes: mesGd(a, m + 1), i });
+          if (x[3] && !acumuladoHasta) acumuladoHasta = mesGd(a, m + 1);
+        });
+        const enColumnas = col.length >= 3;
+        if (!enColumnas && !periodo) return null;
+        const partidas = [];
+        for (let n = iCab + 1; n < F.length; n += 1) {
+          const r = F[n];
+          if (/^(===\s|## Sheet|Formulas)/.test(String(r[0] || ""))) break;
+          const descripcion = String(r[iDesc] || "").trim();
+          const unidad = String(r[iUd] || "").trim();
+          if (!descripcion) continue;
+          const meses = {};
+          if (enColumnas) for (const c of col) {
+            const cantidad = numGd(r[c.i]);
+            const importe = r2Gd(numGd(r[c.i + 1]));
+            if (cantidad || importe) meses[c.mes] = { cantidad, importe };
+          }
+          else {
+            const cantidad = numGd(r[iMed]);
+            if (cantidad) meses[periodo] = { cantidad, importe: r2Gd(numGd(r[iTotal]) || cantidad * numGd(r[iPrecio])) };
+          }
+          if (!unidad) {
+            for (const m of Object.keys(meses)) if (!meses[m].cantidad || !numGd(r[iPrecio])) delete meses[m];
+          }
+          if (!Object.keys(meses).length) continue;
+          const q = Object.values(meses).reduce((s, v) => s + v.cantidad, 0);
+          const imp = Object.values(meses).reduce((s, v) => s + v.importe, 0);
+          const codigo = /^[A-Z][A-Z0-9]{3,}$/.test(String(r[iCod] || "").trim()) ? String(r[iCod]).trim() : null;
+          partidas.push({ codigo, descripcion, unidad, disciplina: disciplinaTextoGd(descripcion), adicional: !unidad, precio: numGd(r[iPrecio]) || (q ? r2Gd(imp / q) : 0), meses });
+        }
+        const cortada = /\[truncated:[^\]]*\]\s*$/i.test(String(texto || "").trimEnd().slice(-200));
+        return partidas.length ? { modo: enColumnas ? "origen" : "mes", partidas, ...enColumnas && acumuladoHasta ? { acumuladoHasta } : {}, ...cortada ? { cortada: true } : {} } : null;
+      }
       function leerBoqMedicionGd(texto) {
         const F = filasGd(texto);
         const iCab = F.findIndex((r) => r.some((c) => /^BOQ CODE$/i.test(String(c).trim())) && r.some((c) => /^MEDICION$/i.test(String(c).trim())));
@@ -105739,9 +106353,13 @@ ${linea}` : linea;
           if (historico) return c && (c.lineas.length || c.otras.length) ? { v: 1, clase: "clienteHistorico", ambito, modo: c.modo === "mes" ? "mes" : "origen", lineas: c.lineas, ...c.otras.length ? { otras: c.otras } : {}, ...c.cortada ? { cortada: true, ultima: c.ultima } : {} } : null;
           return c && c.lineas.length ? { v: 1, clase: "cliente", ambito, meses: c.meses, lineas: c.lineas, ...c.otras.length ? { otras: c.otras } : {}, ...c.cortada ? { cortada: true, ultima: c.ultima } : {} } : null;
         }
+        const erp = leerErpOrigenGd(texto, { periodo: doc.periodo || null });
+        if (erp) return { v: 1, clase: "entero", ambito, disciplina: disciplinaDocGd(doc, texto), modo: "mes", partidas: erp.partidas, ...erp.sinCuadrar ? { sinCuadrar: erp.sinCuadrar } : {} };
         const t = leerTablaIndustrialGd(texto, { anio: String(doc.periodo || "").slice(0, 4) });
         if (t && t.lineas.length) return { v: 1, clase: "tabla", ambito, lineas: t.lineas, ...t.otras.length ? { otras: t.otras } : {} };
         const disciplina = disciplinaDocGd(doc, texto);
+        const boq = !(t && t.otras.length) ? leerPlantillaBoqGd(texto, { periodo: doc.periodo || null }) : null;
+        if (boq) return { v: 1, clase: "entero", ambito, disciplina, modo: boq.modo, partidas: boq.partidas, ...boq.acumuladoHasta ? { acumuladoHasta: boq.acumuladoHasta } : {}, ...boq.cortada ? { cortada: true } : {} };
         if (t && t.otras.length) return { v: 1, clase: "entero", ambito, disciplina, partidas: t.otras, modo: "origen" };
         const suelto = doc.periodo ? leerMesSueltoGd(texto) : null;
         if (suelto) return { v: 1, clase: "entero", ambito, disciplina, modo: "mes", partidas: suelto.map((p) => ({ codigo: p.codigo, descripcion: p.descripcion, disciplina: disciplinaTextoGd(p.descripcion), adicional: false, precio: p.precio, meses: { [doc.periodo]: { cantidad: p.cantidad, importe: p.importe } } })) };
@@ -106024,7 +106642,7 @@ ${linea}` : linea;
               X.porCasarImporte += importe;
               continue;
             }
-            const s = p.industriales.get(d.emisor) || { emisor: d.emisor, codigo: l.codigo || null, precio: l.precio, cantidad: 0, importe: 0, meses: {}, documentos: [] };
+            const s = p.industriales.get(d.emisor) || { emisor: d.emisor, codigo: l.codigo || null, descripcion: l.descripcion || null, unidad: l.unidad || null, precio: l.precio, cantidad: 0, importe: 0, meses: {}, documentos: [] };
             for (const [mes, v] of Object.entries(l.meses)) {
               const m = s.meses[mes] || (s.meses[mes] = { cantidad: 0, importe: 0, docs: [] });
               m.cantidad += v.cantidad;
@@ -106129,7 +106747,7 @@ ${linea}` : linea;
             desde: (meses.find((x) => x.exceso > 0) || {}).mes || null,
             docCliente: { docId: c.docId, fichero: c.fichero, periodo: c.periodo },
             ...c.presupuesto ? { soloPresupuesto: true, capitulo: c.capitulo } : {},
-            industriales: inds.map((s) => ({ emisor: s.emisor, codigo: s.codigo, precio: s.precio, cantidad: r2Gd(s.cantidad), importe: r2Gd(s.importe), documentos: s.documentos, aMano: s.aMano || null })),
+            industriales: inds.map((s) => ({ emisor: s.emisor, codigo: s.codigo, descripcion: s.descripcion, unidad: s.unidad, precio: s.precio, cantidad: r2Gd(s.cantidad), importe: r2Gd(s.importe), documentos: s.documentos, aMano: s.aMano || null })),
             meses
           };
         }).sort((a, b) => b.excesoImporte - a.excesoImporte || b.importeSub - a.importeSub);
@@ -106158,6 +106776,11 @@ ${linea}` : linea;
           presupuesto: presupuesto || {},
           casadas: [...C.values()].length,
           historicoCliente: historico,
+          /* 1-dic: las hojas que llegaron cortadas (la vigente del cliente por fase y las de cada industrial): lo que cuelga de ellas puede moverse. */
+          cortadas: [
+            ...[...cuant].filter(([, d]) => d.gap.cortada).map(([ambito, d]) => ({ quien: "cliente", ambito, docId: d.id || null, fichero: d.fichero || null, periodo: d.periodo || null })),
+            ...docs.filter((d) => d.sentido === "industrial" && d.gap && d.gap.cortada).map((d) => ({ quien: d.emisor, ambito: d.gap.ambito || "", docId: d.id || null, fichero: d.fichero || null, periodo: d.periodo || null }))
+          ],
           meses: G.map((m) => ({ mes: m.mes, cliente: r2Gd(m.cliente), subcontratas: r2Gd(m.subcontratas), partidasConExceso: m.partidasConExceso, excesoImporteMes: r2Gd(m.excesoImporteMes), excesoImporte: r2Gd(m.excesoImporte) })),
           industriales: [...I.values()].map((x) => ({ ...x, cantidad: r2Gd(x.cantidad), importe: r2Gd(x.importe), excesoImporte: r2Gd(x.excesoImporte), porCasarImporte: r2Gd(x.porCasarImporte), horas: r2Gd(x.horas), importeHoras: r2Gd(x.importeHoras) })).sort((a, b) => b.importe + b.porCasarImporte - a.importe - a.porCasarImporte),
           totales: {
@@ -106895,6 +107518,7 @@ ${linea}` : linea;
         leerBoqMedicion: leerBoqMedicionGd,
         historicoCliente: historicoClienteGd,
         leerMesSuelto: leerMesSueltoGd,
+        leerPlantillaBoq: leerPlantillaBoqGd,
         lecturaDoc: lecturaDocGd,
         medicion: medicionGd,
         gap: gapGd,
@@ -107082,7 +107706,12 @@ ${linea}` : linea;
               importe: r2(i.importe != null ? i.importe : precio * cantidad),
               /* Lo que este industrial cobra por encima del precio de venta, en toda su cantidad. */
               sobreVenta: precio > venta + 5e-3 ? r2((precio - venta) * cantidad) : 0,
-              documentos: i.documentos || []
+              documentos: i.documentos || [],
+              /* 1-dic: con qué partida suya se casó (código, texto, unidad; a mano o por texto), para justificar la medición. */
+              codigo: i.codigo || null,
+              descripcion: i.descripcion || null,
+              unidad: i.unidad || null,
+              aMano: i.aMano || null
             };
           });
           const precioDe = new Map(industriales.map((i) => [i.emisor, i.precio]));
@@ -108332,7 +108961,11 @@ ${linea}` : linea;
         const claveDoc = (x) => [x.sentido, x.emisor, x.fase || "", x.numero || "", importeDe(x) === null ? "sin" : r2(importeDe(x)), x.mes, importeDe(x) === null ? x.fichero : ""].join("|");
         function desdeInicio(d, totales = [], { desde = null, hasta = null } = {}) {
           const porPartida = new Map((d && d.meses || []).filter((m) => esMes(m.mes)).map((m) => [m.mes, m]));
-          const primerPartida = [...porPartida.keys()].sort()[0] || null;
+          const claves = [...porPartida.keys()].sort();
+          const primerPartida = claves.find((k) => {
+            const p = porPartida.get(k);
+            return p.cobrado > 0 || p.horasCobradas > 0;
+          }) || claves[0] || null;
           const vistos = /* @__PURE__ */ new Set();
           const docs = [];
           const repetidos = [];
@@ -124561,7 +125194,7 @@ En el escritorio lo hace Electron; aqu\xED tiene que hacerlo la app.`
         if (/^cuadrado/.test(t)) return "cuadrado";
         if (/^circularConos/.test(t)) return "conos";
         if (/^lineal|^trox-pl\d/.test(t)) return "lineal";
-        if (/^rejillaRet|^rejillaRectRet|^propioRet|^rejaRet/.test(t)) return "rejaRetorno";
+        if (/^rejillaRet|^rejillaRectRet|^bocaCircRet|^propioRet|^rejaRet/.test(t)) return "rejaRetorno";
         if (/^trox-xgm-v/.test(t)) return "rejillaV";
         if (/^trox-xgm-p/.test(t)) return "rejillaP";
         if (/^trox-xgm|^troxXgm|^troxWg|^troxTr2|^rejilla/.test(t)) return "rejillaH";
@@ -133967,7 +134600,8 @@ ${fallos.join("\r\n")}\r
         svgRecorte,
         fotosLocalizacion,
         recortarPorPlanta,
-        plantaConIfc
+        plantaConIfc,
+        certificacionDeObra
       };
     }
   });
@@ -155667,7 +156301,7 @@ ${reglas}`;
           titulo: "RD 1027/2007, Reglamento de Instalaciones T\xE9rmicas en los Edificios (RITE), texto consolidado",
           url: "https://www.boe.es/buscar/act.php?id=BOE-A-2007-15820",
           version: "texto consolidado (\xFAlt. actualizaci\xF3n publicada el 02-08-2022; \xFAlt. modificaci\xF3n RD 390/2021, sobre la de RD 178/2021)",
-          verificado: "2026-11-28",
+          verificado: "2026-11-27",
           citas: "Art. 22 (control de la instalaci\xF3n terminada), art. 23 (certificado de la instalaci\xF3n), art. 24 (puesta en servicio); IT 2 (pruebas)"
         },
         {
@@ -155676,7 +156310,7 @@ ${reglas}`;
           titulo: "RITE, texto original con la IT 2 (pruebas de puesta en servicio)",
           url: "https://www.boe.es/buscar/doc.php?id=BOE-A-2007-15820",
           version: "BOE 207, 29-08-2007 (texto original; sin referencias posteriores nuevas desde el RDL 14/2022)",
-          verificado: "2026-11-28",
+          verificado: "2026-11-27",
           citas: "IT 2.2 (pruebas de equipos, estanquidad de redes de agua y frigor\xEDficas, libre dilataci\xF3n, conductos, chimeneas, pruebas finales), IT 2.3 (ajuste y equilibrado), IT 2.4 (eficiencia energ\xE9tica)"
         },
         {
@@ -172093,7 +172727,9 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
             iniciadas: pm.fichas.filter((x) => x.estado === "firmada" || x.enObra).length,
             /* La ficha de puesta en marcha de la app (29-oct, JC): decide el «En marcha»
                (shared/commissioning/control.js › estadoPMDerivado) y su fecha. */
-            ...CXC.fichaPMDeFichas(pm.fichas, (id) => fechaDe.get(id) || null)
+            ...CXC.fichaPMDeFichas(pm.fichas, (id) => fechaDe.get(id) || null),
+            /* Las fichas de puesta en marcha HECHAS (fechaPM.js › HECHA): completas o firmadas y con fecha de ensayo o firma. */
+            fichasPMHechas: pm.fichas.filter((x) => x.clase === "fichaPM" && (x.estado === "completa" || x.estado === "firmada") && !x.sinFechaNiFirma && x.fichaId).map((x) => x.fichaId)
           });
         }
         return out;
@@ -176177,6 +176813,637 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
     }
   });
 
+  // shared/commissioning/seguimiento.js
+  var require_seguimiento = __commonJS({
+    "shared/commissioning/seguimiento.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function iniciarSeguimiento() {
+        const HITOS = [
+          { codigo: "ft", nombre: "Fichas t\xE9cnicas", corto: "Fichas T\xE9cnicas", pista: "La ficha t\xE9cnica del equipo (o de su modelo)", auto: true },
+          { codigo: "ce", nombre: "Certificados CE", corto: "Certificados CE", pista: "El marcado CE del equipo (o de su modelo)", auto: true },
+          { codigo: "manual", nombre: "Manual de instrucciones", corto: "Manual De Instrucciones", pista: "El manual del fabricante (o de su modelo)", auto: true },
+          { codigo: "checklist", nombre: "Check list del equipo", corto: "Check List Equipo", pista: "Los checklists que pide su tipo de equipo, completos o firmados", auto: true },
+          { codigo: "pemFabricante", nombre: "Puesta en marcha por fabricante", corto: "PEM Fabricante", pista: "La ficha de puesta en marcha, firmada por el jefe de obra", auto: true, pem: true },
+          /* 23-nov-2026, JC: «Puesta en marcha de instalación sí que hemos hecho, porque hemos rellenado las hojas de toma
+             de datos». Sale de la hoja de toma de datos de puesta en marcha (fichas de clase fichaPM); lo apuntado a mano manda. */
+          { codigo: "pemComite", nombre: "Puesta en marcha de la instalaci\xF3n", corto: "PEM Inst", pista: "La hoja de toma de datos de puesta en marcha del equipo, completa o firmada", auto: true, pem: true },
+          { codigo: "redConductos", nombre: "Balanceo de conductos", corto: "Balanceo Cond", pista: "Balanceo de caudales de la red de conductos", auto: true },
+          { codigo: "redTuberias", nombre: "Certificado de estanqueidad", corto: "Cert Est", pista: "Prueba de estanqueidad de la red de tuber\xEDas", auto: true }
+        ];
+        const DOC_CALIDAD = ["ft", "ce", "manual"];
+        const HITO = Object.fromEntries(HITOS.map((h) => [h.codigo, h]));
+        const ESTADOS = {
+          hecho: { nombre: "Hecho", orden: 1, clase: "bien" },
+          enCurso: { nombre: "En curso", orden: 2, clase: "aviso" },
+          pendiente: { nombre: "Pendiente", orden: 3, clase: "neutra" },
+          bloqueado: { nombre: "Bloqueado por NCR", orden: 4, clase: "mal" },
+          noProcede: { nombre: "No procede", orden: 5, clase: "info" }
+        };
+        const ESTADOS_A_MANO = ["hecho", "enCurso", "pendiente", "noProcede"];
+        const ALCANCE_EQUIPOS = "Alcance de cada equipo: se revisa el propio equipo y la red de conductos o tuber\xEDas asociada.";
+        const INSTALACIONES_MAPA = [
+          { hoja: "Produccion climatizacion", nombre: "Producci\xF3n climatizaci\xF3n", alcance: "Alcance equipos de producci\xF3n instalados en la sala y su red de tuber\xEDas primario (no incluye geotermia).", familias: ["CARRIER_CHILLERS"] },
+          { hoja: "Climatizacion AGUA", nombre: "Climatizaci\xF3n AGUA", alcance: "Alcance desde red de tuber\xEDas secundario hasta cada equipo.", familias: [], antes: ["Climatizaci\xF3n agua"] },
+          { hoja: "Eq. Clima VRV-1x1-Fancoils", nombre: "Equipos Climatizaci\xF3n: VRV, 1x1, Fancoils", alcance: "Alcance de cada equipo: se revisa el propio equipo y red de conductos asociada y tuber\xEDas.", familias: ["PANASONIC_VRF", "PANASONIC_SPLIT"], antes: ["Equipos clima VRV, 1x1 y fancoils"] },
+          { hoja: "Eq. Clima UTA", nombre: "Equipos Climatizaci\xF3n: UTA", alcance: "Alcance de cada equipo: se revisa el propio equipo y red de conductos asociada.", familias: ["TROX_UTA"], antes: ["Equipos clima UTA"] },
+          { hoja: "Chimeneas Cocinas", nombre: "Chimeneas Cocinas", alcance: "Alcance de cada equipo: se revisa el propio equipo y red de conductos asociada.", familias: [], antes: ["Chimeneas cocinas"] },
+          { hoja: "GEOTERMIA", nombre: "GEOTERMIA", alcance: "Alcance pozos, tuber\xEDas a pozos, planta enfriadoras y tuber\xEDas hasta colector.", familias: [], antes: ["Geotermia"] },
+          { hoja: "ACS sala produccion", nombre: "ACS sala de producci\xF3n", alcance: "Alcance sala de producci\xF3n de ACS.", familias: [] },
+          { hoja: "ACS equipos autonomos", nombre: "ACS equipo de producci\xF3n aut\xF3nomos", alcance: "Alcance equipos de producci\xF3n aut\xF3nomos.", familias: [], antes: ["ACS equipos aut\xF3nomos"] },
+          { hoja: "AFS-ADE-Fluxores sala prod", nombre: "AFS, ADE, FLUXORES sala de producci\xF3n", alcance: "Alcance sala de producci\xF3n.", familias: ["WILO_GP"], antes: ["AFS, ADE y fluxores sala de producci\xF3n"] },
+          { hoja: "Redes AFS-ACS-Fluxores-ADE", nombre: "Redes de distribuci\xF3n AFS, ACS y Fluxores, ADE", alcance: "Alcance red de distribuci\xF3n.", familias: [], antes: ["Redes AFS, ACS, fluxores y ADE"] },
+          { hoja: "Riego sala produccion", nombre: "Sala de producci\xF3n Riego urbanizaci\xF3n", alcance: "Alcance sala de producci\xF3n.", familias: [], antes: ["Riego sala de producci\xF3n"] },
+          { hoja: "Redes Riego", nombre: "Redes de distribuci\xF3n Riego", alcance: "Alcance red de distribuci\xF3n; incluye los programadores en cada red y sus elementos finales como aspersores.", familias: [], antes: ["Redes de riego"] },
+          { hoja: "CESPED", nombre: "C\xC9SPED (RIEGO, VENTILACI\xD3N, DRENAJE)", alcance: "Puesta en marcha Garden Tona.", familias: [], antes: ["C\xE9sped"] },
+          { hoja: "Climatizacion Cesped", nombre: "Climatizaci\xF3n C\xE9sped", alcance: "Puesta en marcha Garden Tona.", familias: [], antes: ["Climatizaci\xF3n c\xE9sped"] },
+          { hoja: "Osmosis-Ozonificacion", nombre: "\xD3smosis - Ozonificaci\xF3n", alcance: "Puesta en marcha Garden Tona.", familias: [], antes: ["\xD3smosis y ozonificaci\xF3n"] },
+          { hoja: "Bombas WILO", nombre: "Bombas WILO (grupos de bombeo)", alcance: "Alcance de cada grupo de bombeo y su red de tuber\xEDas.", familias: ["WILO_PUMPS"], extra: true },
+          { hoja: "Recuperadores HRU", nombre: "Recuperadores de calor (HRU)", alcance: "Alcance de cada equipo: se revisa el propio equipo y red de conductos asociada.", familias: ["AIRLAN_HRU"], extra: true },
+          { hoja: "Rooftops", nombre: "Rooftops", alcance: "Alcance de cada equipo: se revisa el propio equipo y red de conductos asociada.", familias: ["CARRIER_ROOFTOPS"], extra: true },
+          { hoja: "CRAC", nombre: "CRAC (climatizadores de sala t\xE9cnica)", alcance: "Alcance de cada equipo: unidad interior y su condensadora exterior.", familias: ["PANASONIC_CRACS"], extra: true },
+          { hoja: "Fan coils agua", nombre: "Fan coils de agua", alcance: "Alcance de cada equipo: se revisa el propio equipo y red de conductos y tuber\xEDas asociada.", familias: ["AIRLAN_FANCOIL"], extra: true },
+          { hoja: "Ventilacion SP", nombre: "Ventilaci\xF3n (SP)", alcance: "Alcance de cada equipo: se revisa el propio equipo y red de conductos asociada.", familias: ["SP_VENTILACION"], extra: true },
+          { hoja: "Presurizacion SP", nombre: "Presurizaci\xF3n (SP)", alcance: "Alcance de cada equipo: se revisa el propio equipo y red de conductos asociada.", familias: ["SP_PRESURIZACION"], extra: true },
+          { hoja: "Parking SP", nombre: "Ventilaci\xF3n de parking (SP)", alcance: "Alcance de cada equipo: se revisa el propio equipo y red de conductos asociada.", familias: ["SP_PARKING"], extra: true }
+        ].map((x, i) => ({ ...x, orden: i + 1, antes: x.antes || [] }));
+        const PROPUESTA = INSTALACIONES_MAPA.filter((x) => !x.extra).map((x) => ({ nombre: x.nombre, alcance: x.alcance, orden: x.orden, grupos: [], plantas: [] }));
+        function pestanaDelMapa(nombre) {
+          const k = grupoBase(nombre);
+          if (!k) return null;
+          return INSTALACIONES_MAPA.find((x) => [x.nombre, x.hoja, ...x.antes].some((n) => grupoBase(n) === k)) || null;
+        }
+        function redesDelAlcance(alcance) {
+          const t = sinAcentos(alcance);
+          if (!t) return { conductos: true, tuberias: true };
+          return { conductos: /conducto/.test(t), tuberias: /tuberia/.test(t) };
+        }
+        const llano = (v) => String(v ?? "").trim();
+        const sinAcentos = (v) => llano(v).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+        const hoy = () => ((a) => new Date(a.getTime() - a.getTimezoneOffset() * 6e4).toISOString().slice(0, 10))(/* @__PURE__ */ new Date());
+        function dia(v) {
+          if (v === null || v === void 0 || v === "") return null;
+          if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v.toISOString().slice(0, 10);
+          if (typeof v === "number") {
+            if (v < 2e4 || v > 8e4) return null;
+            return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
+          }
+          const t = llano(v);
+          let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (m) return valida(+m[1], +m[2], +m[3]);
+          m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/);
+          if (m) return valida(m[3].length === 2 ? 2e3 + +m[3] : +m[3], +m[2], +m[1]);
+          return null;
+        }
+        function valida(a, mes, d) {
+          const f = new Date(Date.UTC(a, mes - 1, d));
+          if (f.getUTCFullYear() !== a || f.getUTCMonth() !== mes - 1 || f.getUTCDate() !== d) return null;
+          return f.toISOString().slice(0, 10);
+        }
+        function grupoBase(g) {
+          return sinAcentos(g).replace(/[\s_-]*\(?\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\)?\s*$/, "").replace(/\s+/g, " ").trim();
+        }
+        function grupoCasa(grupoEquipo, gruposInstalacion = []) {
+          const e = grupoBase(grupoEquipo);
+          if (!e) return false;
+          return gruposInstalacion.some((g) => {
+            const b = grupoBase(g);
+            return b && (e === b || e.startsWith(`${b} `));
+          });
+        }
+        const plantaLlana = (p) => sinAcentos(p).toUpperCase();
+        function equiposDeInstalacion(inst, equipos = []) {
+          const grupos = inst.grupos || [];
+          if (!grupos.length) return [];
+          const plantas = new Set((inst.plantas || []).map(plantaLlana).filter(Boolean));
+          return equipos.filter((e) => grupoCasa(e.grupo, grupos) && (!plantas.size || plantas.has(plantaLlana(e.planta))));
+        }
+        function planRegenerar(inst, equipos = [], lineas = []) {
+          const casan = equiposDeInstalacion(inst, equipos);
+          const ids = new Set(casan.map((e) => e.id));
+          const yaTienen = new Set(lineas.filter((l) => l.equipoId).map((l) => l.equipoId));
+          const nuevas = casan.filter((e) => !yaTienen.has(e.id)).map((e) => ({ equipoId: e.id, tag: e.tag, planta: e.planta || null, sala: e.sala || e.codSala || null }));
+          return {
+            nuevas,
+            fuera: lineas.filter((l) => l.equipoId && !ids.has(l.equipoId)).map((l) => l.id)
+          };
+        }
+        const INSTALACION_VENTILACION = "Ventilaci\xF3n (SP)";
+        function instalacionDeEquipo(e = {}) {
+          const fam = llano(e.familia).toUpperCase();
+          if (!fam) return null;
+          const p = INSTALACIONES_MAPA.find((x) => x.familias.includes(fam));
+          return p ? p.nombre : null;
+        }
+        function sinMapa(equipos = [], lineas = []) {
+          const con = new Set(lineas.filter((l) => l.equipoId).map((l) => l.equipoId));
+          const porGrupo = /* @__PURE__ */ new Map();
+          for (const e of equipos) {
+            if (con.has(e.id)) continue;
+            const g = llano(e.grupo) || "(sin grupo)";
+            porGrupo.set(g, (porGrupo.get(g) || 0) + 1);
+          }
+          return [...porGrupo].map(([grupo, equipos2]) => ({ grupo, equipos: equipos2 })).sort((a, b) => b.equipos - a.equipos || a.grupo.localeCompare(b.grupo, "es"));
+        }
+        function hitoAutomatico(codigo, eq) {
+          if (!eq) return { estado: "pendiente", detalle: null, fecha: null };
+          if (DOC_CALIDAD.includes(codigo)) {
+            return eq[codigo] ? { estado: "hecho", detalle: "En la carpeta", fecha: null } : { estado: "pendiente", detalle: "Falta", fecha: null };
+          }
+          if (codigo === "checklist") {
+            const cl = (eq.pm && eq.pm.fichas || []).filter((x) => x.clase === "checklist");
+            if (!cl.length) return { estado: "noProcede", detalle: "Su tipo no tiene checklist", fecha: null };
+            const hechos = cl.filter((x) => x.estado === "completa" || x.estado === "firmada").length;
+            if (hechos === cl.length) return { estado: "hecho", detalle: cl.length > 1 ? `${hechos} checklists` : "Checklist hecho", fecha: null };
+            const empezados = cl.some((x) => x.estado !== "sinFicha" && x.estado !== "sinEmpezar");
+            return { estado: hechos || empezados ? "enCurso" : "pendiente", detalle: `${hechos}/${cl.length} hechos`, fecha: null };
+          }
+          if (codigo === "pemFabricante") {
+            const pm = eq.pm || {};
+            const f = dia(eq.fechaPuestaMarcha);
+            if (eq.estadoPM === "enMarcha") {
+              return { estado: "hecho", detalle: pm.estado === "firmada" ? "Ficha PM firmada" : "En marcha", fecha: f };
+            }
+            if (eq.estadoPM === "faltaHojaFabricante") return { estado: "enCurso", detalle: "Falta hoja del fabricante", fecha: f };
+            if (eq.estadoPM === "conReservas") return { estado: "enCurso", detalle: "Con reservas", fecha: f };
+            if (pm.estado === "completa") return { estado: "enCurso", detalle: "Ficha PM completa, sin firmar", fecha: null };
+            if (pm.estado === "pendiente") return { estado: "enCurso", detalle: "Ficha PM empezada", fecha: null };
+            if (eq.estadoPM === "programada" || eq.estadoPM === "enProceso") {
+              return { estado: "enCurso", detalle: eq.estadoPM === "programada" ? "Programada" : "En proceso", fecha: null };
+            }
+            return { estado: "pendiente", detalle: null, fecha: null };
+          }
+          if (codigo === "redConductos") {
+            return ensayo(
+              eq.balanceoEstado,
+              ["balanceo", "ambos"].includes(eq.ensayoRequerido),
+              eq.docBalanceo,
+              { apto: "Apto", aptoSinBocas: "Apto sin bocas medidas", noApto: "No apto", pendiente: "Sin balanceo" },
+              "No le toca balanceo"
+            );
+          }
+          if (codigo === "redTuberias") {
+            const r = ensayo(
+              eq.estanqueidadEstado,
+              ["estanqueidad", "ambos"].includes(eq.ensayoRequerido),
+              eq.docEstanqueidad,
+              { apta: "Apta", noApta: "No apta", pendiente: "Sin prueba" },
+              "No le toca estanqueidad"
+            );
+            const est = (eq.pm && eq.pm.fichas || []).filter((x) => x.clase === "estanqRefrigerante");
+            if (r.estado === "hecho" || !est.length) return r;
+            const hechas = est.filter((x) => x.estado === "completa" || x.estado === "firmada").length;
+            if (hechas === est.length) return { estado: "hecho", detalle: est.every((x) => x.estado === "firmada") ? "Certificado firmado" : "Certificado hecho", fecha: null };
+            const empezadas = est.some((x) => x.estado !== "sinFicha" && x.estado !== "sinEmpezar");
+            return { estado: hechas || empezadas ? "enCurso" : "pendiente", detalle: hechas || empezadas ? "Prueba empezada" : "Sin prueba", fecha: null };
+          }
+          if (codigo === "pemComite") {
+            const tomas = (eq.pm && eq.pm.fichas || []).filter((x) => x.clase === "fichaPM");
+            const pf = eq.pmFichas || {};
+            if (!tomas.length && (!pf.fichaPM || pf.fichaPM === "noAplica")) return { estado: "pendiente", detalle: "Sin hoja de toma de datos", fecha: null };
+            const fecha = dia(pf.fechaToma);
+            const hecha = pf.fichaPM ? pf.fichaPM === "hecha" : tomas.every((x) => (x.estado === "completa" || x.estado === "firmada") && !x.sinFechaNiFirma);
+            if (hecha && (fecha || !pf.fichaPM)) {
+              return { estado: "hecho", detalle: tomas.length && tomas.every((x) => x.estado === "firmada") ? "Toma de datos firmada" : "Toma de datos completa", fecha };
+            }
+            if (hecha) return { estado: "enCurso", detalle: "Toma completa sin d\xEDa de toma (la fecha del libro solo vale para la garant\xEDa)", fecha: null };
+            if (pf.fichaPM === "noApta") return { estado: "enCurso", detalle: "Toma de datos no apta", fecha };
+            const empezada = (x) => x.estado === "completa" || x.estado === "firmada" || x.estado !== "sinFicha" && x.estado !== "sinEmpezar" && (!x.medidos || x.medidos.rellenos > 0 || Boolean(x.medidos.escrito));
+            if (fecha || pf.tomaEstado === "aMedias" || tomas.some(empezada)) {
+              return { estado: "enCurso", detalle: "Toma de datos empezada", fecha };
+            }
+            return { estado: "pendiente", detalle: "Toma de datos sin empezar", fecha: null };
+          }
+          return { estado: "pendiente", detalle: null, fecha: null };
+        }
+        function tipoDocumento(doc) {
+          const t = llano(doc).split(/[?#]/)[0].toLowerCase();
+          if (!t) return null;
+          if (/\.pdf$/.test(t)) return "pdf";
+          if (/\.(xlsx|xlsm|xls)$/.test(t)) return "excel";
+          return null;
+        }
+        function ensayo(estado, requerido, doc, textos, noToca) {
+          const e = estado || "pendiente";
+          if (e === "noAplica") return { estado: "noProcede", detalle: "No aplica", fecha: null };
+          const papel = tipoDocumento(doc);
+          if (e === "apto" || e === "aptoSinBocas" || e === "apta") {
+            return { estado: "hecho", detalle: `${textos[e]}${papel === "pdf" ? " \xB7 PDF" : ""}`, fecha: null };
+          }
+          if (e === "pendiente" && papel === "pdf") return { estado: "hecho", detalle: "Firmado (PDF)", fecha: null };
+          if (e === "pendiente" && papel === "excel") return { estado: "enCurso", detalle: "Excel sin firmar", fecha: null };
+          if (!requerido && e === "pendiente") return { estado: "noProcede", detalle: noToca, fecha: null };
+          return { estado: "pendiente", detalle: textos[e] || null, fecha: null };
+        }
+        const FUERA_DE_ALCANCE = { redConductos: "conductos", redTuberias: "tuberias" };
+        function evaluarLinea(linea, eq, manuales = /* @__PURE__ */ new Map(), ncr = [], redes = { conductos: true, tuberias: true }) {
+          const hitos = {};
+          for (const h of HITOS) {
+            const fuera = FUERA_DE_ALCANCE[h.codigo] && redes && redes[FUERA_DE_ALCANCE[h.codigo]] === false;
+            const auto = !(linea.equipoId && h.auto) ? null : fuera ? { estado: "noProcede", detalle: "Fuera del alcance de la instalaci\xF3n", fecha: null } : hitoAutomatico(h.codigo, eq);
+            const m = manuales.get(h.codigo) || (DOC_CALIDAD.includes(h.codigo) ? manuales.get("docCalidad") : void 0);
+            const base = m ? { estado: m.estado, fecha: m.fecha || null, detalle: m.detalle || null, manual: true } : auto ? { ...auto, manual: false } : { estado: "pendiente", fecha: null, detalle: null, manual: false };
+            base.auto = auto;
+            base.contradice = Boolean(m && auto && m.estado === "hecho" !== (auto.estado === "hecho") && auto.estado !== "noProcede");
+            if (h.pem && ncr.length && base.estado !== "hecho" && base.estado !== "noProcede") {
+              base.estado = "bloqueado";
+              base.detalle = `NCR ${ncr.map((n) => n.codigo).join(", ")}`;
+            }
+            hitos[h.codigo] = base;
+          }
+          const aplican = HITOS.filter((h) => hitos[h.codigo].estado !== "noProcede");
+          const hechos = aplican.filter((h) => hitos[h.codigo].estado === "hecho").length;
+          return {
+            ...linea,
+            hitos,
+            ncr,
+            ncrBloqueantes: ncr.filter((n) => n.bloquea).length,
+            hechos,
+            aplican: aplican.length,
+            completa: aplican.length > 0 && hechos === aplican.length
+          };
+        }
+        function hitoDeUnidades(xs) {
+          const aplican = xs.filter((x) => x && x.estado !== "noProcede");
+          if (!aplican.length) return { estado: "noProcede", detalle: xs[0] && xs[0].detalle || null, fecha: null };
+          const n = aplican.length;
+          const hechos = aplican.filter((x) => x.estado === "hecho");
+          const fecha = (lista) => lista.map((x) => x.fecha).filter(Boolean).sort().pop() || null;
+          if (hechos.length === n) return { estado: "hecho", detalle: n > 1 ? `${n}/${n} unidades` : aplican[0].detalle, fecha: fecha(hechos) };
+          const bloq = aplican.find((x) => x.estado === "bloqueado");
+          if (bloq) return { estado: "bloqueado", detalle: bloq.detalle, fecha: null };
+          const enCurso = hechos.length || aplican.some((x) => x.estado === "enCurso");
+          return { estado: enCurso ? "enCurso" : "pendiente", detalle: n > 1 ? `${hechos.length}/${n} unidades` : aplican[0].detalle, fecha: null };
+        }
+        function juntarConjunto(cabeza, unidades, clase) {
+          const hitos = {};
+          for (const h of HITOS) {
+            const propio = cabeza.hitos[h.codigo];
+            const auto = unidades.some((u) => u.hitos[h.codigo].auto) ? hitoDeUnidades(unidades.map((u) => u.hitos[h.codigo].auto || u.hitos[h.codigo])) : null;
+            const base = propio.manual ? { ...propio } : { ...hitoDeUnidades(unidades.map((u) => u.hitos[h.codigo])), manual: false };
+            base.auto = auto;
+            base.contradice = Boolean(base.manual && auto && base.estado === "hecho" !== (auto.estado === "hecho") && auto.estado !== "noProcede");
+            hitos[h.codigo] = base;
+          }
+          const aplican = HITOS.filter((h) => hitos[h.codigo].estado !== "noProcede");
+          const hechos = aplican.filter((h) => hitos[h.codigo].estado === "hecho").length;
+          const ncr = unidades.flatMap((u) => u.ncr || []);
+          const ints = unidades.filter((u) => /^UI/.test(u.rotulo || ""));
+          const tags = unidades.map((u) => u.tag).filter(Boolean);
+          return {
+            ...cabeza,
+            clase,
+            alcance: clase === "par" ? tags.join(" / ") : `${cabeza.tag || cabeza.alcance} \xB7 ${ints.length} ${ints.length === 1 ? "interior" : "interiores"}`,
+            sala: cabeza.sala || ints[0] && ints[0].sala || null,
+            tags,
+            unidades,
+            hitos,
+            ncr,
+            ncrBloqueantes: ncr.filter((x) => x.bloquea).length,
+            hechos,
+            aplican: aplican.length,
+            completa: aplican.length > 0 && hechos === aplican.length
+          };
+        }
+        function lineasPorConjunto(lineas = [], grupos = []) {
+          const porEquipo = new Map(lineas.filter((l) => l.equipoId).map((l) => [l.equipoId, l]));
+          const usadas = /* @__PURE__ */ new Set();
+          const conjuntoDe = /* @__PURE__ */ new Map();
+          for (const g of grupos) {
+            if (g.clase === "suelto") continue;
+            const piezas = [
+              ...[g.exterior, ...g.extras || []].map((e, i) => [e, i ? `UE ${i + 1}` : "UE"]),
+              ...g.interiores.map((e, i) => [e, g.clase === "par" ? "UI" : `UI ${String(i + 1).padStart(2, "0")}`])
+            ].map(([e, rotulo]) => porEquipo.has(e.id) ? { ...porEquipo.get(e.id), rotulo } : null).filter(Boolean);
+            if (piezas.length < 2) continue;
+            const cabeza = piezas[0];
+            piezas.forEach((p) => usadas.add(p.id));
+            conjuntoDe.set(cabeza.id, juntarConjunto(cabeza, piezas, g.clase));
+          }
+          return lineas.filter((l) => !usadas.has(l.id) || conjuntoDe.has(l.id)).map((l) => conjuntoDe.get(l.id) || l);
+        }
+        function resumen(lineas = []) {
+          const hitos = {};
+          for (const h of HITOS) {
+            const est = lineas.map((l) => l.hitos[h.codigo].estado);
+            const aplican2 = est.filter((e) => e !== "noProcede").length;
+            const hechos2 = est.filter((e) => e === "hecho").length;
+            hitos[h.codigo] = {
+              hechos: hechos2,
+              aplican: aplican2,
+              enCurso: est.filter((e) => e === "enCurso").length,
+              bloqueados: est.filter((e) => e === "bloqueado").length,
+              pct: aplican2 ? hechos2 / aplican2 : null
+            };
+          }
+          const hechos = Object.values(hitos).reduce((n, x) => n + x.hechos, 0);
+          const aplican = Object.values(hitos).reduce((n, x) => n + x.aplican, 0);
+          const bloqueados = Object.values(hitos).reduce((n, x) => n + x.bloqueados, 0);
+          const pct = aplican ? hechos / aplican : null;
+          let color = "gris";
+          if (lineas.length) color = bloqueados ? "rojo" : pct === 1 ? "verde" : "ambar";
+          return {
+            lineas: lineas.length,
+            unidades: lineas.reduce((n, l) => n + (l.unidades ? l.unidades.length : 1), 0),
+            completas: lineas.filter((l) => l.completa).length,
+            conNcr: lineas.filter((l) => l.ncr.length).length,
+            hitos,
+            hechos,
+            aplican,
+            bloqueados,
+            pct,
+            color
+          };
+        }
+        function colorCelda(x) {
+          if (!x || !x.aplican) return "gris";
+          if (x.bloqueados) return "rojo";
+          if (x.hechos === x.aplican) return "verde";
+          return x.hechos || x.enCurso ? "ambar" : "blanco";
+        }
+        function leerCelda(valor) {
+          if (valor === null || valor === void 0 || llano(valor) === "") return null;
+          const f = dia(valor);
+          if (f) return { estado: "hecho", fecha: f, detalle: null, entendida: true };
+          const texto = llano(valor);
+          const t = sinAcentos(texto);
+          const fechaDentro = dia((texto.match(/\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b/) || [])[0]);
+          const r = (estado) => ({ estado, fecha: estado === "hecho" ? fechaDentro : null, detalle: texto.slice(0, 200), entendida: true });
+          if (/\b(no procede|no aplica|n\/a|na)\b/.test(t)) return r("noProcede");
+          if (/^(apto|apta|ok)\b/.test(t)) return r("hecho");
+          if (/sin firmar|en curso|en proceso|programad|parcial|a medias/.test(t)) return r("enCurso");
+          if (/\b(pendiente|pte|falta|faltan|sin |no apto|no apta|no ok|ko)\b|^sin\b|^no\b/.test(t)) return r("pendiente");
+          if (/realizad|hech|firmad|\bok\b|aprobad|complet|\bapto\b|\bapta\b|\bdone\b|\bsi\b|^x$|^✓$|entregad/.test(t)) return r("hecho");
+          return { estado: "pendiente", fecha: null, detalle: texto.slice(0, 200), entendida: false };
+        }
+        const CABECERAS = [
+          ["alcance", /^alcance$/],
+          /* Las columnas A y B: el nombre de la instalación y su alcance (solo en la primera fila). */
+          ["instalacion", /^instalacion$/],
+          ["general", /^general$/],
+          ["sala", /n.? ?sala|ubicacion.*sala/],
+          ["planta", /ubicacion.*equipo|^planta$|^nivel$/],
+          ["fechaPlanificada", /fecha.*planific/],
+          ["docCalidad", /control.*calidad|doc.*calidad/],
+          ["ft", /ficha.*tecnica/],
+          ["ce", /certificado.*\bce\b|marcado ce|^ce$/],
+          ["manual", /manual/],
+          ["checklist", /check ?-?list/],
+          ["pemFabricante", /fabricante/],
+          ["pemComite", /comite|pem inst|marcha.*instalacion/],
+          ["redConductos", /conducto|balanceo/],
+          ["redTuberias", /tuberia|estanq|cert est/],
+          ["comentarios", /comentario|observacion/]
+        ];
+        function leerLibroMapa(libro) {
+          const hojas = [];
+          const avisos = [];
+          for (const h of libro && libro.hojas || []) {
+            if (/^seg_|^equipos$|^plantasincluidas$|^rutatabla|^sitio$|^mapa seguimiento$/i.test(llano(h.nombre))) continue;
+            const filas = h.filas || [];
+            let cab = -1;
+            let cols = null;
+            for (let i = 0; i < Math.min(filas.length, 15) && cab < 0; i += 1) {
+              const c = {};
+              (filas[i] || []).forEach((v, j) => {
+                const t = sinAcentos(v);
+                if (!t) return;
+                for (const [campo, re] of CABECERAS) if (c[campo] === void 0 && re.test(t)) {
+                  c[campo] = j;
+                  break;
+                }
+              });
+              if (c.docCalidad !== void 0) {
+                for (const k of DOC_CALIDAD) if (c[k] === void 0) c[k] = c.docCalidad;
+              }
+              if (c.alcance !== void 0 && HITOS.some((x) => c[x.codigo] !== void 0)) {
+                cab = i;
+                cols = c;
+              }
+            }
+            if (cab < 0) continue;
+            const lineas = [];
+            let noEntendidas = 0;
+            let instalacion = "";
+            let alcanceInstalacion = "";
+            for (const fila of filas.slice(cab + 1)) {
+              const val = (campo) => cols[campo] === void 0 ? null : fila[cols[campo]];
+              if (!instalacion) instalacion = llano(val("instalacion"));
+              if (!alcanceInstalacion) alcanceInstalacion = llano(val("general"));
+              const alcance = llano(val("alcance"));
+              if (!alcance) continue;
+              const hitos = {};
+              for (const x of HITOS) {
+                const c = leerCelda(val(x.codigo));
+                if (!c) continue;
+                if (!c.entendida) noEntendidas += 1;
+                hitos[x.codigo] = c;
+              }
+              lineas.push({
+                alcance: alcance.slice(0, 200),
+                sala: llano(val("sala")).slice(0, 100) || null,
+                planta: llano(val("planta")).slice(0, 50) || null,
+                fechaPlanificada: dia(val("fechaPlanificada")),
+                comentarios: llano(val("comentarios")).slice(0, 1e3) || null,
+                hitos
+              });
+            }
+            const titulo = llano((filas[0] || []).find((v) => llano(v))) || llano(h.nombre);
+            if (noEntendidas) avisos.push(`${h.nombre}: ${noEntendidas} celdas que no se entienden (quedan pendientes)`);
+            hojas.push({
+              nombre: llano(h.nombre),
+              titulo: titulo.slice(0, 120),
+              lineas,
+              instalacion: instalacion.slice(0, 120) || null,
+              alcanceInstalacion: alcanceInstalacion.slice(0, 1e3) || null
+            });
+          }
+          return { hojas, avisos };
+        }
+        function tsv(instalaciones = []) {
+          const limpio = (v) => llano(v).replace(/[\t\r\n]+/g, " ");
+          const cab = [
+            "INSTALACI\xD3N",
+            "ALCANCE",
+            "UBICACI\xD3N (N\xBA SALA)",
+            "UBICACI\xD3N (PLANTA)",
+            "FECHA TAREA PLANIFICADA",
+            ...HITOS.map((h) => h.nombre.toUpperCase()),
+            "NCR ACTIVAS",
+            "COMENTARIOS"
+          ];
+          const filas = [cab.join("	")];
+          for (const inst of instalaciones) {
+            for (const l of inst.lineas || []) {
+              filas.push([
+                inst.nombre,
+                l.tag || l.alcance,
+                l.sala,
+                l.planta,
+                l.fechaPlanificada,
+                ...HITOS.map((h) => {
+                  const x = l.hitos[h.codigo];
+                  return [ESTADOS[x.estado].nombre, x.fecha, x.detalle].filter(Boolean).join(" \xB7 ");
+                }),
+                (l.ncr || []).map((n) => n.codigo).join(", "),
+                l.comentarios
+              ].map(limpio).join("	"));
+            }
+          }
+          return filas.join("\n");
+        }
+        const COLUMNAS_MAPA = [
+          ["ft", "Ficha t\xE9cnica"],
+          ["ce", "Marcado CE"],
+          ["checklist", "Check list"],
+          ["manual", "Manual"],
+          ["pemFabricante", "Puesta en marcha del fabricante"],
+          ["pemComite", "Puesta en marcha de instalaci\xF3n"],
+          ["redTuberias", "Estanqueidad"],
+          ["redConductos", "Balanceo"]
+        ].map(([codigo, nombre]) => ({ codigo, nombre, pista: HITO[codigo].pista }));
+        const DISCIPLINAS_MAPA = ["Climatizaci\xF3n", "Ventilaci\xF3n", "Fontaner\xEDa y ACS", "Riego y c\xE9sped", "Otras instalaciones"];
+        const sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+        function disciplinaDe(nombre) {
+          const t = sinTildes(nombre);
+          if (/cesped|riego|osmosis|ozonif/.test(t)) return "Riego y c\xE9sped";
+          if (/ventilaci|presurizaci|parking|chimenea|extracci/.test(t)) return "Ventilaci\xF3n";
+          if (/\bacs\b|\bafs\b|\bade\b|fluxor|bomba|wilo|fontaner|saneamiento/.test(t)) return "Fontaner\xEDa y ACS";
+          if (/climatiz|clima\b|\buta\b|vrv|vrf|fan ?coil|rooftop|crac|recuperador|hru|geotermia|split/.test(t)) return "Climatizaci\xF3n";
+          return "Otras instalaciones";
+        }
+        function estadoCelda(x) {
+          if (!x || !x.aplican) return "noAplica";
+          if (x.hechos >= x.aplican) return "completo";
+          return x.hechos || x.enCurso ? "enCurso" : "sinEmpezar";
+        }
+        const sumarCeldas = (xs) => {
+          const t = { hechos: 0, aplican: 0, enCurso: 0, bloqueados: 0 };
+          for (const x of xs) if (x) {
+            t.hechos += x.hechos || 0;
+            t.aplican += x.aplican || 0;
+            t.enCurso += x.enCurso || 0;
+            t.bloqueados += x.bloqueados || 0;
+          }
+          t.pct = t.aplican ? t.hechos / t.aplican : null;
+          return t;
+        };
+        const totalDeResumen = (r) => ({
+          hechos: r.hechos,
+          aplican: r.aplican,
+          bloqueados: r.bloqueados,
+          pct: r.pct,
+          enCurso: Object.values(r.hitos).reduce((n, x) => n + (x.enCurso || 0), 0)
+        });
+        function matrizMapa(instalaciones = [], { ocultarVacias = true, orden = "mapa" } = {}) {
+          const filas = instalaciones.map((i, n) => {
+            const total = totalDeResumen(i.resumen);
+            return {
+              id: i.id,
+              nombre: i.nombre,
+              n,
+              lineas: i.resumen.lineas,
+              celdas: i.resumen.hitos,
+              total,
+              conNada: !total.hechos && !total.enCurso,
+              pendiente: total.aplican - total.hechos,
+              disciplina: disciplinaDe(i.nombre)
+            };
+          });
+          const visibles = filas.filter((f) => !ocultarVacias || !f.conNada);
+          const por = { mapa: (a, b) => a.n - b.n, pct: (a, b) => (b.total.pct || 0) - (a.total.pct || 0) || a.n - b.n, pendiente: (a, b) => b.pendiente - a.pendiente || a.n - b.n }[orden] || ((a, b) => a.n - b.n);
+          const disciplinas = DISCIPLINAS_MAPA.map((nombre) => {
+            const suyas = visibles.filter((f) => f.disciplina === nombre).sort(por);
+            const todas = filas.filter((f) => f.disciplina === nombre);
+            return {
+              nombre,
+              instalaciones: suyas,
+              ocultas: todas.length - suyas.length,
+              /* El subtotal es de TODA la disciplina, también de las ocultas: la cifra no cambia al ocultar. */
+              subtotal: { celdas: Object.fromEntries(COLUMNAS_MAPA.map((c) => [c.codigo, sumarCeldas(todas.map((f) => f.celdas[c.codigo]))])), total: sumarCeldas(todas.map((f) => f.total)) }
+            };
+          }).filter((g) => g.instalaciones.length || g.ocultas);
+          return {
+            columnas: COLUMNAS_MAPA,
+            disciplinas,
+            ocultas: filas.length - visibles.length,
+            instalaciones: filas.length,
+            total: { celdas: Object.fromEntries(COLUMNAS_MAPA.map((c) => [c.codigo, sumarCeldas(filas.map((f) => f.celdas[c.codigo]))])), total: sumarCeldas(filas.map((f) => f.total)) }
+          };
+        }
+        function equiposDeCelda(inst, hito = "") {
+          const ids = /* @__PURE__ */ new Set();
+          for (const l of inst && inst.lineas || []) {
+            const x = hito ? l.hitos[hito] : null;
+            if (hito && (!x || x.estado === "hecho" || x.estado === "noProcede")) continue;
+            for (const u of l.unidades && l.unidades.length ? l.unidades : [l]) if (u.equipoId) ids.add(u.equipoId);
+          }
+          return [...ids];
+        }
+        (function exportar(API) {
+          if (typeof module !== "undefined" && module.exports) module.exports = API;
+          if (typeof window !== "undefined") window.SEGUIMIENTO = API;
+        })({
+          HITOS,
+          HITO,
+          DOC_CALIDAD,
+          ESTADOS,
+          ESTADOS_A_MANO,
+          PROPUESTA,
+          ALCANCE_EQUIPOS,
+          INSTALACIONES_MAPA,
+          pestanaDelMapa,
+          redesDelAlcance,
+          tipoDocumento,
+          dia,
+          grupoBase,
+          grupoCasa,
+          equiposDeInstalacion,
+          planRegenerar,
+          sinMapa,
+          instalacionDeEquipo,
+          INSTALACION_VENTILACION,
+          hitoAutomatico,
+          evaluarLinea,
+          hitoDeUnidades,
+          juntarConjunto,
+          lineasPorConjunto,
+          resumen,
+          colorCelda,
+          leerCelda,
+          leerLibroMapa,
+          tsv,
+          hoy,
+          COLUMNAS_MAPA,
+          DISCIPLINAS_MAPA,
+          disciplinaDe,
+          estadoCelda,
+          matrizMapa,
+          equiposDeCelda
+        });
+      })();
+    }
+  });
+
+  // shared/commissioning/plantaPEM.js
+  var require_plantaPEM = __commonJS({
+    "shared/commissioning/plantaPEM.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var EQUIV = { N00: "N00", N10: "N10", N20: "N20", S1: "N20", S2: "N10", S3: "N00" };
+      function plantaParaPEM(e) {
+        const p = String(e && e.planta || "").trim().toUpperCase();
+        if (p) return EQUIV[p] || null;
+        const tag = String(e && e.tag || "").toUpperCase();
+        const m = tag.match(/(?:^|[^A-Z0-9])(N00|N10|N20|S[123])(?![0-9])/);
+        if (m) return EQUIV[m[1]];
+        const c = String(e && e.codSala || "").match(/^(00|10|20)[.,]/);
+        return c ? `N${c[1]}` : null;
+      }
+      module.exports = { plantaParaPEM };
+    }
+  });
+
   // shared/obra/parteTrabajo.js
   var require_parteTrabajo = __commonJS({
     "shared/obra/parteTrabajo.js"(exports, module) {
@@ -178015,14 +179282,16 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
         });
         const evaluada = control.evaluar({ equipos: conBloqueo, modelos: modelos2, exigirInstalacion: true });
         const conjuntosMovil = conjuntosPorTag ? control.evaluar({ equipos: conBloqueo, modelos: modelos2, exigirInstalacion: true, conjuntosPorTag: true }).conjuntos : null;
-        for (const l of [...evaluada.conjuntos || [], ...conjuntosMovil || []]) {
-          if (l.envio !== "lista") continue;
-          const est = require_fichasPM().estanqueidadConDatos(repo, sesion, (l.miembros || [l]).map((m) => m.id), { pide: control.pideEstanqueidad(l) });
-          if (est.pide && !est.conDatos) {
-            l.envio = "faltaFichas";
-            l.falta = [...l.falta || [], est.motivo];
+        require_fichasPM().enLote(() => {
+          for (const l of [...evaluada.conjuntos || [], ...conjuntosMovil || []]) {
+            if (l.envio !== "lista") continue;
+            const est = require_fichasPM().estanqueidadConDatos(repo, sesion, (l.miembros || [l]).map((m) => m.id), { pide: control.pideEstanqueidad(l) });
+            if (est.pide && !est.conDatos) {
+              l.envio = "faltaFichas";
+              l.falta = [...l.falta || [], est.motivo];
+            }
           }
-        }
+        });
         let agregados = {};
         if (incluirPorConfirmar && marcaPC.size) {
           const { filas: _f, conjuntos: _c, ...soloConfirmados } = control.evaluar({ equipos: conBloqueo.filter((e) => !marcaPC.has(e.id)), modelos: modelos2, exigirInstalacion: true });
@@ -178082,9 +179351,93 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
           }
           pmDe.set(f.equipoId, pm);
         }
+        const conFichas = new Map(require_fichasPM().conFichasPM(repo, sesion, obraId, crudos).map((x) => [x.id, x]));
+        const primera = /* @__PURE__ */ new Map();
+        for (const h of repo.db.prepare("SELECT registroId, campo, MIN(substr(creadoEn,1,10)) AS dia FROM historial WHERE entidad IN ('equiposObra','modelosEquipo') AND (obraId = ? OR entidad = 'modelosEquipo') AND campo IN ('docFichaTecnica','docMarcadoCE','docManual','docBalanceo','docEstanqueidad') AND valorDespues IS NOT NULL AND valorDespues != '' GROUP BY registroId, campo").all(obraId)) primera.set(`${h.registroId}|${h.campo}`, h.dia);
+        const ensayoEstanq = /* @__PURE__ */ new Map();
+        for (const x of repo.listar("fichasPM", sesion, { condicion: "obraId = ? AND clase = 'estanqRefrigerante' AND estado = 'completa' AND equipoId IS NOT NULL", params: [obraId] })) {
+          let dia = null;
+          try {
+            dia = String(((typeof x.datos === "string" ? JSON.parse(x.datos || "{}") : x.datos) || {}).cabecera.fechaEnsayo || "").slice(0, 10) || null;
+          } catch {
+            dia = null;
+          }
+          if (dia && (!ensayoEstanq.get(x.equipoId) || dia > ensayoEstanq.get(x.equipoId))) ensayoEstanq.set(x.equipoId, dia);
+        }
+        const FPM = require_fechaPM();
+        const filasPM = new Map(repo.listar("fichasPM", sesion, { condicion: "obraId = ? AND clase = 'fichaPM'", params: [obraId] }).map((x) => [x.id, x]));
+        const tieneDoc = (v) => v !== null && v !== void 0 && String(v).trim() !== "";
+        const SEGUIMIENTO = require_seguimiento();
+        const plantaParaPEM = require_plantaPEM().plantaParaPEM;
+        const rejasDe = /* @__PURE__ */ new Map();
+        for (const r of repo.listar("planosDifusores", sesion, { condicion: "obraId = ?", params: [obraId] })) {
+          let pts = [];
+          try {
+            pts = typeof r.puntos === "string" ? JSON.parse(r.puntos || "[]") : r.puntos || [];
+          } catch {
+            pts = [];
+          }
+          const o = rejasDe.get(r.equipoId) || { total: 0, medidas: 0, dia: null };
+          const dm = String(r.modificadoEn || r.creadoEn || "").slice(0, 10);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(dm) && (!o.dia || dm > o.dia)) o.dia = dm;
+          for (const q of pts) {
+            o.total += 1;
+            if (q && q.caudalMedido !== null && q.caudalMedido !== void 0 && String(q.caudalMedido).trim() !== "") o.medidas += 1;
+          }
+          rejasDe.set(r.equipoId, o);
+        }
+        const balanceoRejas = (e) => {
+          const rj = rejasDe.get(e.id);
+          if (!rj || !rj.total) return { hecho: false, fecha: null };
+          let d = null;
+          try {
+            d = require_difusores2().difusoresEquipo(repo, sesion, e.id);
+          } catch {
+            d = null;
+          }
+          const filas = d && d.resumen && d.resumen.filas || [];
+          const BOCA = require_difusores().bocaCompleta;
+          const hecho = filas.length > 0 && filas.every((x) => BOCA(x, { sinTemperaturas: d.resumen.sinTemperaturas }));
+          return { hecho, fecha: hecho ? rj.dia : null };
+        };
+        const mapaDe = (e, f) => {
+          const cf = conFichas.get(e.id) || e;
+          const sinHoja = require_sinHojaFabricante().sinHojaFabricante(e) || /^SPLIT_/.test(String(e.plantillaPM || ""));
+          const dias = ["docFichaTecnica", "docMarcadoCE", "docManual"].map((c) => primera.get(`${e.id}|${c}`) || (f && f.modeloId ? primera.get(`${f.modeloId}|${c}`) : null) || null);
+          const calidadHecha = f ? Boolean(f.ft && f.ce && f.manual) : false;
+          const hechas = (cf.pmFichas && cf.pmFichas.fichasPMHechas || []).map((id) => filasPM.get(id)).filter(Boolean);
+          const tomaFPM = cf.pmFichas && cf.pmFichas.tomaEstado === "completa" ? FPM.fechaDe(cf) : null;
+          const diaFirma = (x) => {
+            let l = [];
+            try {
+              l = typeof x.firmas === "string" ? JSON.parse(x.firmas || "[]") : x.firmas || [];
+            } catch {
+              l = [];
+            }
+            return (Array.isArray(l) ? l : []).map((g) => String(g && g.fecha || "").slice(0, 10)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0] || null;
+          };
+          const diaMod = (x) => String(x.modificadoEn || x.creadoEn || "").slice(0, 10);
+          const respaldo = hechas.map((x) => diaFirma(x) || (/^\d{4}-\d{2}-\d{2}$/.test(diaMod(x)) ? diaMod(x) : null)).filter(Boolean).sort()[0] || null;
+          const diaPM = tomaFPM || respaldo;
+          const plantaPEM = plantaParaPEM(e);
+          const dentro = plantaPEM !== null;
+          const rejas = rejasDe.get(e.id);
+          const todasRejas = Boolean(rejas && rejas.total > 0 && rejas.medidas === rejas.total);
+          const comite = dentro && (hechas.length > 0 || Boolean(tomaFPM) || todasRejas);
+          const fab = dentro && !sinHoja && tieneDoc(e.docFichaPM);
+          const iso = (v) => /^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? String(v).slice(0, 10) : null;
+          const pdfoxls = (d) => SEGUIMIENTO.tipoDocumento(d) === "pdf" || SEGUIMIENTO.tipoDocumento(d) === "excel";
+          return {
+            calidad: { hecho: calidadHecha, fecha: calidadHecha && dias.every(Boolean) ? dias.sort().pop() : null },
+            fab: { hecho: fab, fecha: fab ? iso(e.fechaPuestaMarcha) : null },
+            comite: { hecho: comite, fecha: comite ? iso(diaPM) || (todasRejas ? iso(e.fechaPuestaMarcha) : null) : null },
+            conductos: pdfoxls(e.docBalanceo) ? { hecho: true, fecha: primera.get(`${e.id}|docBalanceo`) || null } : balanceoRejas(e),
+            tuberias: { hecho: pdfoxls(e.docEstanqueidad), fecha: pdfoxls(e.docEstanqueidad) ? ensayoEstanq.get(e.id) || primera.get(`${e.id}|docEstanqueidad`) || null : null }
+          };
+        };
         const equipos = crudos.map((e) => {
           const f = docs2.get(e.id);
-          const conPm = pmDe.has(e.id) ? { ...e, pm: pmDe.get(e.id) } : e;
+          const conPm = { ...pmDe.has(e.id) ? { ...e, pm: pmDe.get(e.id) } : e, mapa: mapaDe(e, f) };
           return f ? { ...conPm, ft: f.ft, ce: f.ce, manual: f.manual, estadoPM: f.estadoPM, estadoPMGuardado: f.estadoPMGuardado } : conPm;
         });
         const sesiones = repo.listar("sesionesPlanCx", sesion, { condicion: "obraId = ?", params: [obraId] }).map((x) => ({ fecha: x.fecha, tarea: x.tarea, items: x.items }));
@@ -186187,7 +187540,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           const cerrado = INC.bloqueoParaTomar(repo, r.d.equipo.obraId, r.d.equipo.id);
           if (cerrado) return cerrado;
           const datos = {};
-          for (const k of ["sistema", "clase", "modelo", "largo", "alto", "caudalProyecto", "sala", "nota"]) if (e[k] !== void 0) datos[k] = typeof e[k] === "string" ? e[k].trim() : e[k];
+          for (const k of ["sistema", "clase", "modelo", "largo", "alto", "diametro", "caudalProyecto", "sala", "nota"]) if (e[k] !== void 0) datos[k] = typeof e[k] === "string" ? e[k].trim() : e[k];
           if (typeof datos.caudalProyecto === "string") datos.caudalProyecto = datos.caudalProyecto.replace(",", ".") || null;
           const sitio = e.sinPosicion ? { x: null, y: null } : e.x !== void 0 && e.y !== void 0 ? { x: e.x, y: e.y } : {};
           const puntoId = llano(e.puntoId) || (ID_BUENO.test(llano(e.id)) ? llano(e.id) : "");
@@ -186259,7 +187612,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           const i = puntos.findIndex((x) => x && x.id === llano(e.puntoId));
           if (i < 0) return { ok: false, error: "No se encuentra esa boca." };
           const cambios = {};
-          for (const k of ["tipo", "largo", "alto", "tamano", "ak", "akFuente"]) if (e[k] !== void 0) cambios[k] = e[k];
+          for (const k of ["tipo", "largo", "alto", "diametro", "tamano", "ak", "akFuente"]) if (e[k] !== void 0) cambios[k] = e[k];
           const soloLA = Object.keys(cambios).every((k) => k === "largo" || k === "alto");
           const c = soloLA ? BM.cambiarMedidas(puntos[i], cambios) : BM.cambiarBoca(puntos[i], cambios);
           if (!c.ok) return c;
@@ -188743,19 +190096,25 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
         if (!elegida) return { ...base, plantas: [] };
         const dib = PB.dibujar({ plano: elegida, redes, guid: elegida === planoMarca ? guid : null, etiqueta: equipo.tag });
         if (!dib) return { ok: false, codigo, motivo: `${equipo.tag}: el plano por edificio no trae las piezas de sus redes (${codigo}).` };
-        const puntos = dib.terminales.map((t) => ({
-          id: `ifc-${String(t.red || "").split(" \xB7 ")[0]}-${Math.round(t.x * 1e4)}-${Math.round(t.y * 1e4)}`.replace(/[^A-Za-z0-9-]/g, ""),
-          nombre: t.nombre,
-          x: t.x,
-          y: t.y,
-          tipo: t.circuito === "retorno" ? "rejillaRectRet" : "rejillaRectImp",
-          modo: "ak",
-          ak: null,
-          tamano: t.dim || null,
-          modeloIfc: t.tipo || null,
-          red: t.red,
-          caudalDiseno: null
-        }));
+        const BMc = require_bocaManual();
+        const puntos = dib.terminales.map((t) => {
+          const diametro = BMc.diametroDeDim(t.dim);
+          const ret = t.circuito === "retorno";
+          return {
+            id: `ifc-${String(t.red || "").split(" \xB7 ")[0]}-${Math.round(t.x * 1e4)}-${Math.round(t.y * 1e4)}`.replace(/[^A-Za-z0-9-]/g, ""),
+            nombre: t.nombre,
+            x: t.x,
+            y: t.y,
+            tipo: diametro ? ret ? "bocaCircRet" : "bocaCircImp" : ret ? "rejillaRectRet" : "rejillaRectImp",
+            modo: "ak",
+            ak: null,
+            ...diametro ? { diametro } : {},
+            tamano: t.dim || null,
+            modeloIfc: t.tipo || null,
+            red: t.red,
+            caudalDiseno: null
+          };
+        });
         const clave = `${elegida.edificio} ${elegida.nombre}`;
         return {
           ...base,
@@ -188798,8 +190157,8 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           nuevas: nuevos.length,
           ficticiasQuitadas: limpia.quitadas,
           ficticiasMedidas: limpia.medidas,
-          impulsion: nuevos.filter((p) => p.tipo === RF.TIPO_REJA.impulsion || p.tipo === "rejillaRectImp").length,
-          retorno: nuevos.filter((p) => p.tipo === RF.TIPO_REJA.retorno || p.tipo === "rejillaRectRet").length,
+          impulsion: nuevos.filter((p) => p.tipo === RF.TIPO_REJA.impulsion || p.tipo === "rejillaRectImp" || p.tipo === "bocaCircImp").length,
+          retorno: nuevos.filter((p) => p.tipo === RF.TIPO_REJA.retorno || p.tipo === "rejillaRectRet" || p.tipo === "bocaCircRet").length,
           conCaudal: nuevos.filter((p) => p.caudalDiseno != null).length
         };
       }
@@ -189548,6 +190907,77 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
             return [404, { ok: false, error: "El documento est\xE1 en el ordenador de la oficina, no en este aparato." }];
           }
         }
+        function bocaDeFicha(d, evaluada, x) {
+          const e = evaluada.get(x.id) || {};
+          return {
+            id: x.id,
+            nombre: x.nombre,
+            circuito: e.circuito,
+            circuitoNombre: e.circuitoNombre || null,
+            tipoId: x.tipo || null,
+            x: x.sinPosicion ? null : MDIF.num(x.x),
+            y: x.sinPosicion ? null : MDIF.num(x.y),
+            sinPosicion: Boolean(x.sinPosicion),
+            sinAtribuir: x.sinAtribuir || null,
+            desdeCaptura: /posición desde captura/.test(String(x.nota || "")),
+            caudalDudoso: MDIF.avisoCaudalDudoso(x.nota),
+            tipo: e.tipoNombre,
+            velocidad: x.velocidad,
+            lecturas: e.lecturasLista || [],
+            lecturasCaudal: e.lecturasCaudalLista || [],
+            lectura: e.lectura || null,
+            caudalMedido: x.caudalMedido ?? null,
+            temperatura: x.temperatura ?? null,
+            tFrio: x.tFrio ?? null,
+            tCalor: x.tCalor ?? null,
+            metodo: e.metodo || null,
+            equipoMedida: e.equipoMedida || null,
+            equipoElegido: x.equipoMedida || null,
+            sinAk: Boolean(e.sinAk),
+            avisoSinAk: e.avisoSinAk || null,
+            modoFactor: e.modoFactor || null,
+            origenFactor: e.origenFactor || null,
+            /* Ak a mano que no casa con la tabla del fabricante (se ven los dos) y los K del plenum AK-Uni (2-nov-2026). */
+            akTabla: e.akTabla ?? null,
+            discrepanciaAk: Boolean(e.discrepanciaAk),
+            factoresK: (e.factoresK || []).map((r) => ({ texto: MDIF.FACTORES_K.texto(r), fuente: `${r.documento}, ${r.pagina}`, circuito: r.circuito, difusor: r.difusor })),
+            factor: e.factor,
+            caudal: e.caudal,
+            caudalDiseno: x.caudalDiseno,
+            desviacion: e.desviacion,
+            estado: e.estado,
+            /* Añadida en obra (rutasBocaManual.js): lo apuntado, para verla y cambiarla. */
+            manual: x.origen === "manual" ? { ...x.manual || {}, sala: x.sala || null, largo: x.largo || null, alto: x.alto || null } : null,
+            /* Medidas y de dónde sale el Ak (bocaManual.js › akDeBoca, 30-oct): para cualquier boca. */
+            largo: x.largo || null,
+            alto: x.alto || null,
+            diametro: x.diametro || null,
+            medidaPlano: x.medidaPlano || null,
+            akOrigen: (() => {
+              const a = BMAK.akDeBoca(x);
+              if (a.noHaceFalta) return null;
+              return e.tipoNombreGuardado && a.texto ? String(a.texto).split(e.tipoNombreGuardado).join(e.tipoNombre) : a.texto;
+            })(),
+            medidasLA: BMAK.akDeBoca(x).porLargoAlto,
+            /* Modelo y medidas comprobados en obra (bocaManual.js › cambiarBoca): la toma los cambia. */
+            tamano: x.tamano || null,
+            akMano: x.ak || null,
+            akFuente: x.akFuente || null,
+            forma: BMAK.formaMedida(x),
+            textoObra: BMAK.textoObra(x),
+            iguales: BMAK.mismoRotulo(x, d.planos.flatMap((q) => q.puntos)).length
+          };
+        }
+        const toleranciasDe = (d) => d.resumen.tolerancias ? { total: d.resumen.tolerancias.total, boca: d.resumen.tolerancias.boca } : d.tolerancias;
+        function bocaYTotales(ses, equipoId, planoId, puntoId) {
+          const d = DIF.difusoresEquipo(repo, ses, equipoId);
+          if (!d) return {};
+          const p = d.planos.find((q) => q.id === planoId);
+          const x = p ? p.puntos.find((q) => String(q.id) === String(puntoId)) : null;
+          if (!x) return {};
+          const evaluada = new Map(d.resumen.filas.map((f) => [f.id, f]));
+          return { equipoId: d.equipo.id, planoId, boca: bocaDeFicha(d, evaluada, x), circuitos: d.resumen.circuitos, tolerancias: toleranciasDe(d) };
+        }
         function equipo({ ses, quien, query }) {
           const d = DIF.difusoresEquipo(repo, ses, String(query.id || ""));
           if (!d) return { ok: false, error: "No se encuentra el equipo." };
@@ -189662,66 +191092,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
               ajenas: p.ajenas || [],
               /* Las quitadas a mano (24-nov-2026): fuera del plano y de la suma; aquí solo para «Deshacer». */
               quitadas: p.quitadas || [],
-              bocas: p.puntos.map((x) => {
-                const e = evaluada.get(x.id) || {};
-                return {
-                  id: x.id,
-                  nombre: x.nombre,
-                  circuito: e.circuito,
-                  circuitoNombre: e.circuitoNombre || null,
-                  tipoId: x.tipo || null,
-                  x: x.sinPosicion ? null : MDIF.num(x.x),
-                  y: x.sinPosicion ? null : MDIF.num(x.y),
-                  sinPosicion: Boolean(x.sinPosicion),
-                  sinAtribuir: x.sinAtribuir || null,
-                  desdeCaptura: /posición desde captura/.test(String(x.nota || "")),
-                  caudalDudoso: MDIF.avisoCaudalDudoso(x.nota),
-                  tipo: e.tipoNombre,
-                  velocidad: x.velocidad,
-                  lecturas: e.lecturasLista || [],
-                  lecturasCaudal: e.lecturasCaudalLista || [],
-                  lectura: e.lectura || null,
-                  caudalMedido: x.caudalMedido ?? null,
-                  temperatura: x.temperatura ?? null,
-                  tFrio: x.tFrio ?? null,
-                  tCalor: x.tCalor ?? null,
-                  metodo: e.metodo || null,
-                  equipoMedida: e.equipoMedida || null,
-                  equipoElegido: x.equipoMedida || null,
-                  sinAk: Boolean(e.sinAk),
-                  avisoSinAk: e.avisoSinAk || null,
-                  modoFactor: e.modoFactor || null,
-                  origenFactor: e.origenFactor || null,
-                  /* Ak a mano que no casa con la tabla del fabricante (se ven los dos) y los K del plenum AK-Uni (2-nov-2026). */
-                  akTabla: e.akTabla ?? null,
-                  discrepanciaAk: Boolean(e.discrepanciaAk),
-                  factoresK: (e.factoresK || []).map((r) => ({ texto: MDIF.FACTORES_K.texto(r), fuente: `${r.documento}, ${r.pagina}`, circuito: r.circuito, difusor: r.difusor })),
-                  factor: e.factor,
-                  caudal: e.caudal,
-                  caudalDiseno: x.caudalDiseno,
-                  desviacion: e.desviacion,
-                  estado: e.estado,
-                  /* Añadida en obra (rutasBocaManual.js): lo apuntado, para verla y cambiarla. */
-                  manual: x.origen === "manual" ? { ...x.manual || {}, sala: x.sala || null, largo: x.largo || null, alto: x.alto || null } : null,
-                  /* Medidas y de dónde sale el Ak (bocaManual.js › akDeBoca, 30-oct): para cualquier boca. */
-                  largo: x.largo || null,
-                  alto: x.alto || null,
-                  medidaPlano: x.medidaPlano || null,
-                  akOrigen: (() => {
-                    const a = BMAK.akDeBoca(x);
-                    if (a.noHaceFalta) return null;
-                    return e.tipoNombreGuardado && a.texto ? String(a.texto).split(e.tipoNombreGuardado).join(e.tipoNombre) : a.texto;
-                  })(),
-                  medidasLA: BMAK.akDeBoca(x).porLargoAlto,
-                  /* Modelo y medidas comprobados en obra (bocaManual.js › cambiarBoca): la toma los cambia. */
-                  tamano: x.tamano || null,
-                  akMano: x.ak || null,
-                  akFuente: x.akFuente || null,
-                  forma: BMAK.formaMedida(x),
-                  textoObra: BMAK.textoObra(x),
-                  iguales: BMAK.mismoRotulo(x, d.planos.flatMap((q) => q.puntos)).length
-                };
-              })
+              bocas: p.puntos.map((x) => bocaDeFicha(d, evaluada, x))
             })),
             /* La localización en plano (29-oct-2026, JC), delante de las fotos: rutasPlanoEquipos.js. */
             /* Ligero (16-nov-2026, JC: «Ficha completa tarda muchísimo»): la ficha se pinta
@@ -189763,7 +191134,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
             /* Las que juzgan las bocas (las de la obra o, sin ellas, las del perfil): con
                las de la obra a secas (null) el móvil pintaba gris lo que el motor daba
                por bajo (16-nov-2026, UTA-N10-PITCH 03). */
-            tolerancias: d.resumen.tolerancias ? { total: d.resumen.tolerancias.total, boca: d.resumen.tolerancias.boca } : d.tolerancias,
+            tolerancias: toleranciasDe(d),
             circuitos: d.resumen.circuitos,
             /* La medición en el conducto principal (30-oct): las dos filas evaluadas. */
             conducto: conductoDe(ses, d),
@@ -189859,6 +191230,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           puntos[i] = { ...puntos[i], ...cambio };
           const r = DIF.guardarPlano(repo, ses, planoId, { puntos });
           if (!r.ok) return r;
+          if (e.ligero) return { ok: true, ligero: true, ...bocaYTotales(ses, plano.equipoId, planoId, puntos[i].id) };
           return { ok: true, ...equipo({ ses, query: { id: plano.equipoId } }) };
         }
         function equipoInstalacion({ ses, json }) {
@@ -198204,9 +199576,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/utils.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/utils.js
   var require_utils4 = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/utils.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/utils.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -198317,9 +199689,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/const.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/const.js
   var require_const = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/const.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/const.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -198516,9 +199888,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/safer-buffer/safer.js
+  // ../Vidaire_Obras/node_modules/safer-buffer/safer.js
   var require_safer = __commonJS({
-    "node_modules/safer-buffer/safer.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/safer-buffer/safer.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var buffer = require_buffer();
@@ -198585,9 +199957,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/lib/bom-handling.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/lib/bom-handling.js
   var require_bom_handling = __commonJS({
-    "node_modules/iconv-lite/lib/bom-handling.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/lib/bom-handling.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var BOMChar = "\uFEFF";
@@ -198630,9 +200002,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/safe-buffer/index.js
+  // ../Vidaire_Obras/node_modules/safe-buffer/index.js
   var require_safe_buffer = __commonJS({
-    "node_modules/safe-buffer/index.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/safe-buffer/index.js"(exports, module) {
       var import_buffer_global10 = __toESM(require_buffer_global());
       var buffer = require_buffer();
       var Buffer2 = buffer.Buffer;
@@ -198689,9 +200061,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/string_decoder/lib/string_decoder.js
+  // ../Vidaire_Obras/node_modules/string_decoder/lib/string_decoder.js
   var require_string_decoder = __commonJS({
-    "node_modules/string_decoder/lib/string_decoder.js"(exports) {
+    "../Vidaire_Obras/node_modules/string_decoder/lib/string_decoder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safe_buffer().Buffer;
@@ -198928,9 +200300,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/internal.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/internal.js
   var require_internal = __commonJS({
-    "node_modules/iconv-lite/encodings/internal.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/internal.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -199081,9 +200453,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/utf32.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/utf32.js
   var require_utf32 = __commonJS({
-    "node_modules/iconv-lite/encodings/utf32.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/utf32.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -199301,9 +200673,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/utf16.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/utf16.js
   var require_utf16 = __commonJS({
-    "node_modules/iconv-lite/encodings/utf16.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/utf16.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -199436,9 +200808,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/utf7.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/utf7.js
   var require_utf7 = __commonJS({
-    "node_modules/iconv-lite/encodings/utf7.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/utf7.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -199638,9 +201010,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/sbcs-codec.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-codec.js
   var require_sbcs_codec = __commonJS({
-    "node_modules/iconv-lite/encodings/sbcs-codec.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-codec.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -199695,9 +201067,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/sbcs-data.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-data.js
   var require_sbcs_data = __commonJS({
-    "node_modules/iconv-lite/encodings/sbcs-data.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-data.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       module.exports = {
@@ -199849,9 +201221,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/sbcs-data-generated.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-data-generated.js
   var require_sbcs_data_generated = __commonJS({
-    "node_modules/iconv-lite/encodings/sbcs-data-generated.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-data-generated.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       module.exports = {
@@ -200305,9 +201677,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/dbcs-codec.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/dbcs-codec.js
   var require_dbcs_codec = __commonJS({
-    "node_modules/iconv-lite/encodings/dbcs-codec.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/dbcs-codec.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -200723,9 +202095,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/shiftjis.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/shiftjis.json
   var require_shiftjis = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/shiftjis.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/shiftjis.json"(exports, module) {
       module.exports = [
         ["0", "\0", 128],
         ["a1", "\uFF61", 62],
@@ -200854,9 +202226,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/eucjp.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/eucjp.json
   var require_eucjp = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/eucjp.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/eucjp.json"(exports, module) {
       module.exports = [
         ["0", "\0", 127],
         ["8ea1", "\uFF61", 62],
@@ -201042,9 +202414,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/cp936.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp936.json
   var require_cp936 = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/cp936.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp936.json"(exports, module) {
       module.exports = [
         ["0", "\0", 127, "\u20AC"],
         ["8140", "\u4E02\u4E04\u4E05\u4E06\u4E0F\u4E12\u4E17\u4E1F\u4E20\u4E21\u4E23\u4E26\u4E29\u4E2E\u4E2F\u4E31\u4E33\u4E35\u4E37\u4E3C\u4E40\u4E41\u4E42\u4E44\u4E46\u4E4A\u4E51\u4E55\u4E57\u4E5A\u4E5B\u4E62\u4E63\u4E64\u4E65\u4E67\u4E68\u4E6A", 5, "\u4E72\u4E74", 9, "\u4E7F", 6, "\u4E87\u4E8A"],
@@ -201312,9 +202684,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/gbk-added.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/gbk-added.json
   var require_gbk_added = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/gbk-added.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/gbk-added.json"(exports, module) {
       module.exports = [
         ["a140", "\uE4C6", 62],
         ["a180", "\uE505", 32],
@@ -201374,16 +202746,16 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/gb18030-ranges.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/gb18030-ranges.json
   var require_gb18030_ranges = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/gb18030-ranges.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/gb18030-ranges.json"(exports, module) {
       module.exports = { uChars: [128, 165, 169, 178, 184, 216, 226, 235, 238, 244, 248, 251, 253, 258, 276, 284, 300, 325, 329, 334, 364, 463, 465, 467, 469, 471, 473, 475, 477, 506, 594, 610, 712, 716, 730, 930, 938, 962, 970, 1026, 1104, 1106, 8209, 8215, 8218, 8222, 8231, 8241, 8244, 8246, 8252, 8365, 8452, 8454, 8458, 8471, 8482, 8556, 8570, 8596, 8602, 8713, 8720, 8722, 8726, 8731, 8737, 8740, 8742, 8748, 8751, 8760, 8766, 8777, 8781, 8787, 8802, 8808, 8816, 8854, 8858, 8870, 8896, 8979, 9322, 9372, 9548, 9588, 9616, 9622, 9634, 9652, 9662, 9672, 9676, 9680, 9702, 9735, 9738, 9793, 9795, 11906, 11909, 11913, 11917, 11928, 11944, 11947, 11951, 11956, 11960, 11964, 11979, 12284, 12292, 12312, 12319, 12330, 12351, 12436, 12447, 12535, 12543, 12586, 12842, 12850, 12964, 13200, 13215, 13218, 13253, 13263, 13267, 13270, 13384, 13428, 13727, 13839, 13851, 14617, 14703, 14801, 14816, 14964, 15183, 15471, 15585, 16471, 16736, 17208, 17325, 17330, 17374, 17623, 17997, 18018, 18212, 18218, 18301, 18318, 18760, 18811, 18814, 18820, 18823, 18844, 18848, 18872, 19576, 19620, 19738, 19887, 40870, 59244, 59336, 59367, 59413, 59417, 59423, 59431, 59437, 59443, 59452, 59460, 59478, 59493, 63789, 63866, 63894, 63976, 63986, 64016, 64018, 64021, 64025, 64034, 64037, 64042, 65074, 65093, 65107, 65112, 65127, 65132, 65375, 65510, 65536], gbChars: [0, 36, 38, 45, 50, 81, 89, 95, 96, 100, 103, 104, 105, 109, 126, 133, 148, 172, 175, 179, 208, 306, 307, 308, 309, 310, 311, 312, 313, 341, 428, 443, 544, 545, 558, 741, 742, 749, 750, 805, 819, 820, 7922, 7924, 7925, 7927, 7934, 7943, 7944, 7945, 7950, 8062, 8148, 8149, 8152, 8164, 8174, 8236, 8240, 8262, 8264, 8374, 8380, 8381, 8384, 8388, 8390, 8392, 8393, 8394, 8396, 8401, 8406, 8416, 8419, 8424, 8437, 8439, 8445, 8482, 8485, 8496, 8521, 8603, 8936, 8946, 9046, 9050, 9063, 9066, 9076, 9092, 9100, 9108, 9111, 9113, 9131, 9162, 9164, 9218, 9219, 11329, 11331, 11334, 11336, 11346, 11361, 11363, 11366, 11370, 11372, 11375, 11389, 11682, 11686, 11687, 11692, 11694, 11714, 11716, 11723, 11725, 11730, 11736, 11982, 11989, 12102, 12336, 12348, 12350, 12384, 12393, 12395, 12397, 12510, 12553, 12851, 12962, 12973, 13738, 13823, 13919, 13933, 14080, 14298, 14585, 14698, 15583, 15847, 16318, 16434, 16438, 16481, 16729, 17102, 17122, 17315, 17320, 17402, 17418, 17859, 17909, 17911, 17915, 17916, 17936, 17939, 17961, 18664, 18703, 18814, 18962, 19043, 33469, 33470, 33471, 33484, 33485, 33490, 33497, 33501, 33505, 33513, 33520, 33536, 33550, 37845, 37921, 37948, 38029, 38038, 38064, 38065, 38066, 38069, 38075, 38076, 38078, 39108, 39109, 39113, 39114, 39115, 39116, 39265, 39394, 189e3] };
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/cp949.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp949.json
   var require_cp949 = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/cp949.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp949.json"(exports, module) {
       module.exports = [
         ["0", "\0", 127],
         ["8141", "\uAC02\uAC03\uAC05\uAC06\uAC0B", 4, "\uAC18\uAC1E\uAC1F\uAC21\uAC22\uAC23\uAC25", 6, "\uAC2E\uAC32\uAC33\uAC34"],
@@ -201660,9 +203032,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/cp950.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp950.json
   var require_cp950 = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/cp950.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp950.json"(exports, module) {
       module.exports = [
         ["0", "\0", 127],
         ["a140", "\u3000\uFF0C\u3001\u3002\uFF0E\u2027\uFF1B\uFF1A\uFF1F\uFF01\uFE30\u2026\u2025\uFE50\uFE51\uFE52\xB7\uFE54\uFE55\uFE56\uFE57\uFF5C\u2013\uFE31\u2014\uFE33\u2574\uFE34\uFE4F\uFF08\uFF09\uFE35\uFE36\uFF5B\uFF5D\uFE37\uFE38\u3014\u3015\uFE39\uFE3A\u3010\u3011\uFE3B\uFE3C\u300A\u300B\uFE3D\uFE3E\u3008\u3009\uFE3F\uFE40\u300C\u300D\uFE41\uFE42\u300E\u300F\uFE43\uFE44\uFE59\uFE5A"],
@@ -201843,9 +203215,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/big5-added.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/big5-added.json
   var require_big5_added = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/big5-added.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/big5-added.json"(exports, module) {
       module.exports = [
         ["8740", "\u43F0\u4C32\u4603\u45A6\u4578\u{27267}\u4D77\u45B3\u{27CB1}\u4CE2\u{27CC5}\u3B95\u4736\u4744\u4C47\u4C40\u{242BF}\u{23617}\u{27352}\u{26E8B}\u{270D2}\u4C57\u{2A351}\u474F\u45DA\u4C85\u{27C6C}\u4D07\u4AA4\u46A1\u{26B23}\u7225\u{25A54}\u{21A63}\u{23E06}\u{23F61}\u664D\u56FB"],
         ["8767", "\u7D95\u591D\u{28BB9}\u3DF4\u9734\u{27BEF}\u5BDB\u{21D5E}\u5AA4\u3625\u{29EB0}\u5AD1\u5BB7\u5CFC\u676E\u8593\u{29945}\u7461\u749D\u3875\u{21D53}\u{2369E}\u{26021}\u3EEC"],
@@ -201971,9 +203343,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/dbcs-data.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/dbcs-data.js
   var require_dbcs_data = __commonJS({
-    "node_modules/iconv-lite/encodings/dbcs-data.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/dbcs-data.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       module.exports = {
@@ -202219,9 +203591,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/index.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/index.js
   var require_encodings = __commonJS({
-    "node_modules/iconv-lite/encodings/index.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/index.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var modules = [
@@ -202247,9 +203619,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/lib/streams.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/lib/streams.js
   var require_streams = __commonJS({
-    "node_modules/iconv-lite/lib/streams.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/lib/streams.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -202343,9 +203715,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/lib/index.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/lib/index.js
   var require_lib2 = __commonJS({
-    "node_modules/iconv-lite/lib/index.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/lib/index.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -202464,9 +203836,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/DataStream.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/DataStream.js
   var require_DataStream = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/DataStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/DataStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -203474,9 +204846,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/Reader.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/Reader.js
   var require_Reader = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/Reader.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/Reader.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -203834,9 +205206,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/Burner.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/Burner.js
   var require_Burner = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/Burner.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/Burner.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -204096,9 +205468,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/EntryStreamParser.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/EntryStreamParser.js
   var require_EntryStreamParser = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/EntryStreamParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/EntryStreamParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -204126,9 +205498,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/VerbStreamParser.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/VerbStreamParser.js
   var require_VerbStreamParser = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/VerbStreamParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/VerbStreamParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -204180,9 +205552,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/TZDEFINITIONParser.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/TZDEFINITIONParser.js
   var require_TZDEFINITIONParser = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/TZDEFINITIONParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/TZDEFINITIONParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -204251,9 +205623,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/TZREGParser.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/TZREGParser.js
   var require_TZREGParser = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/TZREGParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/TZREGParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -204283,9 +205655,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/AppointmentRecurParser.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/AppointmentRecurParser.js
   var require_AppointmentRecurParser = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/AppointmentRecurParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/AppointmentRecurParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -204530,9 +205902,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/MsgReader.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/MsgReader.js
   var require_MsgReader = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/MsgReader.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/MsgReader.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -204974,9 +206346,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/index.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/index.js
   var require_lib3 = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __createBinding2 = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
@@ -205005,9 +206377,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/decompressrtf/lib/index.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/decompressrtf/lib/index.js
   var require_lib4 = __commonJS({
-    "node_modules/@kenjiuno/decompressrtf/lib/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/decompressrtf/lib/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -211490,7 +212862,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             verbo: "crear",
             escribe: true,
             confirmar: true,
-            parametros: S({ equipo: txt("El equipo a reparar."), descripcion: { type: "string", maxLength: 2e3, description: "Qu\xE9 le pasa." } }, ["equipo"])
+            parametros: S({ equipo: txt("El equipo a reparar."), descripcion: { type: "string", maxLength: 2e3, description: "Qu\xE9 le pasa." }, titulo: txt("Un t\xEDtulo corto, si lo dice (\xABAbrazadera suelta\xBB)."), empresaTercero: txt("La empresa de fuera que tiene que arreglarlo, si lo dice (\xABLimak\xBB): la incidencia va a su cargo.") }, ["equipo"])
           },
           /* 11-nov (nota 23827e0b): una reclamación desde el chat, con sus fotos y sus valores (operarios, horas, empresa). */
           {
@@ -211569,6 +212941,95 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             escribe: true,
             confirmar: true,
             parametros: S({ equipo: txt("El TAG del equipo."), placa: txt("Lo que pone la placa (marca, modelo, Ref, mm/aaaa). Vac\xEDo: leer la foto de la placa.") }, ["equipo"])
+          },
+          /* 1-dic (nota 0112-iarvis-alta-equipos-obra): el alta de un equipo en obra desde el móvil, como la hizo Claude en
+             NCN N00: placa → IFC de la planta → ¿existe/duplicado? → alta con fotos, plano y enlace IFC. Lo ejecuta
+             electron/data/iarvisAltaEquipo.js; en lo dudoso (certificado, descontratada, otra planta) pregunta antes. */
+          {
+            id: "altaEquipo",
+            familia: "cambiar",
+            descripcion: "Dar de alta en la obra un equipo instalado a partir de la foto de su placa: lo busca en el IFC de la planta y en la app (si ya existe no crea otro), lo pone en el plano enlazado al IFC con sus fotos (Placa, Vista) y su n\xBA de serie. Pregunta antes si est\xE1 certificado, en zona descontratada, en otra planta o duplicado.",
+            modulo: "commissioning",
+            verbo: "editar",
+            escribe: true,
+            confirmar: true,
+            parametros: S({
+              placa: { type: "string", maxLength: 4e3, description: "Lo que pone la placa (marca, modelo, Ref./n\xBA de serie, kW, mm/aaaa). Vac\xEDo: leer la foto." },
+              planta: txt("La planta (N00, N10\u2026)."),
+              sala: txt("El c\xF3digo de la sala (00.STE.021), si lo dice."),
+              tag: txt("El TAG del equipo, si lo dice (\xABes el T19\xBB): si ya existe, es ese; si no, el TAG del nuevo."),
+              uso: txt("Para qu\xE9 es, si lo dice (extracci\xF3n aseos, \xE1rbitros\u2026)."),
+              descontratada: { type: "boolean", description: "Si dice que la zona est\xE1 descontratada." },
+              aunAsi: { type: "boolean", description: "Solo si la persona lo dice expresamente: \xABhazlo aunque est\xE9 certificado\xBB o \xABaunque sea duplicado\xBB." }
+            })
+          },
+          {
+            id: "bocasBalanceo",
+            familia: "medir",
+            descripcion: "Montar las bocas del plano de balanceo de un equipo desde el IFC (nunca a mano) y apuntar las medidas de cada boca (medida de la reja y caudal medido), guardando el caudal de proyecto.",
+            modulo: "commissioning",
+            verbo: "editar",
+            escribe: true,
+            confirmar: true,
+            parametros: S({
+              equipo: txt("El TAG del equipo (T19, CAB-200 de la sala 00.STE.021)."),
+              lecturas: { type: "string", maxLength: 4e3, description: "Las bocas tal cual las dice la persona, una por rengl\xF3n (\xABEXT-01 1000x100 520 m3/h\xBB)." },
+              equipoId: txt("Interno: no lo pongas.")
+            }, ["equipo"])
+          },
+          /* 1-dic (JC: «enséñale a Iarvis todo lo que te he pedido hoy»): cambiar el TAG de un equipo (el CVAB-250 «T01»
+             que es la T03; el VI N00 N18 que es de extracción) y buscar en el IFC por sala o red. electron/data/iarvisEquipoObra.js. */
+          {
+            id: "renombrarEquipo",
+            familia: "cambiar",
+            descripcion: "Cambiar el nombre (TAG) de un equipo que ya est\xE1 en la app, en vez de dar de alta otro: \xABla T01 es la T03\xBB, \xABel VI N00 N18 es de extracci\xF3n, ponle EX N00 N18\xBB. No toca la sala, el plano, el IFC ni lo medido. Si el TAG nuevo ya existe no lo hace.",
+            modulo: "commissioning",
+            verbo: "editar",
+            escribe: true,
+            confirmar: true,
+            parametros: S({ equipo: txt("El equipo como lo dice la persona (TAG actual)."), tagNuevo: txt("El TAG nuevo, entero (EX N00 T03)."), motivo: txt("Por qu\xE9, si lo dice."), equipoId: txt("Interno: no lo pongas.") }, ["equipo", "tagNuevo"])
+          },
+          {
+            id: "buscarIfc",
+            familia: "consultar",
+            descripcion: "Buscar en el modelo IFC de la obra los elementos de una planta por sala, red (sistema: \xABCE 207\xBB, \xABExtracci\xF3n\xBB), modelo o texto, y decir si ya son de un equipo de la app o est\xE1n libres. Para saber qu\xE9 hay proyectado antes de dar de alta o cambiar un equipo.",
+            modulo: "commissioning",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({ planta: txt("La planta (N00, N10\u2026)."), sala: txt("El c\xF3digo o el nombre de la sala."), red: txt("La red o sistema (CE 207, Extracci\xF3n\u2026)."), modelo: txt("El modelo (TD-4000/355, CAB-315\u2026)."), texto: txt("Otro texto a buscar en el nombre del elemento.") })
+          },
+          /* 1-dic (JC: «que tenga herramientas para hacerlo todo igual que tú»): los repasos que Claude hizo a mano
+             (electron/data/iarvisRepaso.js). Lo que escribe deja copia y lleva «Deshacer». */
+          {
+            id: "estadoBalanceo",
+            familia: "consultar",
+            descripcion: "Por planta, qu\xE9 ventiladores se pueden medir ya (plano con rejas), cu\xE1les no tienen rejas y cu\xE1les son dudosos (sin plano ni IFC). \xAB\xBFQu\xE9 extractores de la N35 puedo medir?\xBB",
+            modulo: "commissioning",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({ planta: txt("La planta (N00, N35\u2026).") }, ["planta"])
+          },
+          {
+            id: "quitarPlanos",
+            familia: "cambiar",
+            descripcion: "Quitar los planos de balanceo viejos de un equipo: los que no tienen ninguna lectura cuando tiene otro medido. Queda copia y se puede deshacer.",
+            modulo: "commissioning",
+            verbo: "borrar",
+            escribe: true,
+            confirmar: true,
+            parametros: S({ equipo: txt("El TAG del equipo."), equipoId: txt("Interno: no lo pongas.") }, ["equipo"])
+          },
+          {
+            id: "quitarFirmas",
+            familia: "cambiar",
+            descripcion: "Quitar las firmas de un d\xEDa en unos equipos que ese d\xEDa no se hicieron (las firmas del 29-oct del E003 y el G003). Las dem\xE1s firmas se quedan. Queda copia y se puede deshacer.",
+            modulo: "commissioning",
+            verbo: "editar",
+            escribe: true,
+            confirmar: true,
+            parametros: S({ equipos: txt("Los equipos, separados por comas."), fecha: txt("El d\xEDa de las firmas (29-oct, 2026-10-29)."), rol: txt("Solo las de este papel (jefeObra, cliente, mantenimiento), si lo dice.") }, ["equipos", "fecha"])
           },
           {
             id: "consultarCambiosInstalado",
@@ -211663,6 +213124,18 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             confirmar: true,
             verificar: true,
             parametros: S({ equipo: txt("El equipo a firmar."), equipoId: txt("Interno: no lo pongas."), reto: txt("Interno: no lo pongas."), verificacion: txt("Interno: no lo pongas.") }, ["equipo"])
+          },
+          /* 1-dic: las firmas del día: la mía (guardada) y la del otro (mantenimiento) copiada de un equipo firmado HOY, solo en lo medido hoy. */
+          {
+            id: "firmasDelDia",
+            familia: "firmar",
+            descripcion: "Firmar los equipos medidos HOY (balanceo) con mi firma guardada y, si lo digo, copiar la firma de hoy de otra persona (mantenimiento: \xABla de Ouassim del EX N00 N12\xBB). Nunca firmas de otro d\xEDa ni pisa las que ya hay. Pide confirmaci\xF3n y Face ID, huella o PIN.",
+            modulo: "commissioning",
+            verbo: "editar",
+            escribe: true,
+            confirmar: true,
+            verificar: true,
+            parametros: S({ origen: txt("El equipo del que copiar la firma de la otra persona, si lo dice."), equipos: txt("Los equipos a firmar, si los dice (separados por comas). Vac\xEDo: los medidos hoy."), equipoIds: lista({ type: "string", maxLength: 64 }, "Interno: no lo pongas.", 60), origenId: txt("Interno: no lo pongas."), reto: txt("Interno: no lo pongas."), verificacion: txt("Interno: no lo pongas.") })
           },
           /* 19-nov (bloc efbc04ef y 84149bd4, JC: «Iarvis experto en toda la app»): los huecos de más valor en obra. */
           {
@@ -212054,6 +213527,8 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             if (f) parametros.fecha = f[1];
             return { id: "proponerHecho", parametros };
           }
+          const deObra = equipoObraDe(pregunta, t);
+          if (deObra) return deObra;
           const plan = planificacionDe(pregunta);
           if (plan) return plan;
           const experto = expertoDe(pregunta, t, { hablaNcr, hablaRep });
@@ -212504,6 +213979,51 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             if (!per && /\b(ver|cuant\w*|quedan|tengo|llevo|mira\w*|ensena\w*|muestra\w*|abre\w*|how many|left)\b/.test(t)) return null;
             const motivo = tipo === "permiso" ? restoTras(pregunta, /^.*?\b(?:por|porque|motivo)\b\s*:?/i) : "";
             return { id: "pedirDias", parametros: { tipo, ...per ? { desde: per.desde, hasta: per.hasta } : {}, ...motivo && /\b(por|porque|motivo)\b/.test(t) ? { motivo: motivo.slice(0, 300) } : {} } };
+          }
+          return null;
+        }
+        const TAG_OBRA = /\b((?:ex|vi|ve|im|uta|ui|ue)\s+n\d{2}\s+[a-z]{0,3}\d{1,3}|[a-z]{1,3}\d{1,3})\b/gi;
+        function equipoObraDe(pregunta, t) {
+          const n = normal(pregunta);
+          const planta = (n.match(/\b(?:planta|de la|en la|en)\s+(n\d{2})\b/) || n.match(/\b(?:ex|vi|ve|im)\s+(n\d{2})\b/) || n.match(/\b(n\d0)\b/) || [])[1];
+          const tags = [...n.matchAll(TAG_OBRA)].map((m) => m[1]).filter((x) => x !== planta && !/^r\d/.test(x));
+          const arriba = (s) => s ? s.toUpperCase().replace(/\s+/g, " ") : void 0;
+          const sala = (llano(pregunta).match(/\b(\d{2}\.[A-Za-z]{3}\.\d{3})\b/) || [])[1];
+          const quita = (o) => {
+            for (const k of Object.keys(o)) if (o[k] == null || o[k] === "") delete o[k];
+            return o;
+          };
+          if (/\b(extractores|ventiladores|balanceos?)\b/.test(t) && /\b(medir|listos?|preparad\w*|sin rejas|dudos\w*|puedo)\b/.test(t) && planta && !/\b(apunta\w*|alta)\b/.test(t)) {
+            return { id: "estadoBalanceo", parametros: { planta: arriba(planta) } };
+          }
+          const qp = n.match(/\b(?:quita\w*|borra\w*|elimina\w*)\s+(?:los\s+|el\s+)?planos?\s+(?:de balanceo\s+)?(?:viejos?\s+|antiguos?\s+)?(?:del?|de la)\s+(.+?)\s*[.?]?$/);
+          if (qp) return { id: "quitarPlanos", parametros: { equipo: arriba(qp[1]) } };
+          const qf = n.match(/\b(?:quita\w*|borra\w*|elimina\w*)\s+(?:las\s+)?firmas\s+del?\s+(?:dia\s+)?(\d{1,2}(?:\s*(?:-|\/|de)\s*)(?:\d{1,2}|[a-z]{3,})(?:\s*(?:-|\/)\s*\d{2,4})?)\s+(?:del?|en|a)\s+(?:los\s+|las\s+|el\s+|la\s+)?(.+?)\s*[.?]?$/);
+          if (qf) return { id: "quitarFirmas", parametros: { fecha: qf[1].replace(/\s+/g, ""), equipos: arriba(qf[2].replace(/^equipos\s+/, "")).replace(/ Y /g, ", ") } };
+          const ren = n.match(/\b(?:cambia\w*|pon\w*|renombra\w*)\b(?:\s+el\s+nombre)?\s*(?:(?:del?|de la|a la|al|la|el)\s+(.+?)\s+)?a\s+((?:ex|vi|ve|im|uta|ui|ue)\s+n\d{2}\s+[a-z]{0,3}\d{1,3}|[a-z]{1,3}\d{1,3})\s*[.?]?$/);
+          if (ren && /\b(nombre|renombra\w*)\b/.test(n)) {
+            const tagNuevo = arriba(ren[2]);
+            const equipo = arriba(ren[1] && !/^(nombre)$/.test(ren[1]) ? ren[1].replace(/^(el|la)\s+nombre\s+(del?\s+)?/, "") : tags.find((x) => arriba(x) !== tagNuevo));
+            const motivo = llano(llano(pregunta).split(/[:;]\s*(?:c[aá]mbia|pon|renombra)/i)[0]);
+            if (equipo) return { id: "renombrarEquipo", parametros: quita({ equipo, tagNuevo, motivo: motivo !== llano(pregunta) ? motivo.slice(0, 200) : void 0 }) };
+          }
+          if (/\bifc\b/.test(t) && /\b(red|sistema|sala|modelo)\b/.test(t) && !/\b(alta|monta\w*|bocas?)\b/.test(t)) {
+            const red = (llano(pregunta).match(/\bred\s+([^?.,;]+)/i) || [])[1];
+            const modelo = (llano(pregunta).match(/\bmodelo\s+([^?.,;\s]+)/i) || [])[1];
+            return { id: "buscarIfc", parametros: quita({ planta: arriba(planta), sala, red: red && llano(red), modelo }) };
+          }
+          if (/^firm\w*\b/.test(t) && /\bequipos\b/.test(t) && /\b(medid\w*|hoy|del dia)\b/.test(t)) {
+            const de = n.match(/\bla de\s+[a-z]+(?:\s+[a-z]+)?\s+(?:del?|de la)\s+(.+?)\s*[.?]?$/);
+            return { id: "firmasDelDia", parametros: quita({ origen: de ? arriba(de[1]) : void 0 }) };
+          }
+          const inc = llano(pregunta).match(/\b(?:abre|crea|pon|levanta|registra)\w*\s+(?:una\s+)?(?:incidencia|reparaci[oó]n)\s+(?:a|para)\s+(?!el\b|la\b|los\b|las\b)([A-Za-zÀ-ÿ&.-]{2,}(?:\s+[A-ZÀ-Ý][\wÀ-ÿ&.-]*)?)\s+en\s+(?:el\s+|la\s+)?([^:]+?)\s*(?::\s*([\s\S]+))?$/i);
+          if (inc) return { id: "crearReparacion", parametros: quita({ equipo: llano(inc[2]), empresaTercero: llano(inc[1]), descripcion: inc[3] ? llano(inc[3]) : void 0 }) };
+          const pideAlta = /\b(dalo|dala|dale|darlo|da|dar)\s+de\s+alta\b|\balta de(l)? (equipo|extractor|ventilador)\b/.test(t);
+          const ficha = /\b(ficha t[eé]cnica|placa)\b[^:]*:/i.test(pregunta) && /\b(apunta\w*|guarda\w*|mete\w*|alta)\b/.test(t);
+          if (pideAlta || ficha) {
+            const tras = llano(pregunta).match(/(?:placa|ficha t[eé]cnica[^:]*|descontratada)\s*:\s*([\s\S]+)$/i) || llano(pregunta).match(/:\s*([\s\S]+)$/);
+            const placa = tras ? llano(tras[1].replace(/[.,]?\s*(?:d[aá]l[oa]|dale|darlo)\s+de\s+alta\.?\s*$|[.,]?\s*ap[uú]ntalo\.?\s*$|[.,]?\s*gu[aá]rdalo\.?\s*$/i, "")) : "";
+            return { id: "altaEquipo", parametros: quita({ placa: placa.slice(0, 4e3) || void 0, planta: arriba(planta), sala, tag: arriba(tags[0]), descontratada: /\bdescontratad/.test(t) ? true : void 0 }) };
           }
           return null;
         }
@@ -251366,6 +252886,1504 @@ En el claim, esta l\xEDnea suma su venta: ${eur(venta)}. El plazo (coste indirec
     }
   });
 
+  // shared/commissioning/altaEquipoObra.js
+  var require_altaEquipoObra = __commonJS({
+    "shared/commissioning/altaEquipoObra.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function altaEquipoObra(raiz, fabrica) {
+        const API = fabrica(
+          typeof __require !== "undefined" ? require_proyectoInstalado() : raiz.PROYECTO_INSTALADO,
+          typeof __require !== "undefined" ? require_ifcEquipos() : raiz.IFC_EQUIPOS
+        );
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.ALTA_EQUIPO_OBRA = API;
+      })(typeof globalThis !== "undefined" ? globalThis : exports, function fabrica(PI, IE) {
+        const limpio = (t) => String(t ?? "").replace(/\s+/g, " ").trim();
+        const num = (t) => {
+          const n = Number(String(t).replace(",", "."));
+          return Number.isFinite(n) ? n : null;
+        };
+        const normaTag = (t) => limpio(t).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+        function normaPlanta(p) {
+          const t = limpio(p).toUpperCase();
+          if (!t) return null;
+          const m = t.match(/^(?:N|PLANTA\s*|NIVEL\s*)?(-?\d{1,2})$/);
+          if (m) return `N${String(Math.abs(Number(m[1]))).padStart(2, "0")}`;
+          if (/^(PB|BAJA|PLANTA BAJA)$/.test(t)) return "N00";
+          const n = t.match(/(?:^|[^A-Z0-9])N(\d{2})(?![0-9])/);
+          if (n) return `N${n[1]}`;
+          return t;
+        }
+        function leerPlaca(texto) {
+          const t = limpio(Array.isArray(texto) ? texto.join(" ") : texto);
+          const avisos = [];
+          if (!t) return { marca: null, modelo: null, numSerie: null, fechaFabricacion: null, kW: null, tension: null, avisos: ["La placa no dice nada que se pueda leer."] };
+          const r = PI.leerPlacaTexto(t) || {};
+          let modelo = r.modelo ? limpio(r.modelo) : null;
+          if (modelo) {
+            const primero = modelo.split(" ")[0];
+            const i = t.toUpperCase().indexOf(primero.toUpperCase());
+            const antes = i > 0 ? t.slice(0, i).trim().split(" ").pop() : "";
+            if (/^[A-Z]{2,4}$/.test(antes) && !/^(S&P|REF|MOD|TYPE|TIPO)$/i.test(antes) && !(r.marca && r.marca.toUpperCase().includes(antes))) modelo = `${antes} ${modelo}`;
+          }
+          if (modelo) modelo = modelo.replace(/\s+(N|N[.º°]+|QMAX|Q|REF\.?|S\/N|SERIE)$/i, "") || modelo;
+          let numSerie = r.numSerie ? limpio(r.numSerie) : null;
+          if (!numSerie) {
+            const mn = t.match(/\bN\s*\.?\s*[º°]\s*(?:de\s*)?(?:serie\s*)?[:.]?\s*([A-Z0-9][A-Z0-9-]{5,})/i) || t.match(/\bserie\s*[:.]?\s*([A-Z0-9][A-Z0-9-]{5,})/i);
+            if (mn && /\d{6,}/.test(mn[1])) numSerie = mn[1];
+          }
+          if (numSerie && numSerie.replace(/\D/g, "").length < 6 && numSerie.length < 6) {
+            avisos.push(`La Ref. \xAB${numSerie}\xBB es corta: parece la referencia del cat\xE1logo, no el n\xBA de serie. No la guardo como serie.`);
+            numSerie = null;
+          }
+          if (!numSerie && /\bref\b/i.test(t) && !avisos.length) avisos.push("No leo bien la Ref. (n\xBA de serie): sin serie. Si tienes otra foto de la placa, m\xE1ndamela.");
+          let kW = null;
+          const mk = t.match(/(\d+(?:[.,]\d+)?)\s*kW\b/i);
+          if (mk) kW = num(mk[1]);
+          else {
+            const mw = t.match(/(\d+(?:[.,]\d+)?)\s*W\b/);
+            if (mw) kW = Math.round(num(mw[1])) / 1e3;
+          }
+          const mv = t.match(/(\d{3})(?:\s*-\s*\d{3})?\s*V\b/i);
+          const mq = t.match(new RegExp("(?<![\\d.,])([1-9]\\d{0,2}(?:[.\\s]\\d{3})+|\\d+(?:,\\d+)?)\\s*m\\s*(?:3|\xB3)\\s*\\/\\s*h", "i"));
+          const caudal = mq ? num(mq[1].replace(/[.\s](?=\d{3}\b)/g, "")) : null;
+          return { marca: r.marca || null, modelo, numSerie, fechaFabricacion: r.fechaFabricacion || null, kW, tension: mv ? Number(mv[1]) : null, caudal, avisos };
+        }
+        function modeloDe(el) {
+          return el.modelo || IE.modeloDeNombre(el.nombre) || el.tipo || null;
+        }
+        function buscarEnIfc(elementos = [], { modelo, planta } = {}) {
+          const P = normaPlanta(planta);
+          const casan = (elementos || []).filter((el) => el && el.guid && IE.modeloParecido(modelo, modeloDe(el)));
+          const enPlanta = casan.filter((el) => !P || normaPlanta(el.planta) === P);
+          return {
+            libres: enPlanta.filter((el) => !el.equipoId),
+            tomados: enPlanta.filter((el) => el.equipoId),
+            otraPlanta: P ? casan.filter((el) => normaPlanta(el.planta) !== P) : []
+          };
+        }
+        function buscarEnApp(equipos = [], { placa = {}, planta, sala } = {}) {
+          const vivos = (equipos || []).filter((e) => e && !e.duplicadoDe);
+          const serie = placa.numSerie ? normaTag(placa.numSerie) : null;
+          const P = normaPlanta(planta);
+          const S = sala ? limpio(sala).toUpperCase() : null;
+          const mismaSerie = serie ? vivos.filter((e) => e.numSerie && normaTag(e.numSerie) === serie) : [];
+          let mismoModelo = placa.modelo ? vivos.filter((e) => IE.modeloParecido(placa.modelo, e.modelo) && (!P || normaPlanta(e.planta) === P)) : [];
+          if (S && mismoModelo.some((e) => [e.sala, e.codSala, e.salaGris].some((x) => x && limpio(x).toUpperCase() === S))) {
+            mismoModelo = mismoModelo.filter((e) => [e.sala, e.codSala, e.salaGris].some((x) => x && limpio(x).toUpperCase() === S));
+          }
+          return { mismaSerie, mismoModelo };
+        }
+        const DUDAS = {
+          certificado: "ya est\xE1 certificado",
+          descontratada: "la zona est\xE1 descontratada",
+          otraPlanta: "en el IFC est\xE1 en otra planta",
+          duplicado: "el elemento del IFC ya es de otro equipo (posible duplicado)",
+          varios: "hay m\xE1s de un candidato",
+          sinIfc: "no est\xE1 en el IFC: sin posici\xF3n ni bocas del modelo",
+          serieDeOtro: "su n\xBA de serie ya lo tiene otro equipo",
+          otraSerie: "ese equipo ya tiene otro n\xBA de serie (puede ser otro equipo igual)",
+          certificadoNoSe: "no puedo ver si est\xE1 certificado"
+        };
+        const tagDeIfc = (el) => el && el.tag ? limpio(el.tag).replace(/[-_]+/g, " ") : null;
+        function tagNuevo({ placa, planta, sala, uso }) {
+          const pre = uso === "impulsion" ? "VI" : uso === "extraccion" ? "EX" : "EQ";
+          const s = sala ? limpio(sala).replace(/^\d+\./, "").replace(/[.\s]+/g, " ") : null;
+          const corto = placa && placa.modelo ? placa.modelo.split(/[\s/]+/)[0] : null;
+          return [pre, normaPlanta(planta), s, corto].filter(Boolean).join(" ").slice(0, 60);
+        }
+        function decidir({ placa = {}, ifc = { libres: [], tomados: [], otraPlanta: [] }, app = { mismaSerie: [], mismoModelo: [] }, equipos = [], planta, sala, tag, uso, descontratada = false, certificado = () => false } = {}) {
+          const porId = new Map((equipos || []).map((e) => [e.id, e]));
+          const dudas = [];
+          const duda = (clave, detalle) => dudas.push({ clave, texto: detalle ? `${DUDAS[clave]}: ${detalle}` : DUDAS[clave] });
+          let equipo = null, elemento = null, caso = "nuevo";
+          const T2 = normaTag(tag);
+          if (T2) {
+            const vivos = (equipos || []).filter((e) => e && !e.duplicadoDe && e.tag);
+            const exactos = vivos.filter((e) => normaTag(e.tag) === T2);
+            const porFinal = exactos.length ? exactos : vivos.filter((e) => normaTag(e.tag).endsWith(` ${T2}`));
+            if (porFinal.length === 1) {
+              equipo = porFinal[0];
+              caso = "existe";
+            } else if (porFinal.length > 1) {
+              duda("varios", porFinal.map((e) => e.tag).join(", "));
+              equipo = porFinal[0];
+              caso = "existe";
+            }
+          }
+          if (equipo) {
+          } else if (app.mismaSerie.length === 1) {
+            equipo = app.mismaSerie[0];
+            caso = "existe";
+          } else if (app.mismaSerie.length > 1) {
+            duda("varios", app.mismaSerie.map((e) => e.tag).join(", "));
+            equipo = app.mismaSerie[0];
+            caso = "existe";
+          }
+          if (!equipo && ifc.tomados.length === 1 && !ifc.libres.length) {
+            const el = ifc.tomados[0];
+            const suyo = porId.get(el.equipoId);
+            if (suyo && (!suyo.modelo || IE.modeloParecido(placa.modelo, suyo.modelo) || el.tag && normaTag(el.tag) === normaTag(suyo.tag))) {
+              equipo = suyo;
+              caso = "existe";
+              elemento = el;
+            }
+          }
+          const S0 = sala ? limpio(sala).toUpperCase() : null;
+          const todos = [...ifc.libres, ...ifc.tomados, ...ifc.otraPlanta];
+          const mismoModelo = S0 ? app.mismoModelo.filter((e) => {
+            const el = e.ifcGuid ? todos.find((x) => x.guid === e.ifcGuid) : null;
+            return !(el && (el.sala || el.salaNombre) && ![el.sala, el.salaNombre].some((x) => x && limpio(x).toUpperCase() === S0));
+          }) : app.mismoModelo;
+          const conPlanta = !!normaPlanta(planta);
+          if (!equipo && conPlanta && mismoModelo.length === 1) {
+            equipo = mismoModelo[0];
+            caso = "existe";
+          } else if (!equipo && conPlanta && mismoModelo.length > 1) {
+            duda("varios", mismoModelo.map((e) => e.tag).join(", "));
+            equipo = mismoModelo[0];
+            caso = "existe";
+          }
+          if (!elemento) {
+            if (equipo && equipo.ifcGuid) elemento = [...ifc.libres, ...ifc.tomados].find((el) => el.guid === equipo.ifcGuid) || null;
+            if (!elemento && ifc.libres.length === 1) elemento = ifc.libres[0];
+            else if (!elemento && ifc.libres.length > 1) {
+              const S = sala ? limpio(sala).toUpperCase() : null;
+              const enSala = S ? ifc.libres.filter((el) => [el.sala, el.salaNombre].some((x) => x && limpio(x).toUpperCase() === S)) : [];
+              if (enSala.length === 1) elemento = enSala[0];
+              else duda("varios", `${ifc.libres.length} elementos ${placa.modelo || ""} libres en el IFC: ${ifc.libres.map((el) => el.tag || el.guid).join(", ")}`);
+            }
+          }
+          if (!elemento || elemento.equipoId && equipo && elemento.equipoId !== equipo.id) {
+            let ajenos = ifc.tomados.filter((el) => !equipo || el.equipoId !== equipo.id);
+            const enSala = (el) => S0 && [el.sala, el.salaNombre].some((x) => x && limpio(x).toUpperCase() === S0);
+            if (ajenos.some(enSala)) ajenos = ajenos.filter(enSala);
+            for (const el of ajenos) {
+              const otro = porId.get(el.equipoId);
+              duda("duplicado", `${el.tag || el.guid} est\xE1 casado con ${otro ? `${otro.tag}${otro.modelo ? ` (${otro.modelo})` : ""}` : "otro equipo"}`);
+            }
+            if (elemento && elemento.equipoId && equipo && elemento.equipoId !== equipo.id) elemento = null;
+          }
+          if (!elemento && !ifc.libres.length && !ifc.tomados.length) {
+            if (ifc.otraPlanta.length) duda("otraPlanta", ifc.otraPlanta.map((el) => `${el.tag || el.guid} en ${el.planta || "\xBF?"}`).join(", "));
+            else if (!(equipo && equipo.ifcGuid)) duda("sinIfc", placa.modelo ? `no hay ning\xFAn ${placa.modelo} en ${normaPlanta(planta) || "el modelo"}` : null);
+          }
+          if (placa.numSerie && equipo && app.mismaSerie.length && !app.mismaSerie.some((e) => e.id === equipo.id)) duda("serieDeOtro", app.mismaSerie.map((e) => e.tag).join(", "));
+          if (placa.numSerie && equipo && equipo.numSerie && normaTag(equipo.numSerie) !== normaTag(placa.numSerie)) duda("otraSerie", `${equipo.tag} tiene ${equipo.numSerie} y la placa dice ${placa.numSerie}`);
+          const cert = equipo ? certificado(equipo) : false;
+          if (cert === true) duda("certificado", equipo.tag);
+          else if (cert === null && caso === "existe") duda("certificadoNoSe", equipo.tag);
+          for (const el of ifc.tomados) {
+            const o = porId.get(el.equipoId);
+            if (o && (!equipo || o.id !== equipo.id) && certificado(o) === true) duda("certificado", `${o.tag} (el que tiene el elemento del IFC)`);
+          }
+          if (descontratada) duda("descontratada");
+          const tagFinal = caso === "existe" ? equipo.tag : limpio(tag) || tagDeIfc(elemento) || tagNuevo({ placa, planta, sala, uso });
+          return { caso, equipo, elemento, dudas, tag: tagFinal, dudoso: dudas.length > 0 };
+        }
+        function esVentiladorDe({ tag, marca, modelo } = {}) {
+          return /^(EX|VI|VE|VEX|VIM)\b/i.test(limpio(tag)) || /\bS\s*&\s*P\b|SOLER/i.test(limpio(marca)) || /^(TD|TD EVO|CAB|CVAB|CVTT|CVHT|CHGT|THGT|ILHT|CJHCH|NEOLINEO)\b/i.test(limpio(modelo).replace(/-/g, " "));
+        }
+        function datosAlta({ placa = {}, tag, planta, sala, elemento = null }) {
+          const d = { tag, planta: normaPlanta(planta) || elemento && normaPlanta(elemento.planta) || null, origenAlta: "movil" };
+          if (placa.marca) d.marca = placa.marca;
+          if (placa.modelo) d.modelo = placa.modelo;
+          if (placa.numSerie) d.numSerie = placa.numSerie;
+          if (placa.caudal) d.caudalNominal = placa.caudal;
+          if (esVentiladorDe({ tag, marca: placa.marca, modelo: placa.modelo })) {
+            d.familia = "SP_VENTILACION";
+            d.ensayoRequerido = "balanceo";
+          }
+          if (sala) d.sala = limpio(sala);
+          else if (elemento && elemento.sala) d.sala = elemento.sala;
+          return d;
+        }
+        function resumen(d, { placa = {}, conFotos = 0 } = {}) {
+          const pasos = [];
+          if (d.caso === "existe") pasos.push(`Es ${d.equipo.tag}, que ya est\xE1 en la app${d.equipo.modelo ? ` (${d.equipo.modelo})` : ""}: no creo otro.`);
+          else pasos.push(`Doy de alta ${d.tag}${placa.modelo ? ` (${[placa.marca, placa.modelo].filter(Boolean).join(" ")})` : ""}.`);
+          if (d.caso === "existe" && placa.modelo && d.equipo.modelo && !IE.modeloParecido(placa.modelo, d.equipo.modelo)) pasos.push(`Lo instalado manda: apunto ${placa.modelo} (proyecto: ${d.equipo.modelo}).`);
+          if (placa.numSerie) pasos.push(`N\xBA de serie ${placa.numSerie}.`);
+          if (d.elemento && !(d.equipo && d.equipo.ifcGuid === d.elemento.guid)) pasos.push(`Lo enlazo con ${d.elemento.tag || "su elemento"} del IFC y lo pongo en su sitio del plano.`);
+          if (conFotos) pasos.push(conFotos > 1 ? "Guardo las fotos: Placa y Vista general." : "Guardo la foto como Placa.");
+          return pasos;
+        }
+        function leerLecturas(texto) {
+          const salida = [];
+          for (const trozo of String(texto || "").split(/[;\n]+/)) {
+            const t = limpio(trozo);
+            const mn = t.match(/\b((?:EXT|IMP|RET|R|D|E|I)\s*-?\s*\d{1,3})\b/i);
+            if (!mn) continue;
+            let resto = t.replace(mn[0], " ");
+            const mm = resto.match(/(\d{2,4})\s*[x×]\s*(\d{2,4})/i);
+            if (mm) resto = resto.replace(mm[0], " ");
+            const lecturas = resto.replace(/m3\/h|m³\/h|:|=/gi, " ").split(/\s+/).map((x) => x.replace(/,$/, "").replace(/,(\d)/, ".$1")).filter((x) => /^\d+(\.\d+)?$/.test(x)).map(Number);
+            const nueva = /\b(nueva|a[ñn]adida|de obra|en obra)\b/i.test(t);
+            const ms = t.match(/\bsala\s+([A-Z0-9]+(?:\.[A-Z0-9]+)+)/i);
+            salida.push({ nombre: mn[1].toUpperCase().replace(/\s+/g, ""), ...mm ? { largo: Number(mm[1]), alto: Number(mm[2]) } : {}, lecturas, ...nueva ? { nueva: true } : {}, ...ms ? { sala: ms[1].toUpperCase() } : {} });
+          }
+          return salida;
+        }
+        const nombreBoca = (n) => String(n || "").toUpperCase().replace(/[^A-Z0-9]+/g, "").replace(/([A-Z])0+(\d)/, "$1$2");
+        function apuntarBoca(punto, { largo, alto, lecturas = [] } = {}, BM) {
+          if (!punto) return { ok: false, error: "No se encuentra esa boca." };
+          if (lecturas.length > 4) return { ok: false, error: "Como mucho 4 lecturas (M1\u2013M4)." };
+          if (lecturas.some((v) => !Number.isFinite(v) || v < 0 || v > 1e5)) return { ok: false, error: "Cada caudal tiene que estar entre 0 y 100.000 m\xB3/h." };
+          let p = punto;
+          const avisos = [];
+          if (largo && alto) {
+            const c = BM.cambiarMedidas(p, { largo, alto });
+            if (!c.ok) return c;
+            p = c.punto;
+            avisos.push(...c.avisos || []);
+          }
+          if (lecturas.length) {
+            p = {
+              ...p,
+              equipoMedida: "anemometro",
+              lectura: "caudal",
+              lecturasCaudal: lecturas.map((v) => String(v).replace(".", ",")).join(" "),
+              caudalMedido: Math.round(lecturas.reduce((a, b) => a + b, 0) / lecturas.length * 10) / 10
+            };
+          }
+          return { ok: true, punto: p, avisos };
+        }
+        function filtrarIfc(elementos = [], { planta, sala, red, modelo, texto } = {}) {
+          const P = normaPlanta(planta);
+          const S = limpio(sala).toUpperCase();
+          const R = limpio(red).toUpperCase();
+          const T2 = normaTag(texto);
+          return (elementos || []).filter((el) => {
+            if (!el || !el.guid) return false;
+            if (P && normaPlanta(el.planta) !== P) return false;
+            if (S && !`${el.sala || ""} ${el.salaNombre || ""}`.toUpperCase().includes(S)) return false;
+            if (R && !(el.redes || []).some((x) => String(x).toUpperCase().includes(R))) return false;
+            if (modelo && !IE.modeloParecido(modelo, modeloDe(el))) return false;
+            if (T2 && !normaTag(`${el.tag || ""} ${el.nombre || ""}`).includes(T2)) return false;
+            return true;
+          });
+        }
+        return { leerPlaca, buscarEnIfc, buscarEnApp, decidir, datosAlta, resumen, leerLecturas, apuntarBoca, nombreBoca, normaPlanta, modeloDe, esVentiladorDe, filtrarIfc, DUDAS };
+      });
+    }
+  });
+
+  // shared/commissioning/buscadorFabricantes.js
+  var require_buscadorFabricantes = __commonJS({
+    "shared/commissioning/buscadorFabricantes.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var { norm, vacio } = require_documentos();
+      var WILO_SERIE = "https://wilo.com/es/es/Productos-y-campos-de-aplicaci%C3%B3n/es/productos/{slug}";
+      var FABRICANTES = [
+        {
+          clave: "SP",
+          nombre: "S&P",
+          carpeta: "S&P",
+          alias: [/\bS\s*&\s*P\b/i, /SOLER\s*(&|Y|AND)?\s*PALAU/i],
+          web: "solerpalau.com",
+          dominios: ["www.solerpalau.com", "mediacenter.solerpalau.com"],
+          adaptador: "solerpalau",
+          patrones: {
+            buscar: "https://www.solerpalau.com/es-es/search/ajax/suggest/?q={texto}",
+            /* Sin filtro de serie ni de idioma: con ellos el mediacenter esconde fichas y
+               manuales (CVAB/CVAT); la serie se filtra después por su clave. */
+            documentos: "https://mediacenter.solerpalau.com/api/materials?filter.searchTerm={serie}&filter.companyId=5&page.pageNumber=1&page.pageSize=500",
+            series: "https://mediacenter.solerpalau.com/api/materials?filter.searchTerm={serie}&filter.language=0&filter.companyId=5&page.pageNumber=1&page.pageSize=500",
+            certificados: "https://mediacenter.solerpalau.com/api/materials/certificates?seriesId={id}&language=0&companyId=5",
+            generarCE: "https://mediacenter.solerpalau.com/api/materials/certificates/generate?series={id}&language=0&keyCompany=5&nameOfCertificate={nombre}&idTipoDocumental={tipo}&templateId={plantilla}&documentClass={clase}",
+            descargar: "https://mediacenter.solerpalau.com/api/materials/get?filePath={ruta}"
+          }
+        },
+        {
+          clave: "WILO",
+          nombre: "WILO",
+          carpeta: "WILO",
+          alias: [/\bWILO\b/i],
+          web: "wilo.com",
+          dominios: ["wilo.com", "cms.media.wilo.com"],
+          adaptador: "wilo",
+          patrones: { serie: WILO_SERIE },
+          /* El orden importa: la primera que encaja. Las SiBoost llevan «Helix VE»
+             dentro del nombre y van antes que la Helix sola. `enTexto` es cómo se
+             nombra la serie dentro de sus PDF. */
+          series: [
+            { nombre: "SiBoost2.0 Smart Helix VE", patron: /SIBOOST\s*2\.?0\s*SMART/i, slug: "siboost2-0-smart-helix-ve_id495", enTexto: ["SiBoost2.0 Smart", "SiBoost Smart"] },
+            { nombre: "SiBoost Smart Helix VE", patron: /SIBOOST\s*SMART/i, slug: "siboost-smart-helix-ve_id676", enTexto: ["SiBoost Smart"] },
+            { nombre: "Comfort COR Helix VE", patron: /\bCOR\s*-?\s*\d*\s*HELIX\s*VE/i, slug: null, enTexto: ["COR", "Helix VE"] },
+            { nombre: "Helix2.0-VE", patron: /HELIX\s*2\.?0\s*-?\s*VE/i, slug: "helix2-0-ve_id745", enTexto: ["Helix2.0-VE", "Helix 2.0"] },
+            { nombre: "Stratos MAXO-Z", patron: /STRATOS\s*MAXO\s*-?\s*Z/i, slug: "stratos-maxo-z_id173", enTexto: ["Stratos MAXO"] },
+            { nombre: "Stratos MAXO-D", patron: /STRATOS\s*MAXO\s*-?\s*D/i, slug: "stratos-maxo-d_id172", enTexto: ["Stratos MAXO"] },
+            { nombre: "Stratos MAXO", patron: /STRATOS\s*MAXO/i, slug: "stratos-maxo_id171", enTexto: ["Stratos MAXO"] },
+            { nombre: "Stratos GIGA2.0-I", patron: /STRATOS\s*GIGA\s*2\.?0/i, slug: "stratos-giga2-0-i_id210", enTexto: ["Stratos GIGA2.0"] },
+            { nombre: "Stratos GIGA", patron: /STRATOS\s*GIGA/i, slug: "stratos-giga_id239", enTexto: ["Stratos GIGA"] },
+            { nombre: "Yonos GIGA2.0-I", patron: /YONOS\s*GIGA\s*2\.?0/i, slug: "yonos-giga2-0-i_id276", enTexto: ["Yonos GIGA2.0"] },
+            { nombre: "Sub TWI 6", patron: /SUB\s*TWI\s*6/i, slug: "sub-twi-6_id565", enTexto: ["Sub TWI"] }
+          ]
+        },
+        {
+          clave: "TROX",
+          nombre: "TROX",
+          carpeta: "TROX",
+          alias: [/\bTROX\b/i],
+          web: "trox.es",
+          dominios: ["www.trox.es", "www.trox.de"],
+          adaptador: null
+        },
+        {
+          clave: "DAIKIN",
+          nombre: "Daikin",
+          carpeta: "DAIKIN",
+          alias: [/\bDAIKIN\b/i],
+          web: "daikin.eu",
+          dominios: ["www.daikin.eu", "www.daikin.es"],
+          adaptador: null
+        }
+      ];
+      function fabricanteDe(marca, tabla = FABRICANTES) {
+        const m = String(marca || "");
+        return tabla.find((f) => f.alias.some((a) => a.test(m))) || null;
+      }
+      function rellenar(patron, valores) {
+        return String(patron).replace(/\{(\w+)\}/g, (_, k) => encodeURIComponent(valores[k] ?? ""));
+      }
+      function esDelFabricante(url, fab) {
+        let host;
+        try {
+          host = new URL(url).hostname.toLowerCase();
+        } catch {
+          return false;
+        }
+        return (fab.dominios || []).some((d) => host === d || host.endsWith(`.${d}`));
+      }
+      function trozos(s) {
+        return String(s || "").toUpperCase().replace(/\([^)]*\)/g, " ").match(/[A-Z]+|\d+/g) || [];
+      }
+      function encajeSerie(modelo, nombre) {
+        const m = trozos(modelo).filter((t) => /[A-Z]/.test(t));
+        const n = trozos(nombre).filter((t) => /[A-Z]/.test(t));
+        if (!m.length || !n.length || m[0] !== n[0]) return null;
+        const set = new Set(m);
+        const dentro = n.filter((t) => set.has(t)).length;
+        return { dentro, fuera: n.length - dentro, completa: dentro === n.length };
+      }
+      function elegirSerie(modelo, candidatos) {
+        let mejor = null;
+        for (const c of candidatos || []) {
+          const nombre = String(c.nombre || "").replace(/\.+$/, "").trim();
+          const e = encajeSerie(modelo, nombre);
+          if (!e || !(e.completa || c.deSerie)) continue;
+          const puntos = e.dentro * 10 - e.fuera * 3 + (c.deSerie ? 5 : 0);
+          if (!mejor || puntos > mejor.puntos) mejor = { nombre, puntos, segura: e.completa };
+        }
+        return mejor ? { nombre: mejor.nombre, segura: mejor.segura } : null;
+      }
+      function consultasModelo(modelo) {
+        const limpio = String(modelo || "").replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+        const primero = limpio.split(" ")[0];
+        const raiz = trozos(limpio)[0] || "";
+        return [...new Set([limpio, primero, raiz].filter(Boolean))];
+      }
+      function serieWilo(modelo, fab) {
+        return (fab.series || []).find((s) => s.patron.test(String(modelo || ""))) || null;
+      }
+      function documentosWilo(html) {
+        const m = String(html || "").match(/<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+        if (!m) return [];
+        let a;
+        try {
+          a = JSON.parse(m[1]);
+        } catch {
+          return [];
+        }
+        const v = (i) => typeof i === "number" ? a[i] : i;
+        const vistos = /* @__PURE__ */ new Set();
+        const fuera = [];
+        for (const o of a) {
+          if (!o || typeof o !== "object" || Array.isArray(o) || !("desc" in o) || !("memo" in o)) continue;
+          const url = v(o.desc);
+          if (typeof url !== "string" || !/^https:\/\/[^/]*wilo\.com\/.+\.pdf$/i.test(url) || vistos.has(url)) continue;
+          vistos.add(url);
+          let memo = {};
+          try {
+            memo = JSON.parse(v(o.memo)) || {};
+          } catch {
+          }
+          const attrs = v(o.attrs) || {};
+          const idioma = typeof attrs === "object" ? v(attrs.mediaLanguages) : "";
+          fuera.push({
+            url,
+            categoria: String(memo.subCat || ""),
+            titulo: String(memo.title || ""),
+            idioma: typeof idioma === "string" ? idioma : "",
+            fecha: String(memo.edition || memo.certDate || memo.version || "")
+          });
+        }
+        return fuera;
+      }
+      var TIPOS = { FT: "ficha t\xE9cnica", CE: "marcado CE", MI: "manual" };
+      var SE\u00D1ALES = [
+        ["CE", /declaraci[oó]n\s+(ue|ce|eu)?\s*(\(?d?dc\)?\s*)?de\s+conformidad|declaration\s+of\s+conformity|konformit[äa]tserkl[äa]rung|d[ée]claration\s+(ue|ce)?\s*de\s+conformit/i],
+        ["MI", /manual\s+(de\s+)?(instrucciones|t[ée]cnico|de\s+usuario|de\s+instalaci)|instrucciones\s+de\s+(instalaci|uso|montaje|funcionamiento|servicio)|installation\s+and\s+operating|operating\s+instructions|libro\s+de\s+instrucciones/i],
+        ["CERT", /\bcertificado\b|\bcertificate\b|constancia\s+de\s+(las\s+)?prestaciones/i],
+        ["FT", /ficha\s+t[ée]cnica|datos\s+t[ée]cnicos|caracter[ií]sticas\s+t[ée]cnicas|technical\s+data|data\s*sheet|curvas?\s+caracter|^\s*serie\s+\S/im]
+      ];
+      function tipoDeTexto(texto) {
+        const t = String(texto || "").slice(0, 4e3);
+        let mejor = null;
+        for (const [tipo, re] of SE\u00D1ALES) {
+          const m = re.exec(t);
+          if (m && (!mejor || m.index < mejor.i)) mejor = { tipo, i: m.index };
+        }
+        return mejor ? mejor.tipo : null;
+      }
+      function nombraSerie(T2, palabrasTexto, nombre) {
+        const n = norm(nombre);
+        if (n.length >= 3 && T2.includes(n)) return true;
+        const palabras = (String(nombre).toUpperCase().match(/[A-Z0-9]+/g) || []).filter((p) => p.length >= 2);
+        if (palabras.length < 2) return false;
+        const P = palabrasTexto;
+        for (let i = 0; i < P.length; i += 1) {
+          if (P[i] !== palabras[0]) continue;
+          const ventana = new Set(P.slice(i, i + 8));
+          if (palabras.every((p) => ventana.has(p))) return true;
+        }
+        return false;
+      }
+      function baseModelo(modelo) {
+        const palabras = String(modelo || "").replace(/\([^)]*\)/g, " ").trim().split(/\s+/);
+        const i = palabras.findIndex((p) => /\d/.test(p));
+        return palabras.slice(0, i < 0 ? palabras.length : i + 1).join(" ");
+      }
+      function tamanoModelo(modelo) {
+        const n = trozos(modelo).filter((t) => /^\d+$/.test(t));
+        return n.find((x) => x.length >= 3) || null;
+      }
+      function verificar({ texto, tipo, modelo, serie, enTexto = [] }) {
+        const T2 = norm(texto || "");
+        if (!T2) return { estado: "por revisar", leido: null, nivel: null, motivo: "El PDF no tiene texto que leer (\xBFescaneado?)." };
+        const leido = tipoDeTexto(texto);
+        const nombres = [serie, ...enTexto].map(norm).filter((x) => x.length >= 3);
+        const base = norm(baseModelo(modelo));
+        const tam = tamanoModelo(modelo);
+        const palabras = String(texto).toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g, "").match(/[A-Z0-9]+/g) || [];
+        let nivel = null;
+        if (base.length >= 5 && /\d/.test(base) && T2.includes(base)) nivel = "modelo";
+        else if (tam && nombres.some((n) => new RegExp(`${n}[A-Z0-9]{0,6}${tam}`).test(T2))) nivel = "tama\xF1o";
+        else if ([serie, ...enTexto].some((n) => n && nombraSerie(T2, palabras, n))) nivel = "serie";
+        if (leido && leido !== tipo) {
+          const que = leido === "CERT" ? "un certificado de producto" : `un ${TIPOS[leido] || leido}`;
+          return { estado: "por revisar", leido, nivel, motivo: `Se ped\xEDa ${TIPOS[tipo]} y el PDF parece ${que}.` };
+        }
+        if (!leido && tipo === "CE") return { estado: "por revisar", leido, nivel, motivo: "El PDF no se presenta como declaraci\xF3n de conformidad." };
+        if (!nivel) {
+          return { estado: "por revisar", leido, nivel, motivo: `El fabricante lo da como ${TIPOS[tipo]} de la serie ${serie}, pero el texto no nombra ni el modelo ni la serie.` };
+        }
+        if (tipo === "FT" && nivel === "serie") {
+          return { estado: "por revisar", leido, nivel, motivo: `La ficha es de la serie ${serie}, pero no se ve el tama\xF1o del modelo.` };
+        }
+        return { estado: "hecho", leido, nivel, motivo: "" };
+      }
+      var PAPELES = [["FT", "docFichaTecnica"], ["CE", "docMarcadoCE"], ["MI", "docManual"]];
+      var origenDe = (campo) => `origen${campo.slice(3)}`;
+      function modelosQueBuscar({ modelos: modelos2 = [], equipos = [], fabricantes = null, tabla = FABRICANTES }) {
+        const porId = new Map(modelos2.map((m) => [m.id, m]));
+        const porNombre = new Map(modelos2.map((m) => [`${norm(m.marca)}|${norm(m.modelo)}`, m]));
+        const modeloDe = (e) => porId.get(e.modeloId) || porNombre.get(`${norm(e.marca)}|${norm(e.modelo)}`) || null;
+        const grupos = /* @__PURE__ */ new Map();
+        const grupo = (marca, modelo) => {
+          const fab = fabricanteDe(marca, tabla);
+          if (!fab || fabricantes && !fabricantes.includes(fab.clave)) return null;
+          const nombre = String(modelo || "").trim();
+          if (!nombre) return null;
+          const k = `${fab.clave}|${norm(nombre)}`;
+          if (!grupos.has(k)) grupos.set(k, { fabricante: fab.clave, marca: String(marca || "").trim(), modelo: nombre, modeloIds: [], equipos: 0, faltan: { FT: false, CE: false, MI: false } });
+          return grupos.get(k);
+        };
+        const libre = (fila, campo) => fila && (vacio(fila[campo]) || fila[origenDe(campo)] === "internet");
+        for (const m of modelos2) {
+          const g = grupo(m.marca, m.modelo);
+          if (g && !g.modeloIds.includes(m.id)) g.modeloIds.push(m.id);
+        }
+        for (const e of equipos) {
+          const m = modeloDe(e);
+          const g = grupo(e.marca || m && m.marca, e.modelo || m && m.modelo);
+          if (!g) continue;
+          g.equipos += 1;
+          for (const [tipo, campo] of PAPELES) {
+            if (vacio(e[campo]) && (!m || libre(m, campo))) g.faltan[tipo] = true;
+          }
+        }
+        for (const m of modelos2) {
+          const g = grupo(m.marca, m.modelo);
+          if (!g || g.equipos) continue;
+          for (const [tipo, campo] of PAPELES) if (libre(m, campo)) g.faltan[tipo] = true;
+        }
+        return [...grupos.values()].filter((g) => g.faltan.FT || g.faltan.CE || g.faltan.MI).sort((a, b) => a.fabricante.localeCompare(b.fabricante) || a.modelo.localeCompare(b.modelo));
+      }
+      function fechaComparable(v) {
+        const s = String(v || "").trim();
+        let m = s.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+        if (m) return `${m[1]}-${m[2]}-${m[3] || "01"}`;
+        m = s.match(/^(\d{2})(\d{2})$/);
+        if (m) return `20${m[1]}-${m[2]}-01`;
+        return "";
+      }
+      function elegirDocumento(docs, { serie = "", enTexto = [], modelo = "" } = {}) {
+        const nombres = [serie, ...enTexto].map(norm).filter(Boolean);
+        const tam = tamanoModelo(modelo);
+        const idiomaDe = (d) => {
+          const l = String(d.idioma || "").toLowerCase().split(/[;,\s]+/);
+          if (l.includes("es") || /spanish|español/.test(d.idioma || "")) return 2;
+          if (l.includes("en") || /english/.test(d.idioma || "")) return 1;
+          return 0;
+        };
+        const puntos = (d) => {
+          const t = norm(d.titulo || "");
+          let p = idiomaDe(d) * 10;
+          if (nombres.some((n) => t.includes(n))) p += 100;
+          if (tam && String(d.titulo || "").split(/[^0-9]+/).includes(String(Number(tam.slice(0, 2))))) p += 5;
+          return p;
+        };
+        return (docs || []).filter((d) => idiomaDe(d) > 0).sort((a, b) => puntos(b) - puntos(a) || fechaComparable(b.fecha).localeCompare(fechaComparable(a.fecha)))[0] || null;
+      }
+      var BASE_DEFECTO = "Documentaci\xF3n/equipos";
+      function carpetaBase(rutas = []) {
+        const cuenta = /* @__PURE__ */ new Map();
+        for (const r of rutas) {
+          const m = String(r).replace(/\\/g, "/").match(/^(.*?FICHAS\s+T[EÉ]CNICAS\/[^/]*EQUIPOS)\//i);
+          if (m) cuenta.set(m[1], (cuenta.get(m[1]) || 0) + 1);
+        }
+        return [...cuenta.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || BASE_DEFECTO;
+      }
+      function nombreLimpio(s) {
+        return String(s || "").replace(/["*:<>?/\\|#%]+/g, "-").replace(/\s+/g, " ").trim().replace(/[.\s]+$/, "").slice(0, 120);
+      }
+      function rutaDestino({ base = BASE_DEFECTO, fabricante, serie, tipo, titulo }) {
+        return [
+          base,
+          nombreLimpio(fabricante.carpeta || fabricante.nombre),
+          nombreLimpio(serie),
+          `${tipo} - ${nombreLimpio(titulo || serie)}.pdf`
+        ].join("/");
+      }
+      function manifiesto({ obra, base, cuando, documentos = [], sinEncontrar = [] }) {
+        const orden = (a, b) => String(a.fabricante).localeCompare(String(b.fabricante)) || String(a.modelo).localeCompare(String(b.modelo)) || String(a.tipo).localeCompare(String(b.tipo));
+        return {
+          version: 1,
+          obra,
+          base,
+          generado: cuando,
+          resumen: {
+            hechos: documentos.filter((d) => d.estado === "hecho").length,
+            porRevisar: documentos.filter((d) => d.estado !== "hecho").length,
+            sinEncontrar: sinEncontrar.length,
+            ficheros: new Set(documentos.map((d) => d.fichero)).size
+          },
+          documentos: documentos.slice().sort(orden),
+          sinEncontrar: sinEncontrar.slice().sort(orden)
+        };
+      }
+      function manifiestoCsv(man) {
+        const col = ["fabricante", "serie", "modelo", "equipos", "tipo", "estado", "fichero", "url", "fecha", "sha256", "motivo"];
+        const celda = (v) => {
+          const s = String(v ?? "");
+          return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const filas = [
+          ...man.documentos,
+          ...man.sinEncontrar.map((s) => ({ ...s, estado: "sin encontrar" }))
+        ];
+        return `\uFEFF${[col.join(";"), ...filas.map((f) => col.map((c) => celda(f[c])).join(";"))].join("\r\n")}\r
+`;
+      }
+      function dominio(url) {
+        try {
+          return new URL(url).hostname.replace(/^www\./, "");
+        } catch {
+          return "";
+        }
+      }
+      module.exports = {
+        FABRICANTES,
+        TIPOS,
+        PAPELES,
+        BASE_DEFECTO,
+        fabricanteDe,
+        rellenar,
+        esDelFabricante,
+        trozos,
+        encajeSerie,
+        elegirSerie,
+        consultasModelo,
+        serieWilo,
+        documentosWilo,
+        tipoDeTexto,
+        baseModelo,
+        tamanoModelo,
+        verificar,
+        modelosQueBuscar,
+        fechaComparable,
+        elegirDocumento,
+        carpetaBase,
+        nombreLimpio,
+        rutaDestino,
+        manifiesto,
+        manifiestoCsv,
+        dominio
+      };
+    }
+  });
+
+  // electron/data/fabricantesNube.js
+  var require_fabricantesNube = __commonJS({
+    "electron/data/fabricantesNube.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      function opcionesViaNube(nube) {
+        if (!nube || typeof nube.llamarFuncion !== "function") return null;
+        const pedir = async (url) => {
+          const r = await nube.llamarFuncion("fabricantes", `?url=${encodeURIComponent(url)}`, new Uint8Array(0));
+          const estado = Number(r.headers.get("x-fab-estado") || r.status);
+          const final = r.headers.get("x-fab-url") || url;
+          if (!r.ok && !r.headers.get("x-fab-estado")) {
+            let m = `HTTP ${r.status}`;
+            try {
+              const j = await r.json();
+              if (j && j.error) m = j.error;
+            } catch {
+            }
+            throw new Error(`La funci\xF3n de la nube no ha podido bajarlo: ${m}`);
+          }
+          const bytes = new Uint8Array(await r.arrayBuffer());
+          const texto = () => new TextDecoder("utf-8").decode(bytes);
+          return {
+            ok: estado >= 200 && estado < 300,
+            status: estado,
+            url: final,
+            json: async () => JSON.parse(texto()),
+            text: async () => texto(),
+            arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+          };
+        };
+        const textoPdf = async (bytes) => {
+          const r = await nube.llamarFuncion("fabricantes", "?modo=texto", new Uint8Array(bytes));
+          if (!r.ok) return "";
+          try {
+            return (await r.json()).texto || "";
+          } catch {
+            return "";
+          }
+        };
+        return { pedir, textoPdf };
+      }
+      module.exports = { opcionesViaNube };
+    }
+  });
+
+  // electron/data/buscadorDocumentos.js
+  var require_buscadorDocumentos = __commonJS({
+    "electron/data/buscadorDocumentos.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var fs = require_fs();
+      var os = require_os();
+      var path = require_path();
+      var crypto2 = require_crypto();
+      var { execFileSync } = require_vacio();
+      var B = require_buscadorFabricantes();
+      var docs = require_documentos();
+      var fuente = require_fuenteDocumentos();
+      var { puede } = require_roles();
+      var AGENTE = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Vidaire-Obras";
+      var MAX_PDF = 60 * 1024 * 1024;
+      var NOMBRE_MANIFIESTO = "manifiesto.json";
+      var carpetaFabricantes = (datosApp, obraId) => path.join(datosApp, "documentacion", `${obraId} fabricantes`);
+      function leerPdfPoppler(ruta) {
+        for (const bin of ["/opt/homebrew/bin/pdftotext", "/usr/local/bin/pdftotext", "pdftotext"]) {
+          try {
+            return execFileSync(bin, ["-layout", "-enc", "UTF-8", ruta, "-"], { maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] }).toString("utf8");
+          } catch (e) {
+            if (e.code !== "ENOENT") return "";
+          }
+        }
+        return "";
+      }
+      function cliente(fab, pedir) {
+        const memoria = /* @__PURE__ */ new Map();
+        const traer = async (url, como) => {
+          if (!B.esDelFabricante(url, fab)) throw new Error(`${url} no es de ${fab.web}: no se descarga.`);
+          const k = `${como}|${url}`;
+          if (!memoria.has(k)) {
+            memoria.set(k, (async () => {
+              const r = await pedir(url, { headers: { "User-Agent": AGENTE, Accept: como === "json" ? "application/json" : "*/*" } });
+              if (!r.ok) throw new Error(`${fab.web} responde ${r.status} a ${url}`);
+              if (r.url && !B.esDelFabricante(r.url, fab)) throw new Error(`${url} redirige fuera de ${fab.web}.`);
+              if (como === "json") return r.json();
+              if (como === "texto") return r.text();
+              const bytes = Buffer.from(await r.arrayBuffer());
+              if (bytes.length > MAX_PDF) throw new Error(`El PDF pesa m\xE1s de ${MAX_PDF / 1048576} MB.`);
+              return bytes;
+            })());
+          }
+          return memoria.get(k);
+        };
+        return {
+          json: (url) => traer(url, "json"),
+          texto: (url) => traer(url, "texto"),
+          bytes: (url) => traer(url, "bytes")
+        };
+      }
+      var ADAPTADORES = {
+        /* ─── S&P ─── */
+        solerpalau(fab, http) {
+          const P = fab.patrones;
+          const series = /* @__PURE__ */ new Map();
+          const quitarHtml = (s) => String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+          async function serieDe(modelo) {
+            for (const q of B.consultasModelo(modelo)) {
+              const res = await http.json(B.rellenar(P.buscar, { texto: q }));
+              const candidatos = (Array.isArray(res) ? res : []).map((x) => {
+                if (x.type === "easyvent") {
+                  const m = quitarHtml(x.title).match(/Serie\s+(.+)$/i);
+                  return m ? { nombre: m[1], deSerie: true } : null;
+                }
+                return x.type === "products" ? { nombre: x.title, deSerie: false } : null;
+              }).filter(Boolean);
+              const e = B.elegirSerie(modelo, candidatos);
+              if (e) return e.nombre;
+            }
+            return null;
+          }
+          async function idDeSerie(nombre) {
+            const res = await http.json(B.rellenar(P.series, { serie: nombre }));
+            const vistas = /* @__PURE__ */ new Map();
+            for (const it of res && res.items || []) if (it.series && it.series.key) vistas.set(it.series.key, it.series.value);
+            const n = docs.norm(nombre);
+            for (const [id, valor] of vistas) if (docs.norm(valor) === n) return { id, nombre: valor };
+            return null;
+          }
+          async function documentosDe(id, nombre) {
+            const res = await http.json(B.rellenar(P.documentos, { serie: nombre, id }));
+            const items = (res && res.items || []).filter((x) => x.series && String(x.series.key) === String(id));
+            const deTipo = (t) => items.filter((x) => x.typeOfDocument && x.typeOfDocument.value === t && /\.pdf$/i.test(x.downloadURL || "")).map((x) => ({ url: B.rellenar(P.descargar, { ruta: x.downloadURL }), titulo: x.productName, fecha: x.lastModified, idioma: "es" })).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+            const cert = await http.json(B.rellenar(P.certificados, { id }));
+            const ce = (Array.isArray(cert) ? cert : []).sort((a, b) => (a.idTipoDocumental === 13 ? 0 : 1) - (b.idTipoDocumental === 13 ? 0 : 1)).map((c) => ({
+              url: B.rellenar(P.generarCE, {
+                id,
+                nombre: c.nameOfDocument || c.documentReference,
+                tipo: c.idTipoDocumental,
+                plantilla: c.idTechnicalDocumentation,
+                clase: c.documentClass
+              }),
+              titulo: `${c.typeOfDocument || "Certificado"} ${nombre}`,
+              fecha: "",
+              idioma: c.language || "es"
+            }));
+            return { FT: deTipo("Ficha t\xE9cnica"), MI: deTipo("Manual t\xE9cnico"), CE: ce };
+          }
+          return async (modelo) => {
+            const nombre = await serieDe(modelo);
+            if (!nombre) return { serie: null, motivo: "El buscador de S&P no da ninguna serie para este modelo." };
+            const k = docs.norm(nombre);
+            if (!series.has(k)) {
+              series.set(k, (async () => {
+                const s = await idDeSerie(nombre);
+                if (!s) return { serie: nombre, motivo: `La serie ${nombre} no tiene documentos en el mediacenter de S&P.` };
+                return { serie: s.nombre, url: `https://mediacenter.solerpalau.com/?serie=${s.id}`, candidatos: await documentosDe(s.id, s.nombre) };
+              })());
+            }
+            return series.get(k);
+          };
+        },
+        /* ─── WILO ─── */
+        wilo(fab, http) {
+          const paginas = /* @__PURE__ */ new Map();
+          return async (modelo) => {
+            const s = B.serieWilo(modelo, fab);
+            if (!s) return { serie: null, motivo: "La serie no est\xE1 en la tabla de WILO." };
+            if (!s.slug) return { serie: s.nombre, enTexto: s.enTexto, motivo: `La serie ${s.nombre} no tiene p\xE1gina en el cat\xE1logo de wilo.com (descatalogada).` };
+            const url = B.rellenar(fab.patrones.serie, { slug: s.slug });
+            if (!paginas.has(s.slug)) paginas.set(s.slug, http.texto(url).then(B.documentosWilo));
+            const lista = await paginas.get(s.slug);
+            const opciones = { serie: s.nombre, enTexto: s.enTexto, modelo };
+            const manuales = lista.filter((d) => /^Instrucciones de (instalaci|uso)/i.test(d.categoria));
+            const primero = B.elegirDocumento(manuales, opciones);
+            const MI = primero ? [primero, ...manuales.filter((d) => d !== primero && /(^|;)(es|en)(;|$)/.test(d.idioma))] : [];
+            const CE = lista.filter((d) => d.categoria === "CE").map((d) => ({ ...d, idioma: d.idioma || "es;en" })).sort((a, b) => B.fechaComparable(b.fecha).localeCompare(B.fechaComparable(a.fecha)));
+            return {
+              serie: s.nombre,
+              enTexto: s.enTexto,
+              url,
+              candidatos: { FT: [], CE, MI: MI.slice(0, 4) },
+              motivos: { FT: "WILO no publica la ficha t\xE9cnica en PDF: es una p\xE1gina de su cat\xE1logo." }
+            };
+          };
+        }
+      };
+      async function buscarEnInternet(repo, sesion, obraId, opciones = {}) {
+        if (!puede(sesion.rol, "commissioning", "editar")) {
+          return { ok: false, error: "Tu rol puede ver el commissioning de esta obra, pero no cambiarlo." };
+        }
+        const enWebNavegador = globalThis.enWeb || typeof process !== "undefined" && false;
+        if (!opciones.pedir && enWebNavegador) {
+          let conexion = null;
+          try {
+            conexion = require_fotosNube().conexionActual();
+          } catch {
+          }
+          const viaNube = conexion && require_fabricantesNube().opcionesViaNube(conexion.nube);
+          if (!viaNube) return { ok: false, error: "Sin conexi\xF3n con la nube: no se puede buscar en la web de los fabricantes desde el navegador." };
+          const nubeWeb = conexion.nube;
+          opciones = {
+            enlazarUrl: true,
+            ...opciones,
+            pedir: viaNube.pedir,
+            textoPdf: viaNube.textoPdf,
+            subirNube: opciones.subirNube || (async ({ sha256: sha2562, bytes, obraId: o }) => {
+              const clave = `${opciones.espacio || "principal"}/${o}/fabricantes/${sha2562}.pdf`;
+              await nubeWeb.subirArchivo("cx-pruebas", clave, new Uint8Array(bytes), "application/pdf");
+              return clave;
+            })
+          };
+        }
+        let obra = null;
+        try {
+          obra = obraId ? repo.leer("obras", sesion, obraId) : null;
+        } catch {
+          obra = null;
+        }
+        if (!obra) return { ok: false, error: "No se encuentra la obra." };
+        const raiz = opciones.carpeta;
+        if (!raiz) return { ok: false, error: "Falta la carpeta donde guardar lo descargado." };
+        const pedir = opciones.pedir || globalThis.fetch;
+        const leerPdf = opciones.leerPdf || leerPdfPoppler;
+        const ahora = opciones.ahora || (() => (/* @__PURE__ */ new Date()).toISOString());
+        const aviso = opciones.aviso || (() => {
+        });
+        const tabla = opciones.tabla || B.FABRICANTES;
+        const cfg = repo.listar("configCommissioning", sesion, { condicion: "obraId = ?", params: [obraId], limite: 1 })[0] || {};
+        let rutas = [];
+        try {
+          if (cfg.carpetaDocs) rutas = fuente.rutasDe(cfg.carpetaDocs, { urlSharePoint: cfg.urlSharePoint });
+        } catch {
+        }
+        const base = B.carpetaBase(rutas);
+        const equipos = repo.listar("equiposObra", sesion, { condicion: "obraId = ?", params: [obraId] });
+        const modelos2 = repo.listar("modelosEquipo", sesion, { condicion: "obraId = ?", params: [obraId] });
+        const conAdaptador = tabla.filter((f) => f.adaptador && ADAPTADORES[f.adaptador]).map((f) => f.clave);
+        const quiero = opciones.fabricantes || conAdaptador;
+        const deLosPedidos = (g) => !opciones.soloModelos || opciones.soloModelos.has(`${g.fabricante}|${docs.norm(g.modelo)}`);
+        const buscar = B.modelosQueBuscar({ modelos: modelos2, equipos, fabricantes: quiero, tabla }).filter(deLosPedidos);
+        const sinAdaptador = B.modelosQueBuscar({ modelos: modelos2, equipos, tabla }).filter((g) => !conAdaptador.includes(g.fabricante) && quiero.includes(g.fabricante)).filter(deLosPedidos);
+        const cuando = ahora();
+        const documentos = [];
+        const sinEncontrar = sinAdaptador.flatMap((g) => B.PAPELES.filter(([t]) => g.faltan[t]).map(([tipo]) => ({
+          fabricante: g.fabricante,
+          modelo: g.modelo,
+          equipos: g.equipos,
+          tipo,
+          motivo: "Este fabricante no tiene buscador todav\xEDa."
+        })));
+        const leidos = /* @__PURE__ */ new Map();
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vidaire-fabricantes-"));
+        const clientes = /* @__PURE__ */ new Map();
+        const adaptadores = /* @__PURE__ */ new Map();
+        async function leer(http, url) {
+          if (!leidos.has(url)) {
+            leidos.set(url, (async () => {
+              const bytes = await http.bytes(url);
+              if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") throw new Error("Lo descargado no es un PDF.");
+              const sha2562 = crypto2.createHash("sha256").update(bytes).digest("hex");
+              const t = path.join(tmp, `${sha2562}.pdf`);
+              fs.writeFileSync(t, bytes);
+              return { bytes, sha256: sha2562, texto: opciones.textoPdf ? await opciones.textoPdf(bytes) : await leerPdf(t) };
+            })());
+          }
+          return leidos.get(url);
+        }
+        const escritos = /* @__PURE__ */ new Map();
+        function guardar(rel, pdf) {
+          if (escritos.get(rel) === pdf.sha256) return;
+          const abs = path.join(raiz, ...rel.split("/"));
+          fs.mkdirSync(path.dirname(abs), { recursive: true });
+          fs.writeFileSync(abs, pdf.bytes);
+          escritos.set(rel, pdf.sha256);
+        }
+        let n = 0;
+        for (const g of buscar) {
+          n += 1;
+          const fab = tabla.find((f) => f.clave === g.fabricante);
+          if (!clientes.has(fab.clave)) {
+            clientes.set(fab.clave, cliente(fab, pedir));
+            adaptadores.set(fab.clave, ADAPTADORES[fab.adaptador](fab, clientes.get(fab.clave)));
+          }
+          const http = clientes.get(fab.clave);
+          aviso(`${n}/${buscar.length} \xB7 ${fab.nombre} ${g.modelo}`);
+          let s;
+          try {
+            s = await adaptadores.get(fab.clave)(g.modelo);
+          } catch (e) {
+            s = { serie: null, motivo: `No se ha podido consultar ${fab.web}: ${e.message}` };
+          }
+          for (const [tipo] of B.PAPELES) {
+            if (!g.faltan[tipo]) continue;
+            const comun = { fabricante: fab.clave, serie: s.serie || "", modelo: g.modelo, equipos: g.equipos, modeloIds: g.modeloIds, tipo };
+            const candidatos = s.candidatos && s.candidatos[tipo] || [];
+            if (!candidatos.length) {
+              sinEncontrar.push({ ...comun, url: s.url || "", motivo: s.motivos && s.motivos[tipo] || s.motivo || `La web de ${fab.nombre} no tiene ${B.TIPOS[tipo]} de la serie.` });
+              continue;
+            }
+            let elegido = null;
+            let fallo = "";
+            for (const c of candidatos) {
+              let pdf;
+              try {
+                pdf = await leer(http, c.url);
+              } catch (e) {
+                fallo = e.message;
+                continue;
+              }
+              const v = B.verificar({ texto: pdf.texto, tipo, modelo: g.modelo, serie: s.serie, enTexto: s.enTexto || [] });
+              if (!elegido || v.estado === "hecho" && elegido.v.estado !== "hecho") elegido = { c, pdf, v };
+              if (v.estado === "hecho") break;
+            }
+            if (!elegido) {
+              sinEncontrar.push({ ...comun, url: s.url || "", motivo: `No se ha podido descargar: ${fallo}` });
+              continue;
+            }
+            const fichero = B.rutaDestino({ base, fabricante: fab, serie: s.serie, tipo, titulo: elegido.c.titulo });
+            guardar(fichero, elegido.pdf);
+            documentos.push({
+              ...comun,
+              titulo: elegido.c.titulo || "",
+              version: elegido.c.fecha || "",
+              idioma: elegido.c.idioma || "",
+              fichero,
+              url: elegido.c.url,
+              fuente: B.dominio(elegido.c.url),
+              fecha: cuando,
+              sha256: elegido.pdf.sha256,
+              estado: elegido.v.estado,
+              nivel: elegido.v.nivel,
+              motivo: elegido.v.motivo
+            });
+          }
+        }
+        let subidos = 0;
+        let falloNube = "";
+        if (opciones.subirNube) {
+          const hechos = /* @__PURE__ */ new Map();
+          for (const d of documentos) {
+            if (hechos.has(d.sha256)) {
+              d.nube = hechos.get(d.sha256);
+              continue;
+            }
+            const abs = path.join(raiz, ...d.fichero.split("/"));
+            try {
+              const clave = await opciones.subirNube({ sha256: d.sha256, bytes: fs.readFileSync(abs), obraId: obra.id });
+              hechos.set(d.sha256, clave || null);
+              d.nube = clave || null;
+              if (clave) subidos += 1;
+            } catch (e) {
+              falloNube = e.message;
+              hechos.set(d.sha256, null);
+            }
+          }
+        }
+        fs.mkdirSync(raiz, { recursive: true });
+        const rutaManifiesto = path.join(raiz, NOMBRE_MANIFIESTO);
+        let todosDocs = documentos;
+        let todosSin = sinEncontrar;
+        if (opciones.soloModelos && fs.existsSync(rutaManifiesto)) {
+          try {
+            const previo = JSON.parse(fs.readFileSync(rutaManifiesto, "utf8"));
+            const toca = (d) => opciones.soloModelos.has(`${d.fabricante}|${docs.norm(d.modelo)}`);
+            todosDocs = [...(previo.documentos || []).filter((d) => !toca(d)), ...documentos];
+            todosSin = [...(previo.sinEncontrar || []).filter((d) => !toca(d)), ...sinEncontrar];
+          } catch {
+          }
+        }
+        const man = B.manifiesto({ obra: { id: obra.id, codigo: obra.codigo, nombre: obra.nombre }, base, cuando, documentos: todosDocs, sinEncontrar: todosSin });
+        fs.writeFileSync(rutaManifiesto, `${JSON.stringify(man, null, 2)}
+`);
+        fs.writeFileSync(path.join(raiz, "manifiesto.csv"), B.manifiestoCsv(man));
+        try {
+          fs.rmSync(tmp, { recursive: true, force: true });
+        } catch {
+        }
+        const PUNTOS = { modelo: 100, tama\u00F1o: 90, serie: 80 };
+        const campoDe = Object.fromEntries(B.PAPELES);
+        const cambiosModelo = /* @__PURE__ */ new Map();
+        const cambiosEquipo = /* @__PURE__ */ new Map();
+        const libre = (fila, campo) => docs.vacio(fila[campo]) || fila[`origen${campo.slice(3)}`] === "internet";
+        for (const d of documentos) {
+          if (d.estado !== "hecho") continue;
+          const campo = campoDe[d.tipo];
+          const abs = opciones.enlazarUrl && /^https:\/\//.test(d.url || "") ? d.url : path.join(raiz, ...d.fichero.split("/"));
+          const cambios = { [campo]: abs, [`origen${campo.slice(3)}`]: "internet", [`punt${campo.slice(3)}`]: PUNTOS[d.nivel] || 80 };
+          if (d.modeloIds.length) {
+            for (const id of d.modeloIds) {
+              const m = modelos2.find((x) => x.id === id);
+              if (m && libre(m, campo) && m[campo] !== abs) cambiosModelo.set(id, { ...cambiosModelo.get(id) || {}, ...cambios });
+            }
+          } else {
+            const fab = tabla.find((f) => f.clave === d.fabricante);
+            for (const e of equipos) {
+              if (B.fabricanteDe(e.marca, tabla) !== fab || docs.norm(e.modelo) !== docs.norm(d.modelo)) continue;
+              if (libre(e, campo) && e[campo] !== abs) cambiosEquipo.set(e.id, { ...cambiosEquipo.get(e.id) || {}, ...cambios });
+            }
+          }
+        }
+        const db = repo.db;
+        db.exec("BEGIN");
+        try {
+          for (const [id, c] of cambiosModelo) repo.modificar("modelosEquipo", sesion, id, c);
+          for (const [id, c] of cambiosEquipo) repo.modificar("equiposObra", sesion, id, c);
+          db.exec("COMMIT");
+        } catch (e) {
+          db.exec("ROLLBACK");
+          return { ok: false, error: `Descargado y apuntado en el manifiesto, pero no se ha enlazado nada: ${e.message}`, manifiesto: rutaManifiesto };
+        }
+        const series = new Set(documentos.concat(sinEncontrar).map((d) => `${d.fabricante}|${d.serie || d.modelo}`));
+        return {
+          ok: true,
+          carpeta: raiz,
+          manifiesto: rutaManifiesto,
+          base,
+          modelos: buscar.length + new Set(sinAdaptador.map((g) => g.modelo)).size,
+          series: series.size,
+          ficheros: man.resumen.ficheros,
+          hechos: man.resumen.hechos,
+          porRevisar: man.resumen.porRevisar,
+          sinEncontrar: man.resumen.sinEncontrar,
+          modelosEnlazados: cambiosModelo.size,
+          equiposEnlazados: cambiosEquipo.size,
+          subidosNube: subidos,
+          falloNube,
+          sinBuscador: sinAdaptador.map((g) => `${g.fabricante}|${g.modelo}`)
+        };
+      }
+      function estadoInternet(carpeta) {
+        const ruta = path.join(carpeta, NOMBRE_MANIFIESTO);
+        if (!fs.existsSync(ruta)) return { ok: true, hay: false };
+        let man;
+        try {
+          man = JSON.parse(fs.readFileSync(ruta, "utf8"));
+        } catch (e) {
+          return { ok: false, error: `El manifiesto no se puede leer: ${e.message}` };
+        }
+        const porModelo = {};
+        const poner = (d, extra) => {
+          const k = docs.norm(d.modelo);
+          porModelo[k] = porModelo[k] || {};
+          porModelo[k][d.tipo] = { estado: d.estado || "sin encontrar", fuente: d.fuente || B.dominio(d.url), url: d.url || "", motivo: d.motivo || "", fichero: d.fichero ? path.join(carpeta, ...d.fichero.split("/")) : "", ...extra };
+        };
+        for (const d of man.documentos || []) poner(d, {});
+        for (const d of man.sinEncontrar || []) poner(d, { estado: "sin encontrar" });
+        return { ok: true, hay: true, carpeta, manifiesto: ruta, generado: man.generado, base: man.base, resumen: man.resumen, porModelo };
+      }
+      module.exports = { buscarEnInternet, estadoInternet, carpetaFabricantes, leerPdfPoppler, cliente, ADAPTADORES, NOMBRE_MANIFIESTO };
+    }
+  });
+
+  // electron/data/iarvisAltaEquipo.js
+  var require_iarvisAltaEquipo = __commonJS({
+    "electron/data/iarvisAltaEquipo.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var fs = require_fs();
+      var path = require_path();
+      var crypto2 = require_crypto();
+      var AE = require_altaEquipoObra();
+      var BM = require_bocaManual();
+      var VE = require_vidaEquipo();
+      var EP = require_estadoEjecucionPlano();
+      var { puede } = require_roles();
+      var llano = (v) => v == null ? "" : String(v).trim();
+      var fila = (pregunta, extra) => ({ id: crypto2.randomUUID(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), ...extra });
+      var leerJson = (t, d) => {
+        try {
+          return t ? JSON.parse(t) : d;
+        } catch {
+          return d;
+        }
+      };
+      var EXT_DE_TIPO = { "image/jpeg": ".jpg", "image/png": ".png", "image/heic": ".heic", "image/heif": ".heif", "image/webp": ".webp" };
+      var PARAN = /* @__PURE__ */ new Set(["certificado", "duplicado", "serieDeOtro", "otraSerie"]);
+      function nombreDe(repo, ses) {
+        try {
+          const p = repo.db.prepare("SELECT nombre FROM personas WHERE id = ?").get(ses.personaId);
+          return p && p.nombre || null;
+        } catch {
+          return null;
+        }
+      }
+      function obraDe(repo, ses, obraId) {
+        if (!obraId) return null;
+        try {
+          return repo.leer("obras", ses, obraId);
+        } catch {
+          return null;
+        }
+      }
+      function elementosIfc(repo, ses, obraId, equipos) {
+        let plantas = [];
+        try {
+          plantas = repo.listar("plantasIfc", ses, { condicion: "obraId = ?", params: [obraId] });
+        } catch {
+          plantas = [];
+        }
+        const deGuid = new Map(equipos.filter((e) => e.ifcGuid).map((e) => [e.ifcGuid, e.id]));
+        const vistos = /* @__PURE__ */ new Map();
+        const salida = [];
+        for (const p of plantas) {
+          for (const m of leerJson(p.marcas, []) || []) {
+            if (!m || !m.g || m.u || /:/.test(m.g)) continue;
+            const ya = vistos.get(m.g);
+            if (ya) {
+              if (!ya.sala && m.s) {
+                ya.sala = m.s;
+                ya.salaNombre = m.sn || null;
+              }
+              if (!ya.redes.length && Array.isArray(m.ss)) ya.redes = m.ss;
+              continue;
+            }
+            vistos.set(m.g, null);
+            salida.push({
+              guid: m.g,
+              tag: m.c || null,
+              nombre: m.fa ? `${m.fa}:${m.m || ""}` : m.c || null,
+              modelo: m.m || null,
+              planta: AE.normaPlanta(p.nombre) || p.nombre,
+              sala: m.s || null,
+              salaNombre: m.sn || null,
+              planoId: p.id,
+              x: m.x,
+              y: m.y,
+              equipoId: deGuid.get(m.g) || null,
+              redes: Array.isArray(m.ss) ? m.ss : []
+            });
+            vistos.set(m.g, salida[salida.length - 1]);
+          }
+        }
+        return salida;
+      }
+      function certificadoDe(repo, ses, obraId) {
+        if (!VE.veCertificacion(ses.rol)) return () => null;
+        let datos = null;
+        try {
+          datos = require_planoEquipos2().certificacionDeObra(repo, obraId);
+        } catch {
+          datos = null;
+        }
+        if (!datos) return () => null;
+        return (e) => {
+          try {
+            return !!EP.esCertificado(VE.certificacion(e, datos));
+          } catch {
+            return null;
+          }
+        };
+      }
+      function placaDe(p) {
+        const leida = AE.leerPlaca(llano(p.placa));
+        for (const k of ["marca", "modelo", "fechaFabricacion"]) if (llano(p[k])) leida[k] = llano(p[k]);
+        if (Number(p.caudal) > 0) leida.caudal = Number(p.caudal);
+        const s = llano(p.numSerie);
+        if (s) {
+          if (s.replace(/\D/g, "").length < 6 && s.length < 6) leida.avisos.push(`La Ref. \xAB${s}\xBB es corta: parece la referencia del cat\xE1logo, no el n\xBA de serie. No la guardo como serie.`);
+          else leida.numSerie = s;
+        }
+        return leida;
+      }
+      function estudiar(repo, ses, p) {
+        const obraId = llano(p.obraId);
+        if (!obraDe(repo, ses, obraId)) return { error: "Abre la obra primero (no s\xE9 en qu\xE9 obra est\xE1s)." };
+        if (!puede(ses.rol, "commissioning", "editar")) return { error: "Tu puesto no puede dar de alta equipos." };
+        const placa = placaDe(p);
+        if (!placa.modelo) return { error: "No leo el modelo de la placa. M\xE1ndame una foto m\xE1s cerca o escr\xEDbeme lo que pone.", placa };
+        const equipos = repo.listar("equiposObra", ses, { condicion: "obraId = ?", params: [obraId] });
+        const planta = llano(p.planta) || null;
+        const sala = llano(p.sala) || null;
+        const ifc = AE.buscarEnIfc(elementosIfc(repo, ses, obraId, equipos), { modelo: placa.modelo, planta });
+        const app = AE.buscarEnApp(equipos, { placa, planta, sala });
+        const d = AE.decidir({ placa, ifc, app, equipos, planta, sala, tag: llano(p.tag), uso: llano(p.uso), descontratada: p.descontratada === true || p.descontratada === "si", certificado: certificadoDe(repo, ses, obraId) });
+        return { obraId, placa, planta, sala, d };
+      }
+      function textoTarjeta(e, nFotos) {
+        const { placa, d } = e;
+        const leido = [placa.marca, placa.modelo, placa.numSerie ? `Ref. ${placa.numSerie}` : null, placa.fechaFabricacion ? placa.fechaFabricacion.slice(0, 7) : null, placa.kW != null ? `${String(placa.kW).replace(".", ",")} kW` : null, placa.caudal ? `${placa.caudal} m\xB3/h` : null].filter(Boolean).join(" \xB7 ");
+        const lineas = [`Placa: ${leido || "\u2014"}.`, ...AE.resumen(d, { placa, conFotos: nFotos })];
+        for (const a of placa.avisos) lineas.push(`\u26A0 ${a}`);
+        if (d.dudas.length) lineas.push(`Antes de hacerlo, ojo: ${d.dudas.map((x) => x.texto).join("; ")}.`);
+        return lineas.join("\n");
+      }
+      function proponer(repo, ses, p = {}) {
+        const fotos = (Array.isArray(p.fotos) ? p.fotos : []).filter((f) => f && f.fotoId).slice(0, 2);
+        const e = estudiar(repo, ses, p);
+        if (e.error) return fila("Alta de equipo", { respuesta: e.error, acciones: [], herramienta: "altaEquipo:proponer" });
+        const { d } = e;
+        const para = d.dudas.filter((x) => PARAN.has(x.clave));
+        const boton = {
+          tipo: "hacer",
+          hacer: "altaEquipo",
+          confirmado: true,
+          obraId: e.obraId,
+          placa: llano(p.placa).slice(0, 400),
+          marca: e.placa.marca,
+          modelo: e.placa.modelo,
+          numSerie: e.placa.numSerie,
+          fechaFabricacion: e.placa.fechaFabricacion,
+          caudal: e.placa.caudal || null,
+          planta: e.planta,
+          sala: e.sala,
+          tag: d.tag,
+          uso: llano(p.uso) || null,
+          descontratada: p.descontratada === true || p.descontratada === "si",
+          fotos,
+          vistas: d.dudas.map((x) => x.texto),
+          aunAsi: p.aunAsi === true
+        };
+        const acciones = [];
+        if (para.length && p.aunAsi !== true) {
+          return fila("Alta de equipo", {
+            respuesta: `${textoTarjeta(e, fotos.length)}
+No lo hago sin que me lo digas. Si aun as\xED quieres seguir, dime \xABhazlo aunque est\xE9 certificado\xBB (o \xABaunque sea duplicado\xBB).`,
+            acciones: [{ tipo: "hacer", hacer: "descartar", texto: "Dejarlo de momento" }],
+            herramienta: "altaEquipo:proponer",
+            alta: { caso: d.caso, dudas: d.dudas, tag: d.tag }
+          });
+        }
+        acciones.push({ ...boton, texto: d.dudoso ? "\xBFLo hago? S\xED, hazlo" : d.caso === "existe" ? "S\xED, gu\xE1rdalo" : "S\xED, darlo de alta" });
+        acciones.push({ tipo: "hacer", hacer: "descartar", texto: "No" });
+        return fila("Alta de equipo", { respuesta: `${textoTarjeta(e, fotos.length)}
+${d.dudoso ? "\xBFLo hago?" : "\xBFLo hago as\xED?"}`, acciones, herramienta: "altaEquipo:proponer", alta: { caso: d.caso, dudas: d.dudas, tag: d.tag } });
+      }
+      async function leerFoto(repo, ses, a = {}, { fotosDe = null, lector = null, docsDe = null, textoPdf = null } = {}) {
+        const fotos = (Array.isArray(a.fotos) ? a.fotos : []).filter((f) => f && f.fotoId).slice(0, 2);
+        if (!fotos.length || !(docsDe || fotosDe)) return fila("Leer la placa", { respuesta: "No me llega la foto de la placa: vuelve a adjuntarla.", acciones: [] });
+        const r = (docsDe || fotosDe)([fotos[0].fotoId]);
+        if (!r || r.error || !r.fotos || !r.fotos.length) return fila("Leer la placa", { respuesta: r && r.error || "La foto ya no est\xE1: vuelve a adjuntarla.", acciones: [] });
+        if (r.fotos[0].tipo === "application/pdf") {
+          let texto = "";
+          try {
+            texto = await (textoPdf || ((ruta) => require_buscadorDocumentos().leerPdfPoppler(ruta)))(r.fotos[0].ruta);
+          } catch {
+            texto = "";
+          }
+          if (!llano(texto)) return fila("Leer el documento", { respuesta: "No saco texto de ese PDF (puede ser un escaneo). M\xE1ndame una foto de la placa o escr\xEDbeme modelo, caudal y Ref.", acciones: [] });
+          return proponer(repo, ses, { ...a, placa: llano(texto).replace(/\s+/g, " ").slice(0, 4e3), fotos: [] });
+        }
+        const leer = lector || require_lecturaPlaca().textoMac;
+        let renglones = null;
+        try {
+          renglones = await leer(r.fotos[0].ruta);
+        } catch {
+          renglones = null;
+        }
+        if (!renglones || !renglones.length) return fila("Leer la placa", { respuesta: "No he podido leer la foto (la lectura va en el Mac). Escr\xEDbeme lo que pone la placa: marca, modelo y Ref.", acciones: [] });
+        return proponer(repo, ses, { ...a, placa: renglones.join(" "), fotos });
+      }
+      function guardarFotos(repo, ses, eq, fotos, { fotosDe, base, soltar }) {
+        if (!fotos.length) return { ok: true, n: 0, placaId: null };
+        if (!fotosDe || !base) return { ok: false, error: "Las fotos solo se guardan desde el m\xF3vil." };
+        const p = fotosDe(fotos.map((f) => f.fotoId));
+        if (!p || p.error) return { ok: false, error: p && p.error || "Las fotos ya no est\xE1n." };
+        const dir = path.join(base, "commissioning", String(eq.obraId).replace(/[^A-Za-z0-9_-]/g, "_"), "equipos");
+        fs.mkdirSync(dir, { recursive: true });
+        let placaId = null;
+        p.fotos.forEach((f, i) => {
+          const destino = path.join(dir, `${String(eq.tag).replace(/[^A-Za-z0-9_-]/g, "_")}-${crypto2.randomBytes(5).toString("hex")}${EXT_DE_TIPO[f.tipo] || ".jpg"}`);
+          fs.writeFileSync(destino, fs.readFileSync(f.ruta));
+          repo.crear("fotosEquipo", ses, { obraId: eq.obraId, equipoId: eq.id, ruta: destino, pie: i === 0 ? "Placa" : "Vista general" }, { verbo: "editar" });
+          if (i === 0) {
+            const x = repo.db.prepare("SELECT id FROM fotosEquipo WHERE ruta = ?").get(destino);
+            placaId = x ? x.id : null;
+          }
+        });
+        if (soltar) for (const f of fotos) soltar(f.fotoId);
+        return { ok: true, n: p.fotos.length, placaId };
+      }
+      function ejecutar(repo, ses, a = {}, { fotosDe = null, base = null, soltar = null } = {}) {
+        if (a.confirmado !== true) return fila("Alta de equipo", { respuesta: "Falta confirmarlo.", acciones: [] });
+        const e = estudiar(repo, ses, a);
+        if (e.error) return fila("Alta de equipo", { respuesta: e.error, acciones: [] });
+        const { d, placa } = e;
+        const vistas = new Set(Array.isArray(a.vistas) ? a.vistas : []);
+        const nuevas = d.dudas.filter((x) => !vistas.has(x.texto));
+        if (nuevas.length || d.dudas.some((x) => PARAN.has(x.clave)) && a.aunAsi !== true) {
+          return proponer(repo, ses, { ...a, aunAsi: false });
+        }
+        const C = require_commissioning();
+        const fotos = (Array.isArray(a.fotos) ? a.fotos : []).filter((f2) => f2 && f2.fotoId).slice(0, 2);
+        const hecho = [];
+        let id;
+        if (d.caso === "existe") id = d.equipo.id;
+        else {
+          const r = C.crearEquipo(repo, ses, e.obraId, AE.datosAlta({ placa, tag: d.tag, planta: e.planta, sala: e.sala, elemento: d.elemento }));
+          if (!r.ok) return fila("Alta de equipo", { respuesta: r.error, acciones: [] });
+          id = r.id;
+          hecho.push(`Dado de alta ${d.tag}.`);
+        }
+        if (d.elemento && !d.elemento.equipoId) {
+          const r = require_planosIfc().confirmarDesdeIfc(repo, ses, e.obraId, d.elemento.planoId, id, d.elemento.guid, `alta en obra con Iarvis (${d.elemento.tag || placa.modelo || ""})`);
+          hecho.push(r.ok ? `Enlazado con ${d.elemento.tag || "su elemento"} del IFC y puesto en el plano.` : `Sin enlace al IFC: ${r.error}`);
+        }
+        let eq = repo.leer("equiposObra", ses, id);
+        if (!eq) return fila("Alta de equipo", { respuesta: `${hecho.join("\n")}
+No encuentro el equipo despu\xE9s de guardarlo: m\xEDralo en Commissioning.`, acciones: [] });
+        let f;
+        try {
+          f = guardarFotos(repo, ses, eq, fotos, { fotosDe, base, soltar });
+        } catch (err) {
+          f = { ok: false, error: err.message };
+        }
+        if (!f.ok) hecho.push(`Fotos sin guardar: ${f.error}`);
+        else if (f.n) hecho.push(f.n > 1 ? "Fotos guardadas: Placa y Vista general." : "Foto guardada como Placa.");
+        if (placa.marca || placa.modelo || placa.numSerie) {
+          const r = require_proyectoInstalado2().registrarInstalado(repo, ses, id, {
+            marca: placa.marca,
+            modelo: placa.modelo,
+            numSerie: placa.numSerie,
+            fechaFabricacion: placa.fechaFabricacion,
+            ...f.placaId ? { fotoId: f.placaId } : {}
+          });
+          if (!r.ok) hecho.push(`Lo instalado sin guardar: ${r.error}`);
+          else if (!r.igual && d.caso === "existe") hecho.push(`Guardado lo instalado: ${[placa.marca, placa.modelo].filter(Boolean).join(" ")}.`);
+        }
+        const conBalanceo = ponerEnsayoBalanceo(repo, ses, eq);
+        if (conBalanceo) hecho.push(conBalanceo);
+        if (placa.numSerie) {
+          try {
+            const r = require_fichasPM().ponerNumSerie(repo, ses, id, placa.numSerie);
+            hecho.push(r && r.ok === false ? `N\xBA de serie sin guardar: ${r.error}` : `N\xBA de serie ${placa.numSerie}.`);
+          } catch (err) {
+            hecho.push(`N\xBA de serie sin guardar: ${err.message}`);
+          }
+        }
+        eq = repo.leer("equiposObra", ses, id);
+        const sigue = eq && eq.ifcGuid ? "Si quieres, monto las bocas del plano de balanceo desde el IFC: dime \xABbocas de " + eq.tag + "\xBB y las medidas y caudales que has tomado." : "No est\xE1 en el IFC: no monto bocas (no se ponen rejas a mano).";
+        return fila("Alta de equipo", {
+          respuesta: `${hecho.join("\n")}
+${sigue}`,
+          acciones: [{ tipo: "ir", destino: "equipo", equipoId: id, texto: `Abrir ${eq ? eq.tag : "el equipo"}` }],
+          herramienta: "altaEquipo:hacer",
+          equipoId: id
+        });
+      }
+      function ponerEnsayoBalanceo(repo, ses, eq) {
+        if (!eq || ["balanceo", "ambos"].includes(eq.ensayoRequerido) || !AE.esVentiladorDe(eq)) return null;
+        const r = require_commissioning().guardarEquipo(repo, ses, eq.id, { ensayoRequerido: "balanceo" });
+        return r && r.ok === false ? `Ensayo sin cambiar: ${r.error}` : "Ensayo: Balanceo.";
+      }
+      function buscarEquipo(repo, ses, obraId, texto) {
+        const t = llano(texto).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+        if (!t) return [];
+        const equipos = repo.listar("equiposObra", ses, { condicion: "obraId = ?", params: [obraId] }).filter((e) => !e.duplicadoDe);
+        const exacto = equipos.filter((e) => String(e.tag || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim() === t);
+        return exacto.length ? exacto : equipos.filter((e) => String(e.tag || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").includes(t));
+      }
+      async function bocas(repo, ses, a = {}, { aPng = null, carpeta = null } = {}) {
+        if (a.confirmado !== true) return proponerBocas(repo, ses, a);
+        const obraId = llano(a.obraId);
+        if (!puede(ses.rol, "commissioning", "editar")) return fila("Bocas", { respuesta: "Tu puesto no puede apuntar medidas.", acciones: [] });
+        const eq = repo.leer("equiposObra", ses, llano(a.equipoId));
+        if (!eq || eq.obraId !== obraId) return fila("Bocas", { respuesta: "No se encuentra el equipo.", acciones: [] });
+        const DIF = require_difusores2();
+        const hecho = [];
+        const planos = () => repo.listar("planosDifusores", ses, { condicion: "equipoId = ?", params: [eq.id] });
+        const conBocas = (pl) => (leerJson(pl.puntos, []) || []).some((p) => p && !p.quitada && !p.ficticia);
+        if (!planos().some(conBocas)) {
+          if (!aPng || !carpeta) return fila("Bocas", { respuesta: `${eq.tag} a\xFAn no tiene plano de balanceo y el plano se dibuja en el ordenador: m\xF3ntalo en Commissioning \u203A Rejas del IFC y luego me dices las lecturas.`, acciones: [] });
+          const RF = require_rejasFinDeConducto2();
+          const pr = await RF.prepararRejas({ repo, ses, obraId, equipoId: eq.id, dir: carpeta });
+          const pl = pr && pr.ok ? (pr.plantas || [])[0] : null;
+          if (!pl || !(pl.puntos || []).length) return fila("Bocas", { respuesta: pr && pr.motivo || `El IFC no tiene bocas conectadas a ${eq.tag}: no pongo rejas a mano (las de obra las a\xF1ade quien mide).`, acciones: [] });
+          const imagen = await aPng(pl.svg, pl.ancho, pl.alto);
+          const g = await RF.guardarRejas({ repo, ses, obraId, equipoId: eq.id, clave: pl.clave, imagen, dir: carpeta });
+          if (!g.ok) return fila("Bocas", { respuesta: g.motivo || g.error || "No se ha podido guardar el plano.", acciones: [] });
+          hecho.push(`Plano de balanceo con ${pl.puntos.length} bocas del IFC.`);
+          const dichas = AE.leerLecturas(a.lecturas).filter((l) => !l.nueva).length;
+          if (dichas && pl.puntos.length > dichas * 2) hecho.push(`\u26A0 El IFC da ${pl.puntos.length} bocas en esta red y me has dicho ${dichas}: mira en el plano si son todas de este equipo; las que no, qu\xEDtalas en el plano.`);
+        }
+        const lecturas = AE.leerLecturas(a.lecturas);
+        if (lecturas.length) {
+          const bloqueo = require_incidencias().bloqueoParaTomar(repo, obraId, eq.id);
+          if (bloqueo) return fila("Bocas", { respuesta: [...hecho, `No apunto las lecturas: ${bloqueo.error}`].join("\n"), acciones: [] });
+          const cambiados = /* @__PURE__ */ new Map();
+          const sin = [];
+          const lista = planos().map((pl) => ({ id: pl.id, puntos: leerJson(pl.puntos, []) || [] }));
+          for (const l of lecturas) {
+            let sitio = null;
+            for (const pl of lista) {
+              const i = pl.puntos.findIndex((p) => p && !p.quitada && AE.nombreBoca(p.nombre || p.codigo) === AE.nombreBoca(l.nombre));
+              if (i >= 0) {
+                sitio = { pl, i };
+                break;
+              }
+            }
+            if (!sitio && l.nueva && lista.length) {
+              const pl = lista.find((x) => x.puntos.some((p) => p && !p.quitada && !p.ficticia)) || lista[0];
+              const todas = lista.flatMap((x) => x.puntos);
+              const sistema = /^VI\b/i.test(eq.tag) || /^(I|D|IMP)/i.test(l.nombre) ? "impulsion" : "extraccion";
+              const b = BM.crear({ sistema, clase: "reja", largo: l.largo || null, alto: l.alto || null, sala: l.sala || null }, { todas, autor: nombreDe(repo, ses) });
+              b.nombre = l.nombre;
+              pl.puntos.push(b);
+              sitio = { pl, i: pl.puntos.length - 1 };
+              hecho.push(`${l.nombre}: a\xF1adida en obra (sin sitio en el plano: col\xF3cala toc\xE1ndola en el m\xF3vil).`);
+            }
+            if (!sitio) {
+              sin.push(l.nombre);
+              continue;
+            }
+            const r = AE.apuntarBoca(sitio.pl.puntos[sitio.i], l, BM);
+            if (!r.ok) {
+              sin.push(`${l.nombre} (${r.error})`);
+              continue;
+            }
+            sitio.pl.puntos[sitio.i] = r.punto;
+            cambiados.set(sitio.pl.id, sitio.pl);
+            hecho.push(`${l.nombre}: ${l.largo ? `${l.largo}\xD7${l.alto} \xB7 ` : ""}${l.lecturas.length ? `${l.lecturas.map((v) => String(v).replace(".", ",")).join(" / ")} \u2192 ${String(r.punto.caudalMedido).replace(".", ",")} m\xB3/h` : "sin lecturas"}.`);
+          }
+          for (const pl of cambiados.values()) {
+            const g = DIF.guardarPlano(repo, ses, pl.id, { puntos: pl.puntos, tocarManuales: true, aMano: true });
+            if (g && g.ok === false) return fila("Bocas", { respuesta: g.error, acciones: [] });
+          }
+          if (sin.length) hecho.push(`No encuentro en el plano: ${sin.join(", ")} (no las creo; si es una reja puesta en obra, dime \xAB${sin[0].split(" ")[0]} nueva\xBB con su medida y su sala).`);
+          if (cambiados.size) {
+            const e2 = ponerEnsayoBalanceo(repo, ses, repo.leer("equiposObra", ses, eq.id));
+            if (e2) hecho.push(e2);
+          }
+        }
+        return fila("Bocas", { respuesta: hecho.join("\n") || "Nada que apuntar.", acciones: [{ tipo: "ir", destino: "equipo", equipoId: eq.id, texto: `Abrir ${eq.tag}` }], herramienta: "bocasBalanceo:hacer" });
+      }
+      function proponerBocas(repo, ses, p = {}) {
+        const obraId = llano(p.obraId);
+        if (!obraDe(repo, ses, obraId)) return fila("Bocas", { respuesta: "Abre la obra primero.", acciones: [] });
+        const cand = p.equipoId ? [repo.leer("equiposObra", ses, llano(p.equipoId))].filter(Boolean) : buscarEquipo(repo, ses, obraId, p.equipo);
+        if (!cand.length) return fila("Bocas", { respuesta: `No encuentro el equipo \xAB${llano(p.equipo)}\xBB en esta obra.`, acciones: [] });
+        if (cand.length > 1) return fila("Bocas", { respuesta: `\xBFCu\xE1l? ${cand.slice(0, 6).map((e) => e.tag).join(", ")}.`, acciones: [] });
+        const eq = cand[0];
+        const yaTiene = repo.listar("planosDifusores", ses, { condicion: "equipoId = ?", params: [eq.id] }).some((pl) => (leerJson(pl.puntos, []) || []).some((x) => x && !x.quitada && !x.ficticia));
+        if (!yaTiene && !eq.ifcGuid) return fila("Bocas", { respuesta: `${eq.tag} no tiene plano de balanceo ni est\xE1 enlazado al IFC: no monto bocas (no se ponen rejas a mano).`, acciones: [] });
+        const lecturas = AE.leerLecturas(p.lecturas);
+        const lineas = [yaTiene ? `Plano de balanceo de ${eq.tag}: apunto en sus bocas.` : `Plano de balanceo de ${eq.tag}: monto las bocas desde el IFC.`];
+        for (const l of lecturas) lineas.push(`${l.nombre}${l.nueva ? " (nueva, puesta en obra: la a\xF1ado sin sitio en el plano)" : ""}: ${l.largo ? `${l.largo}\xD7${l.alto}` : "misma medida"}${l.sala ? ` \xB7 sala ${l.sala}` : ""}${l.lecturas.length ? ` \xB7 ${l.lecturas.join(" / ")} m\xB3/h` : ""}`);
+        if (lecturas.length && AE.esVentiladorDe(eq) && !["balanceo", "ambos"].includes(eq.ensayoRequerido)) lineas.push("Le pongo el ensayo Balanceo.");
+        if (lecturas.some((l) => l.lecturas.length > 4)) lineas.push("\u26A0 M\xE1s de 4 lecturas en una boca: como mucho M1\u2013M4.");
+        lineas.push("El caudal de proyecto se queda; lo medido va aparte. \xBFLo hago?");
+        return fila("Bocas", {
+          respuesta: lineas.join("\n"),
+          acciones: [{ tipo: "hacer", hacer: "bocasBalanceo", confirmado: true, obraId, equipoId: eq.id, lecturas: llano(p.lecturas).slice(0, 1e3), texto: "S\xED, ap\xFAntalo" }, { tipo: "hacer", hacer: "descartar", texto: "No" }],
+          herramienta: "bocasBalanceo:proponer"
+        });
+      }
+      module.exports = { proponer, leerFoto, ejecutar, bocas, proponerBocas, elementosIfc, estudiar, PARAN, buscarEquipo, certificadoDe, ponerEnsayoBalanceo };
+    }
+  });
+
   // shared/commissioning/placaFicha.js
   var require_placaFicha = __commonJS({
     "shared/commissioning/placaFicha.js"(exports, module) {
@@ -252137,13 +255155,20 @@ ${lineas.join("\n")}${mas}`, acciones: [ir("albaranes", "Abrir Albaranes")] });
         }
         if (e.obraId !== ctx.obraId) return fila(pregunta, { respuesta: "Ese equipo no es de la obra elegida." });
         const accionConEquipo = { id: accion.id, parametros: { ...p, equipoId: e.id } };
+        const tercero = llano(p.empresaTercero).slice(0, 80);
         if (!ctx.confirmado) {
           return fila(pregunta, {
-            respuesta: `\xBFAbro una reparaci\xF3n de ${e.tag}${nFotos(ctx.fotos)}${p.descripcion ? `: \xAB${p.descripcion}\xBB` : ""}?`,
+            respuesta: `\xBFAbro una reparaci\xF3n de ${e.tag}${tercero ? ` a cargo de ${tercero}` : ""}${nFotos(ctx.fotos)}${p.descripcion ? `: \xAB${p.descripcion}\xBB` : ""}?`,
             acciones: [botonSi(accionConEquipo, "S\xED, abrirla", { obraId: ctx.obraId, fotos: ctx.fotos })]
           });
         }
-        const r = await pedir(ctx.llamar, "POST", "api/reparacion", { obraId: ctx.obraId, equipoId: e.id, descripcion: p.descripcion || "" });
+        const cuerpo = { obraId: ctx.obraId, equipoId: e.id, descripcion: p.descripcion || "" };
+        if (llano(p.titulo)) cuerpo.titulo = llano(p.titulo).slice(0, 160);
+        if (tercero) {
+          cuerpo.responsable = "terceros";
+          cuerpo.responsableEmpresa = tercero;
+        }
+        const r = await pedir(ctx.llamar, "POST", "api/reparacion", cuerpo);
         if (!r.ok) return fila("S\xED, abrirla", { respuesta: r.error });
         let conFotos = false;
         let sinFotos = "";
@@ -252578,6 +255603,80 @@ No ha entrado: ${mal.join("; ")}` : ""}`,
         const r = await pedir(ctx.llamar, "POST", "api/equipo/firma", { equipoId: e.id, rol: "jefeObra", usarGuardada: true });
         if (!r.ok) return fila("S\xED, firmar", { respuesta: r.error });
         return fila("S\xED, firmar", { respuesta: `Firmado ${e.tag} con tu firma (por Iarvis, verificado con ${{ biometria: "Face ID/huella", webauthn: "Face ID/huella", pin: "PIN" }[p.verificacion]}).`, acciones: [abrirFicha] });
+      }
+      async function firmasDelDia(ctx, accion, pregunta) {
+        if (!ctx.obraId) return fila(pregunta, { respuesta: SIN_OBRA });
+        const FIR = require_firmasEquipo();
+        const p = accion.parametros;
+        const hoy = hoyLocal();
+        const diaDe = (f) => require_fecha().diaDe(f) || String(f || "").slice(0, 10);
+        const equipos = ctx.repo.listar("equiposObra", ctx.ses, { condicion: "obraId = ?", params: [ctx.obraId] });
+        const porId = new Map(equipos.map((e) => [e.id, e]));
+        let objetivo;
+        if (Array.isArray(p.equipoIds) && p.equipoIds.length) objetivo = p.equipoIds.map((id) => porId.get(llano(id))).filter(Boolean);
+        else if (llano(p.equipos)) {
+          const AQ = require_iarvisAltaEquipo();
+          objetivo = [];
+          for (const t of llano(p.equipos).split(/[,;\n]| y /).map(llano).filter(Boolean)) {
+            const c = AQ.buscarEquipo(ctx.repo, ctx.ses, ctx.obraId, t);
+            if (c.length !== 1) return fila(pregunta, { respuesta: c.length ? `\xAB${t}\xBB encaja con ${c.length} equipos: d\xEDmelo con el TAG entero.` : `No encuentro \xAB${t}\xBB en esta obra.` });
+            objetivo.push(c[0]);
+          }
+        } else {
+          const ind = FIR.indiceBalanceo(ctx.repo, ctx.obraId);
+          objetivo = equipos.filter((e) => (ind.get(e.id) || []).includes(hoy));
+        }
+        objetivo = [...new Map(objetivo.map((e) => [e.id, e])).values()];
+        if (!objetivo.length) return fila(pregunta, { respuesta: `Hoy (${hoy}) no hay equipos con el balanceo medido en esta obra. Dime cu\xE1les firmo.` });
+        let copias = [];
+        let origen = null;
+        if (llano(p.origen) || llano(p.origenId)) {
+          const c = p.origenId ? [porId.get(llano(p.origenId))].filter(Boolean) : require_iarvisAltaEquipo().buscarEquipo(ctx.repo, ctx.ses, ctx.obraId, p.origen);
+          if (c.length !== 1) return fila(pregunta, { respuesta: c.length ? `\xAB${p.origen}\xBB encaja con ${c.length} equipos: d\xEDmelo con el TAG entero.` : `No encuentro \xAB${p.origen}\xBB en esta obra.` });
+          origen = c[0];
+          const filas = FIR.filasValidas(ctx.repo, ctx.ses, FIR.unidadesDelConjunto(ctx.repo, ctx.ses, origen));
+          const porRol = /* @__PURE__ */ new Map();
+          for (const f of filas) if (f.rol !== "jefeObra" && f.imagen) porRol.set(f.rol, f);
+          copias = [...porRol.values()];
+          const deOtroDia = copias.filter((f) => diaDe(f.fecha) !== hoy);
+          if (!copias.length) return fila(pregunta, { respuesta: `${origen.tag} no tiene otra firma que copiar.` });
+          if (deOtroDia.length === copias.length) return fila(pregunta, { respuesta: `La firma de ${copias.map((f) => f.nombre).join(", ")} en ${origen.tag} es del ${diaDe(copias[0].fecha)}, no de hoy: no la copio a lo medido hoy. Que firme hoy uno en la app y lo copio de ah\xED.` });
+          copias = copias.filter((f) => diaDe(f.fecha) === hoy);
+        }
+        const yaTiene = (e, rol) => FIR.filasValidas(ctx.repo, ctx.ses, FIR.unidadesDelConjunto(ctx.repo, ctx.ses, e)).some((f) => f.rol === rol);
+        const plan = objetivo.map((e) => ({ e, mia: !yaTiene(e, "jefeObra"), otras: copias.filter((f) => !yaTiene(e, f.rol)) }));
+        const conAlgo = plan.filter((x) => x.mia || x.otras.length);
+        if (!conAlgo.length) return fila(pregunta, { respuesta: `${objetivo.map((e) => e.tag).join(", ")}: ya est\xE1n firmados. No toco nada.` });
+        const g = await pedir(ctx.llamar, "GET", "api/firma/guardada");
+        if (!g.ok) return fila(pregunta, { respuesta: g.error });
+        if (!g.firma && conAlgo.some((x) => x.mia)) return fila(pregunta, { respuesta: "A\xFAn no tienes tu firma guardada: firma una vez a mano un equipo como t\xE9cnico responsable y despu\xE9s firmo yo con ella." });
+        const clave = `dia:${hoy}:${conAlgo.map((x) => x.e.id).sort().join(",")}`;
+        if (!ctx.confirmado) {
+          const reto = nuevoReto(ctx.ses.personaId, clave);
+          const lineas = [`Firmo hoy (${hoy}) ${conAlgo.length} equipo${conAlgo.length === 1 ? "" : "s"}:`];
+          for (const x of conAlgo.slice(0, 12)) lineas.push(`\xB7 ${x.e.tag}: ${[x.mia && `tu firma (${g.firma.nombre})`, ...x.otras.map((f) => `${f.nombre} (${f.rol})`)].filter(Boolean).join(" + ")}`);
+          if (conAlgo.length > 12) lineas.push(`\u2026 y ${conAlgo.length - 12} m\xE1s.`);
+          const ya = plan.length - conAlgo.length;
+          if (ya) lineas.push(`${ya} ya estaba${ya === 1 ? "" : "n"} firmado${ya === 1 ? "" : "s"}: no los toco.`);
+          if (origen && copias.length) lineas.push(`La de ${copias.map((f) => f.nombre).join(", ")} la copio de ${origen.tag}, firmada hoy.`);
+          lineas.push("Te pedir\xE9 Face ID, huella o PIN.");
+          return fila(pregunta, {
+            respuesta: lineas.join("\n"),
+            acciones: [botonSi({ id: accion.id, parametros: { equipoIds: conAlgo.map((x) => x.e.id), origenId: origen ? origen.id : "", reto } }, "S\xED, firmar", { obraId: ctx.obraId, verificar: "firma" })]
+          });
+        }
+        if (!METODOS.has(llano(p.verificacion))) return fila("S\xED, firmar", { respuesta: "Sin Face ID, huella o PIN no firmo." });
+        if (!gastarReto(p.reto, ctx.ses.personaId, clave)) return fila("S\xED, firmar", { respuesta: "Esa confirmaci\xF3n ya no vale (o ha cambiado algo): p\xEDdemelo otra vez." });
+        const hechos = [];
+        const fallos = [];
+        for (const x of conAlgo) {
+          const r1 = x.mia ? FIR.firmar(ctx.repo, ctx.ses, x.e.id, { rol: "jefeObra", usarGuardada: true }) : { ok: true };
+          const r2 = x.otras.map((f) => FIR.firmar(ctx.repo, ctx.ses, x.e.id, { rol: f.rol, nombre: f.nombre, imagen: f.imagen, cargo: f.cargo }));
+          const mal = [r1, ...r2].find((r) => !r || r.ok === false);
+          if (mal) fallos.push(`${x.e.tag}: ${mal && mal.error || "no se pudo"}`);
+          else hechos.push(x.e.tag);
+        }
+        return fila("S\xED, firmar", { respuesta: [hechos.length ? `Firmados hoy: ${hechos.join(", ")}.` : "", fallos.length ? `Sin firmar: ${fallos.join("; ")}.` : ""].filter(Boolean).join("\n") });
       }
       var PF = require_placaFicha();
       var PUNTOS_PLACA = {
@@ -253241,6 +256340,7 @@ No he podido: ${mal.join("; ")}` : ""}`;
         fotoA,
         apuntarMedidas,
         firmarEquipo,
+        firmasDelDia,
         rellenarFicha,
         estadoEquipo,
         informeEquipo,
@@ -253325,7 +256425,16 @@ No he podido: ${mal.join("; ")}` : ""}`;
           { frase: "s\xE1came el BC3 del presupuesto", cuando: "el presupuesto de la obra en BC3 (FIEBDC-3, lo abre Presto); solo quien ve precios y puede exportar" },
           { frase: "exporta el Gantt a MS Project", cuando: "el programa de obra (Diagrama de Gantt) en XML de Microsoft Project; tambi\xE9n \xABen Excel\xBB o \xABen PDF\xBB" },
           { frase: "el Gantt de commissioning en Project", cuando: "el Gantt de puesta en marcha en XML de Microsoft Project (m\xF3dulo Commissioning + Mantenimiento)" },
-          { frase: "qu\xE9 equipos reconociste en el plano de CAD", cuando: "lo le\xEDdo de un plano de AutoCAD o PDF: equipos, dudas y por qu\xE9" }
+          { frase: "qu\xE9 equipos reconociste en el plano de CAD", cuando: "lo le\xEDdo de un plano de AutoCAD o PDF: equipos, dudas y por qu\xE9" },
+          /* 1-dic: lo que JC enseñó en NCN N00. La app propone y pregunta «¿Lo hago?»: nunca digas que no tienes la app. */
+          { frase: "da de alta el equipo <TAG> de la <planta>. Placa: <lo que pone la placa o la ficha t\xE9cnica>", cuando: "dar de alta un equipo instalado o apuntar lo que pone su placa o su ficha t\xE9cnica (si ya existe, lo dice y no crea otro; pide confirmaci\xF3n)" },
+          { frase: "cambia el nombre del <TAG> a <TAG nuevo>", cuando: "cambiar el TAG de un equipo que ya est\xE1 en la app (no lo hace si el nuevo ya existe; pide confirmaci\xF3n)" },
+          { frase: "qu\xE9 hay en el IFC de la <planta> en la red <red>", cuando: "los elementos del modelo IFC de una planta por red, sala o modelo, y si ya son de un equipo" },
+          { frase: "abre una incidencia a <empresa> en el <equipo>: <qu\xE9 pasa>", cuando: "una incidencia a cargo de una empresa de fuera de la obra (pide confirmaci\xF3n)" },
+          { frase: "qu\xE9 extractores de la <planta> puedo medir", cuando: "por planta, qu\xE9 ventiladores tienen plano con rejas, cu\xE1les no tienen rejas y cu\xE1les son dudosos" },
+          { frase: "quita los planos viejos del <equipo>", cuando: "quitar los planos de balanceo sin lecturas de un equipo que ya tiene otro medido (pide confirmaci\xF3n; se puede deshacer)" },
+          { frase: "quita las firmas del <d\xEDa> de <equipos>", cuando: "quitar las firmas de un d\xEDa en equipos que ese d\xEDa no se hicieron (pide confirmaci\xF3n; se puede deshacer)" },
+          { frase: "firma los equipos medidos hoy con la de <persona> del <equipo>", cuando: "firmar los equipos medidos hoy con mi firma y copiar la firma de hoy de otra persona (pide confirmaci\xF3n y Face ID)" }
         ];
         const listaCapacidades = () => CAPACIDADES_APP.map((c) => `- \xAB${c.frase}\xBB: ${c.cuando}`).join("\n");
         const PAUTAS_ESCALADO = `${VOCABULARIO_OBRA}
@@ -253519,6 +256628,320 @@ Si es una PREGUNTA (qu\xE9, cu\xE1ntos, c\xF3mo va, por qu\xE9\u2026) y ninguna 
           ACLARAR_GENERICA
         };
       });
+    }
+  });
+
+  // electron/data/iarvisRepaso.js
+  var require_iarvisRepaso = __commonJS({
+    "electron/data/iarvisRepaso.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var crypto2 = require_crypto();
+      var AE = require_altaEquipoObra();
+      var AQ = require_iarvisAltaEquipo();
+      var { puede } = require_roles();
+      var llano = (v) => v == null ? "" : String(v).trim();
+      var fila = (pregunta, extra) => ({ id: crypto2.randomUUID(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), ...extra });
+      var json = (v, d) => {
+        try {
+          return JSON.parse(v);
+        } catch {
+          return d;
+        }
+      };
+      var MAX_LISTA = 8;
+      var lista = (xs) => xs.length > MAX_LISTA ? `${xs.slice(0, MAX_LISTA).join(", ")} y ${xs.length - MAX_LISTA} m\xE1s` : xs.join(", ");
+      var DESHACER = /* @__PURE__ */ new Set(["planosDifusores", "firmasEquipo"]);
+      function obraVisible(repo, ses, obraId) {
+        if (!obraId) return false;
+        try {
+          return Boolean(repo.leer("obras", ses, obraId));
+        } catch {
+          return false;
+        }
+      }
+      var bocasDe = (pl) => (json(pl.puntos, []) || []).filter((p) => p && !p.quitada && !p.ficticia);
+      var medidas = (pl) => bocasDe(pl).filter((p) => p.caudalMedido != null && p.caudalMedido !== "").length;
+      var plantaDe = (e) => llano(e.planta).toUpperCase();
+      function estadoBalanceo(repo, ses, p = {}) {
+        const obraId = llano(p.obraId);
+        if (!obraVisible(repo, ses, obraId)) return fila("Balanceo", { respuesta: "Abre la obra primero.", acciones: [] });
+        const planta = llano(p.planta).toUpperCase();
+        if (!planta) return fila("Balanceo", { respuesta: "\xBFDe qu\xE9 planta? (N00, N35\u2026)", acciones: [] });
+        const equipos = repo.listar("equiposObra", ses, { condicion: "obraId = ?", params: [obraId] }).filter((e) => AE.esVentiladorDe(e) && plantaDe(e).includes(planta));
+        if (!equipos.length) return fila("Balanceo", { respuesta: `No hay ventiladores en la ${planta}.`, acciones: [] });
+        const listos = [];
+        const sinRejas = [];
+        const dudosos = [];
+        const medidos = [];
+        for (const e of equipos) {
+          const planos = repo.listar("planosDifusores", ses, { condicion: "equipoId = ?", params: [e.id] });
+          const bocas = planos.reduce((n, pl) => n + bocasDe(pl).length, 0);
+          const hechas = planos.reduce((n, pl) => n + medidas(pl), 0);
+          if (bocas && hechas >= bocas) medidos.push(`${e.tag} (${hechas}/${bocas})`);
+          else if (bocas) listos.push(`${e.tag} (${hechas}/${bocas} medidas)`);
+          else if (planos.length || e.ifcGuid) sinRejas.push(`${e.tag}${planos.length ? " (plano solo con conducto)" : " (en el IFC, sin plano)"}`);
+          else dudosos.push(e.tag);
+        }
+        const l = [`Balanceo de la ${planta}: ${equipos.length} ventiladores.`];
+        if (listos.length) l.push(`Listos para medir (${listos.length}): ${lista(listos)}.`);
+        if (medidos.length) l.push(`Ya medidos (${medidos.length}): ${lista(medidos)}.`);
+        if (sinRejas.length) l.push(`Sin rejas (${sinRejas.length}): ${lista(sinRejas)}. Las rejas salen del IFC o las a\xF1ade quien mide.`);
+        if (dudosos.length) l.push(`Dudosos, sin plano ni enlace al IFC (${dudosos.length}): ${lista(dudosos)}. Hay que casarlos con el plano de la planta.`);
+        return fila("Balanceo", { respuesta: l.join("\n"), acciones: [], herramienta: "estadoBalanceo", listos: listos.length, sinRejas: sinRejas.length, dudosos: dudosos.length });
+      }
+      function equipoUnico(repo, ses, obraId, p) {
+        const c = p.equipoId ? [repo.leer("equiposObra", ses, llano(p.equipoId))].filter((e) => e && e.obraId === obraId) : AQ.buscarEquipo(repo, ses, obraId, p.equipo);
+        if (!c.length) return { error: `No encuentro el equipo \xAB${llano(p.equipo)}\xBB en esta obra.` };
+        if (c.length > 1) return { error: `\xBFCu\xE1l? ${c.slice(0, 6).map((e) => e.tag).join(", ")}.` };
+        return { eq: c[0] };
+      }
+      function planosSobrantes(repo, ses, eq) {
+        const planos = repo.listar("planosDifusores", ses, { condicion: "equipoId = ?", params: [eq.id] });
+        const conLecturas = planos.filter((pl) => medidas(pl) > 0);
+        const sobran = conLecturas.length ? planos.filter((pl) => medidas(pl) === 0) : [];
+        return { planos, sobran };
+      }
+      function proponerQuitarPlanos(repo, ses, p = {}) {
+        const obraId = llano(p.obraId);
+        if (!obraVisible(repo, ses, obraId)) return fila("Planos", { respuesta: "Abre la obra primero.", acciones: [] });
+        const { eq, error } = equipoUnico(repo, ses, obraId, p);
+        if (error) return fila("Planos", { respuesta: error, acciones: [] });
+        const { planos, sobran } = planosSobrantes(repo, ses, eq);
+        if (!sobran.length) return fila("Planos", { respuesta: `${eq.tag} tiene ${planos.length} plano(s) de balanceo y ninguno sobra: solo quito los que no tienen ninguna lectura cuando hay otro medido.`, acciones: [] });
+        const desc = (pl) => `\xAB${pl.nombre}\xBB (${bocasDe(pl).length} rejas, sin lecturas, del ${llano(pl.creadoEn).slice(0, 10)})`;
+        return fila("Planos", {
+          respuesta: `${eq.tag}: quito ${sobran.length} plano(s) viejo(s) sin lecturas: ${sobran.map(desc).join("; ")}. Se queda el medido. Queda copia y se puede deshacer. \xBFLo hago?`,
+          acciones: [{ tipo: "hacer", hacer: "quitarPlanos", confirmado: true, obraId, equipoId: eq.id, planoIds: sobran.map((pl) => pl.id), texto: "S\xED, qu\xEDtalos" }, { tipo: "hacer", hacer: "descartar", texto: "No" }],
+          herramienta: "quitarPlanos:proponer"
+        });
+      }
+      function quitarPlanos(repo, ses, a = {}) {
+        if (a.confirmado !== true) return fila("Planos", { respuesta: "Falta confirmarlo.", acciones: [] });
+        if (!puede(ses.rol, "commissioning", "borrar")) return fila("Planos", { respuesta: "Tu puesto no puede quitar planos.", acciones: [] });
+        const obraId = llano(a.obraId);
+        const { eq, error } = equipoUnico(repo, ses, obraId, a);
+        if (error) return fila("Planos", { respuesta: error, acciones: [] });
+        const pedidos = new Set((a.planoIds || []).map(String));
+        const sobran = planosSobrantes(repo, ses, eq).sobran.filter((pl) => pedidos.has(pl.id));
+        const DIF = require_difusores2();
+        const quitados = [];
+        for (const pl of sobran) {
+          const r = DIF.borrarPlano(repo, ses, pl.id);
+          if (r.ok) quitados.push(pl.id);
+        }
+        return fila("Planos", {
+          respuesta: quitados.length ? `Quitados ${quitados.length} plano(s) viejo(s) de ${eq.tag}.` : "No hab\xEDa nada que quitar (ya estaba).",
+          acciones: quitados.length ? [{ tipo: "hacer", hacer: "deshacerRepaso", confirmado: true, obraId, entidad: "planosDifusores", ids: quitados, texto: "Deshacer" }] : [],
+          herramienta: "quitarPlanos:hacer"
+        });
+      }
+      var MESES = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, oct: 10, nov: 11, dic: 12 };
+      function diaDe(v, hoy = /* @__PURE__ */ new Date()) {
+        const s = llano(v).toLowerCase();
+        let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+        m = s.match(/^(\d{1,2})\s*(?:[-/ ]|de\s+)\s*(\d{1,2}|[a-z]{3})[a-z]*(?:\s*(?:[-/ ]|de\s+)\s*(\d{2,4}))?$/);
+        if (!m) return null;
+        const mes = /^\d/.test(m[2]) ? Number(m[2]) : MESES[m[2]];
+        if (!mes) return null;
+        const a\u00F1o = m[3] ? m[3].length === 2 ? 2e3 + Number(m[3]) : Number(m[3]) : hoy.getFullYear();
+        return `${a\u00F1o}-${String(mes).padStart(2, "0")}-${String(Number(m[1])).padStart(2, "0")}`;
+      }
+      function firmasDelDiaEn(repo, ses, obraId, p) {
+        const dia = diaDe(p.fecha);
+        if (!dia) return { error: "\xBFDe qu\xE9 d\xEDa son las firmas? (29-oct, 2026-10-29\u2026)" };
+        const tags = llano(p.equipos).split(/[,;\n]|\sy\s/).map(llano).filter(Boolean);
+        if (!tags.length) return { error: "\xBFDe qu\xE9 equipos quito las firmas?" };
+        const FE = require_firmasEquipo();
+        const equipos = [];
+        const dudas = [];
+        for (const t of tags) {
+          const c = AQ.buscarEquipo(repo, ses, obraId, t);
+          if (c.length === 1) equipos.push(c[0]);
+          else dudas.push(c.length ? `${t} (\xBF${c.slice(0, 3).map((e) => e.tag).join(", ")}?)` : `${t} (no est\xE1)`);
+        }
+        const firmas = [];
+        for (const e of equipos) {
+          const ids = FE.unidadesDelConjunto ? FE.unidadesDelConjunto(repo, ses, e) : [e.id];
+          const de = repo.listar("firmasEquipo", ses, { condicion: `equipoId IN (${ids.map(() => "?").join(",")})`, params: ids }).filter((f) => llano(f.fecha).slice(0, 10) === dia && (!p.rol || f.rol === p.rol));
+          for (const f of de) firmas.push({ id: f.id, tag: e.tag, rol: f.rol, nombre: f.nombre });
+        }
+        return { dia, equipos, dudas, firmas };
+      }
+      function proponerQuitarFirmas(repo, ses, p = {}) {
+        const obraId = llano(p.obraId);
+        if (!obraVisible(repo, ses, obraId)) return fila("Firmas", { respuesta: "Abre la obra primero.", acciones: [] });
+        const r = firmasDelDiaEn(repo, ses, obraId, p);
+        if (r.error) return fila("Firmas", { respuesta: r.error, acciones: [] });
+        const l = [];
+        if (r.dudas.length) l.push(`No lo tengo claro: ${r.dudas.join(", ")}. Esos no los toco.`);
+        if (!r.firmas.length) return fila("Firmas", { respuesta: [...l, `No hay firmas del ${r.dia} en ${r.equipos.map((e) => e.tag).join(", ") || "esos equipos"}.`].join("\n"), acciones: [] });
+        l.push(`Quito ${r.firmas.length} firma(s) del ${r.dia}: ${lista(r.firmas.map((f) => `${f.tag} \xB7 ${f.nombre || f.rol}`))}. Las dem\xE1s firmas y lo medido se quedan. Queda copia y se puede deshacer. \xBFLo hago?`);
+        return fila("Firmas", {
+          respuesta: l.join("\n"),
+          acciones: [{ tipo: "hacer", hacer: "quitarFirmas", confirmado: true, obraId, equipos: r.equipos.map((e) => e.tag).join(", "), fecha: r.dia, rol: llano(p.rol) || void 0, firmaIds: r.firmas.map((f) => f.id), texto: "S\xED, qu\xEDtalas" }, { tipo: "hacer", hacer: "descartar", texto: "No" }],
+          herramienta: "quitarFirmas:proponer"
+        });
+      }
+      function quitarFirmas(repo, ses, a = {}) {
+        if (a.confirmado !== true) return fila("Firmas", { respuesta: "Falta confirmarlo.", acciones: [] });
+        if (!puede(ses.rol, "commissioning", "editar")) return fila("Firmas", { respuesta: "Tu puesto no puede tocar firmas.", acciones: [] });
+        const obraId = llano(a.obraId);
+        if (!obraVisible(repo, ses, obraId)) return fila("Firmas", { respuesta: "Abre la obra primero.", acciones: [] });
+        const r = firmasDelDiaEn(repo, ses, obraId, a);
+        if (r.error) return fila("Firmas", { respuesta: r.error, acciones: [] });
+        const pedidas = new Set((a.firmaIds || []).map(String));
+        const quitadas = [];
+        const copia = {};
+        for (const f of r.firmas) if (pedidas.has(f.id)) {
+          const antes = repo.leer("firmasEquipo", ses, f.id);
+          if (antes) copia[f.id] = { imagen: antes.imagen };
+          repo.borrar("firmasEquipo", ses, f.id, { verbo: "editar" });
+          quitadas.push(f.id);
+        }
+        return fila("Firmas", {
+          respuesta: quitadas.length ? `Quitadas ${quitadas.length} firma(s) del ${r.dia}. El cambio sube a Cx con la sincronizaci\xF3n.` : "No hab\xEDa nada que quitar (ya estaba).",
+          acciones: quitadas.length ? [{ tipo: "hacer", hacer: "deshacerRepaso", confirmado: true, obraId, entidad: "firmasEquipo", ids: quitadas, copia, texto: "Deshacer" }] : [],
+          herramienta: "quitarFirmas:hacer"
+        });
+      }
+      function deshacer(repo, ses, a = {}) {
+        if (a.confirmado !== true) return fila("Deshacer", { respuesta: "Falta confirmarlo.", acciones: [] });
+        if (!DESHACER.has(a.entidad)) return fila("Deshacer", { respuesta: "Eso no lo deshago desde aqu\xED.", acciones: [] });
+        const obraId = llano(a.obraId);
+        if (!obraVisible(repo, ses, obraId)) return fila("Deshacer", { respuesta: "Abre la obra primero.", acciones: [] });
+        const AUD = require_auditoria2();
+        const db = repo.db;
+        const columnas = new Set(db.prepare(`PRAGMA table_info(${a.entidad})`).all().map((c) => c.name));
+        let n = 0;
+        const fallos = [];
+        for (const id of (a.ids || []).map(String)) {
+          try {
+            if (db.prepare(`SELECT 1 FROM ${a.entidad} WHERE id = ?`).get(id)) continue;
+            const viva = [...AUD.versionesDe(db, a.entidad, id)].reverse().find((x) => x.completa && x.datos);
+            if (!viva || viva.datos.obraId !== obraId) continue;
+            const datos = { id };
+            for (const [k, val] of Object.entries(viva.datos)) if (columnas.has(k) && !/^(id|creadoEn|modificadoEn)$/.test(k) && !AUD.esSecreto(k)) datos[k] = val;
+            const extra = a.copia && a.copia[id] || {};
+            for (const k of viva.sinGuardar || []) if (columnas.has(k) && extra[k] != null) datos[k] = extra[k];
+            repo.crear(a.entidad, ses, datos, a.entidad === "firmasEquipo" ? { verbo: "editar" } : {});
+            n += 1;
+          } catch (e) {
+            fallos.push(e.message);
+          }
+        }
+        return fila("Deshacer", { respuesta: n ? `Deshecho: ${n} vuelto(s) a su sitio.` : fallos[0] || "Ya estaba como antes.", acciones: [], herramienta: "deshacerRepaso" });
+      }
+      module.exports = { estadoBalanceo, proponerQuitarPlanos, quitarPlanos, proponerQuitarFirmas, quitarFirmas, deshacer, diaDe };
+    }
+  });
+
+  // electron/data/iarvisEquipoObra.js
+  var require_iarvisEquipoObra = __commonJS({
+    "electron/data/iarvisEquipoObra.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var AE = require_altaEquipoObra();
+      var AQ = require_iarvisAltaEquipo();
+      var crypto2 = require_crypto();
+      var { puede } = require_roles();
+      var llano = (v) => v == null ? "" : String(v).trim();
+      var fila = (pregunta, extra) => ({ id: crypto2.randomUUID(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), ...extra });
+      var normaTag = (t) => llano(t).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+      var MAX_LISTA = 8;
+      function obraVisible(repo, ses, obraId) {
+        if (!obraId) return false;
+        try {
+          return Boolean(repo.leer("obras", ses, obraId));
+        } catch {
+          return false;
+        }
+      }
+      function estudiarRenombrar(repo, ses, p) {
+        const obraId = llano(p.obraId);
+        if (!obraVisible(repo, ses, obraId)) return { error: "Abre la obra primero (no s\xE9 en qu\xE9 obra est\xE1s)." };
+        if (!puede(ses.rol, "commissioning", "editar")) return { error: "Tu puesto no puede cambiar equipos." };
+        const nuevo = llano(p.tagNuevo).replace(/\s+/g, " ");
+        if (!nuevo) return { error: "\xBFQu\xE9 nombre le pongo? Dime el TAG nuevo (p. ej. EX N00 T03)." };
+        const cand = p.equipoId ? [repo.leer("equiposObra", ses, llano(p.equipoId))].filter((e) => e && e.obraId === obraId) : AQ.buscarEquipo(repo, ses, obraId, p.equipo);
+        if (!cand.length) return { error: `No encuentro \xAB${llano(p.equipo)}\xBB en esta obra.` };
+        if (cand.length > 1) return { varios: cand.slice(0, MAX_LISTA) };
+        const eq = cand[0];
+        if (normaTag(eq.tag) === normaTag(nuevo)) return { error: `${eq.tag} ya se llama as\xED: no cambio nada.` };
+        const equipos = repo.listar("equiposObra", ses, { condicion: "obraId = ?", params: [obraId] });
+        const otro = equipos.find((e) => e.id !== eq.id && !e.duplicadoDe && normaTag(e.tag) === normaTag(nuevo));
+        const avisos = [];
+        const cert = AQ.certificadoDe(repo, ses, obraId)(eq);
+        if (cert) avisos.push(`${eq.tag} est\xE1 certificado: en la certificaci\xF3n saldr\xE1 con el nombre nuevo`);
+        else if (cert === null) avisos.push("No s\xE9 si est\xE1 certificado");
+        const pre = (t) => (normaTag(t).match(/^(EX|VI|VE)\b/) || [])[1] || null;
+        if (pre(eq.tag) && pre(nuevo) && pre(eq.tag) !== pre(nuevo)) avisos.push(`pasa de ${pre(eq.tag) === "VI" ? "impulsi\xF3n" : "extracci\xF3n"} a ${pre(nuevo) === "VI" ? "impulsi\xF3n" : "extracci\xF3n"}`);
+        return { obraId, eq, nuevo, otro, avisos };
+      }
+      function proponerRenombrar(repo, ses, p = {}) {
+        const e = estudiarRenombrar(repo, ses, p);
+        if (e.error) return fila("Cambiar nombre", { respuesta: e.error, acciones: [], herramienta: "renombrarEquipo:proponer" });
+        if (e.varios) {
+          return fila("Cambiar nombre", {
+            respuesta: `\xBFCu\xE1l? Hay ${e.varios.length} que encajan con \xAB${llano(p.equipo)}\xBB:`,
+            acciones: e.varios.map((x) => ({ tipo: "hacer", hacer: "catalogo", id: "renombrarEquipo", obraId: llano(p.obraId), parametros: { equipo: x.tag, tagNuevo: llano(p.tagNuevo), motivo: llano(p.motivo), equipoId: x.id }, texto: x.tag })),
+            herramienta: "renombrarEquipo:proponer"
+          });
+        }
+        if (e.otro) {
+          return fila("Cambiar nombre", {
+            respuesta: `Ya hay un ${e.otro.tag} en la obra${e.otro.modelo ? ` (${e.otro.modelo})` : ""}: no pongo dos con el mismo nombre. Si es el mismo equipo, es un duplicado: d\xEDmelo y lo miramos.`,
+            acciones: [{ tipo: "ir", destino: "equipo", equipoId: e.otro.id, texto: `Abrir ${e.otro.tag}` }],
+            herramienta: "renombrarEquipo:proponer"
+          });
+        }
+        const lineas = [`Cambio el nombre de ${e.eq.tag}${e.eq.modelo ? ` (${e.eq.modelo})` : ""} a ${e.nuevo}.`, "La sala, el sitio en el plano, el IFC, las fotos y lo medido se quedan como est\xE1n."];
+        if (llano(p.motivo)) lineas.push(`Motivo: ${llano(p.motivo)}.`);
+        if (e.avisos.length) lineas.push(`Ojo: ${e.avisos.join("; ")}.`);
+        lineas.push("\xBFLo hago?");
+        return fila("Cambiar nombre", {
+          respuesta: lineas.join("\n"),
+          acciones: [
+            { tipo: "hacer", hacer: "renombrarEquipo", confirmado: true, obraId: e.obraId, equipoId: e.eq.id, tagAntes: e.eq.tag, tagNuevo: e.nuevo, texto: "S\xED, c\xE1mbialo" },
+            { tipo: "hacer", hacer: "descartar", texto: "No" }
+          ],
+          herramienta: "renombrarEquipo:proponer"
+        });
+      }
+      function renombrar(repo, ses, a = {}) {
+        if (a.confirmado !== true) return fila("Cambiar nombre", { respuesta: "Falta confirmarlo.", acciones: [] });
+        const e = estudiarRenombrar(repo, ses, { obraId: a.obraId, equipoId: a.equipoId, tagNuevo: a.tagNuevo });
+        if (e.error || e.varios) return fila("Cambiar nombre", { respuesta: e.error || "No s\xE9 cu\xE1l es.", acciones: [] });
+        if (e.otro) return proponerRenombrar(repo, ses, { obraId: a.obraId, equipoId: a.equipoId, tagNuevo: a.tagNuevo });
+        if (llano(a.tagAntes) && normaTag(a.tagAntes) !== normaTag(e.eq.tag)) return fila("Cambiar nombre", { respuesta: `Mientras tanto ${a.tagAntes} ya ha cambiado (ahora es ${e.eq.tag}): no toco nada. P\xEDdemelo otra vez.`, acciones: [] });
+        const r = require_commissioning().guardarEquipo(repo, ses, e.eq.id, { tag: e.nuevo });
+        if (!r || r.ok === false) return fila("Cambiar nombre", { respuesta: r && r.error || "No se ha podido guardar.", acciones: [] });
+        return fila("Cambiar nombre", {
+          respuesta: `Hecho: ${e.eq.tag} ahora es ${e.nuevo}.`,
+          acciones: [{ tipo: "ir", destino: "equipo", equipoId: e.eq.id, texto: `Abrir ${e.nuevo}` }],
+          herramienta: "renombrarEquipo:hacer",
+          equipoId: e.eq.id
+        });
+      }
+      function buscarIfc(repo, ses, p = {}) {
+        const obraId = llano(p.obraId);
+        if (!obraVisible(repo, ses, obraId)) return fila("Buscar en el IFC", { respuesta: "Abre la obra primero.", acciones: [] });
+        const filtro = { planta: llano(p.planta), sala: llano(p.sala), red: llano(p.red), modelo: llano(p.modelo), texto: llano(p.texto) };
+        if (!filtro.sala && !filtro.red && !filtro.modelo && !filtro.texto) return fila("Buscar en el IFC", { respuesta: "Dime qu\xE9 busco: la sala, la red (CE 207, Extracci\xF3n\u2026) o el modelo, y la planta.", acciones: [] });
+        const equipos = repo.listar("equiposObra", ses, { condicion: "obraId = ?", params: [obraId] });
+        const tagDe = new Map(equipos.map((e) => [e.id, e.tag]));
+        const hay = AE.filtrarIfc(AQ.elementosIfc(repo, ses, obraId, equipos), filtro);
+        const pedido = [filtro.planta, filtro.sala && `sala ${filtro.sala}`, filtro.red && `red ${filtro.red}`, filtro.modelo, filtro.texto].filter(Boolean).join(" \xB7 ");
+        if (!hay.length) return fila("Buscar en el IFC", { respuesta: `En el IFC no hay nada con ${pedido}. Si est\xE1 instalado y no sale, lo damos de alta como equipo nuevo (con la foto de la placa).`, acciones: [], herramienta: "buscarIfc" });
+        const lineas = [`En el IFC (${pedido}): ${hay.length} elemento${hay.length === 1 ? "" : "s"}.`];
+        for (const el of hay.slice(0, MAX_LISTA)) {
+          lineas.push(`\xB7 ${el.modelo || el.tag || el.nombre} \u2014 ${el.planta}${el.sala ? ` \xB7 ${el.sala}${el.salaNombre ? ` ${el.salaNombre}` : ""}` : " \xB7 sin sala"}${el.redes.length ? ` \xB7 red ${el.redes.slice(0, 2).join(", ")}` : ""} \u2014 ${el.equipoId ? `es ${tagDe.get(el.equipoId) || "de un equipo"}` : "sin equipo en la app"}`);
+        }
+        if (hay.length > MAX_LISTA) lineas.push(`\u2026 y ${hay.length - MAX_LISTA} m\xE1s: afina con la sala o la red.`);
+        return fila("Buscar en el IFC", { respuesta: lineas.join("\n"), acciones: [], herramienta: "buscarIfc", encontrados: hay.length });
+      }
+      module.exports = { proponerRenombrar, renombrar, buscarIfc };
     }
   });
 
@@ -257354,7 +260777,7 @@ ${b.respuesta}`, acciones: [...a.acciones || [], ...b.acciones || []].slice(0, 4
           if (ids.length === 2 && ids.filter((x) => /^consultar/.test(x || "")).length === 1 && ids.some((x) => !x) && dos.every((x) => /\b(cuant[oa]s?|quant[eo]s?|how many|how much|que|cual|which|what)\b|\?/.test(CAT.normal(x)) || dos.indexOf(x) === 1)) return null;
         }
         const g0 = CAT.entenderGeneral(pregunta, { conFoto });
-        const prioritaria = Boolean(g0 && (g0.id === "apuntarMedidas" || g0.id === "firmarEquipo" || g0.id === "rellenarFicha"));
+        const prioritaria = Boolean(g0 && ["apuntarMedidas", "firmarEquipo", "rellenarFicha", "altaEquipo", "renombrarEquipo", "buscarIfc", "firmasDelDia", "estadoBalanceo", "quitarPlanos", "quitarFirmas"].includes(g0.id) || g0 && g0.id === "crearReparacion" && g0.parametros && g0.parametros.empresaTercero);
         if (g0 && g0.id === "rellenarFicha" && d.placa) g0.parametros = { ...g0.parametros, placa: (Array.isArray(d.placa) ? d.placa : String(d.placa).split(/\r?\n/)).map((x) => String(x).slice(0, 200)).slice(0, 80).join("\n") };
         let delClaim = false;
         try {
@@ -257368,7 +260791,14 @@ ${b.respuesta}`, acciones: [...a.acciones || [], ...b.acciones || []].slice(0, 4
         const parece = !c && !g && CAT.pareceAccion(pregunta);
         const sinH = conFoto || prioritaria ? null : CAT.sinHerramienta(pregunta);
         if (!c && !g && !parece && !sinH) return null;
-        const propio = [d.obraNombre || "", ...IP.propiasDe(repo, ses).map((o) => o.txt)].join(" | ");
+        const deLaObra = [];
+        try {
+          if (d.obraId) {
+            for (const i of repo.listar("incidencias", ses, { condicion: "obraId = ? AND responsableEmpresa IS NOT NULL", params: [String(d.obraId)] }) || []) if (!deLaObra.includes(i.responsableEmpresa)) deLaObra.push(i.responsableEmpresa);
+          }
+        } catch {
+        }
+        const propio = [d.obraNombre || "", ...IP.propiasDe(repo, ses).map((o) => o.txt), ...deLaObra].join(" | ");
         if (BLINDAJE.fueraDeUso(pregunta, propio)) return fila(pregunta, { respuesta: BLINDAJE.NEGATIVA_USO, acciones: [] });
         const leeDinero = !(g && ESCRIBEN.has(g.id));
         const vetaEmpresa = (s) => !CTX.veEmpresa(ses.rol) && CAT.pideDineroEmpresa(s);
@@ -257413,6 +260843,35 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
           const r = require_iarvisDiferencias().responder(repo, ses, { pregunta: q, obraId });
           return r ? { ...r, pregunta } : noSe(pregunta, ses.rol);
         }
+        if (["estadoBalanceo", "quitarPlanos", "quitarFirmas"].includes(acc.id)) {
+          if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });
+          const RP = require_iarvisRepaso();
+          const p = { ...acc.parametros || {}, obraId };
+          const r = acc.id === "estadoBalanceo" ? RP.estadoBalanceo(repo, ses, p) : acc.id === "quitarPlanos" ? RP.proponerQuitarPlanos(repo, ses, p) : RP.proponerQuitarFirmas(repo, ses, p);
+          return { ...r, pregunta };
+        }
+        if (acc.id === "renombrarEquipo" || acc.id === "buscarIfc") {
+          if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });
+          const EO = require_iarvisEquipoObra();
+          const p = { ...acc.parametros || {}, obraId };
+          return { ...acc.id === "buscarIfc" ? EO.buscarIfc(repo, ses, p) : EO.proponerRenombrar(repo, ses, p), pregunta };
+        }
+        if (acc.id === "altaEquipo" || acc.id === "bocasBalanceo") {
+          if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });
+          const AQ = require_iarvisAltaEquipo();
+          const p = { ...acc.parametros || {}, obraId };
+          p.aunAsi = p.aunAsi === true && /\baun(que| as[ií])\b|\bde todas formas\b|\bigualmente\b/i.test(String(pregunta || "").normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+          if (acc.id === "bocasBalanceo") return { ...AQ.proponerBocas(repo, ses, p), pregunta };
+          const lasFotos = (fotos || []).filter((f) => f && f.fotoId).slice(0, 2).map((f) => ({ fotoId: String(f.fotoId) }));
+          if (!llano(p.placa) && lasFotos.length) {
+            return fila(pregunta, {
+              respuesta: "Leo la placa de la foto, la busco en el IFC de la planta y en la app, y te digo qu\xE9 har\xEDa antes de tocar nada.",
+              acciones: [{ tipo: "hacer", hacer: "altaEquipoLeer", confirmado: true, obraId, fotos: lasFotos, planta: llano(p.planta) || null, sala: llano(p.sala) || null, tag: llano(p.tag) || null, uso: llano(p.uso) || null, descontratada: p.descontratada === true, aunAsi: p.aunAsi === true, texto: "Leer la placa" }],
+              herramienta: "altaEquipo:proponer"
+            });
+          }
+          return { ...AQ.proponer(repo, ses, { ...p, fotos: lasFotos }), pregunta };
+        }
         const ctx = {
           repo,
           ses,
@@ -257424,7 +260883,7 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
         };
         return GEN.ejecutar(ctx, acc, pregunta);
       }
-      async function hacer(repo, ses, a = {}, { fotosDe = null, base = null, soltar = null, llamar = null, carpeta = null, lector = null } = {}) {
+      async function hacer(repo, ses, a = {}, { fotosDe = null, docsDe = null, base = null, soltar = null, llamar = null, carpeta = null, lector = null, aPng = null } = {}) {
         const que = llano(a.hacer);
         if (que === "catalogo") {
           const acc = CAT.desdeHerramienta(a.id, a.parametros) || (CAT.POR_ID.has(llano(a.id)) && a.parametros && typeof a.parametros === "object" ? { id: llano(a.id), parametros: a.parametros } : null);
@@ -257486,6 +260945,19 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
             acciones: [{ tipo: "ir", destino: "certificaciones", texto: "Abrir Proyecto e instalado" }],
             herramienta: "proyectoInstalado:registrar"
           });
+        }
+        if (que === "altaEquipoLeer") {
+          if (a.confirmado !== true) return fila("Leer la placa", { respuesta: "Falta confirmarlo.", acciones: [] });
+          return require_iarvisAltaEquipo().leerFoto(repo, ses, a, { fotosDe, docsDe, lector });
+        }
+        if (que === "altaEquipo") return require_iarvisAltaEquipo().ejecutar(repo, ses, a, { fotosDe, base, soltar });
+        if (que === "renombrarEquipo") return require_iarvisEquipoObra().renombrar(repo, ses, a);
+        if (que === "quitarPlanos") return require_iarvisRepaso().quitarPlanos(repo, ses, a);
+        if (que === "quitarFirmas") return require_iarvisRepaso().quitarFirmas(repo, ses, a);
+        if (que === "deshacerRepaso") return require_iarvisRepaso().deshacer(repo, ses, a);
+        if (que === "bocasBalanceo") {
+          if (a.confirmado !== true) return fila("Bocas", { respuesta: "Falta confirmarlo.", acciones: [] });
+          return require_iarvisAltaEquipo().bocas(repo, ses, a, { aPng, carpeta: carpeta || base });
         }
         if (que === "aprobar" || que === "rechazar") {
           const r = revisarInstalado(repo, ses, llano(a.marcaId), que === "aprobar");
@@ -257564,7 +261036,7 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
             const pend = PENDIENTE.get(ctx.ses.personaId);
             if (pend && SOLO_SI.test(String(d.pregunta || "")) && pend.hasta > Date.now()) {
               PENDIENTE.delete(ctx.ses.personaId);
-              const hecha = await IA.hacer(repo, ctx.ses, pend.b, { fotosDe: (ids) => fotosPedidas(ids, { sinPdf: true }), base: carpeta, soltar, llamar: como(ctx.ses, ctx.quien) });
+              const hecha = await IA.hacer(repo, ctx.ses, pend.b, { fotosDe: (ids) => fotosPedidas(ids, { sinPdf: true }), docsDe: (ids) => fotosPedidas(ids), base: carpeta, soltar, llamar: como(ctx.ses, ctx.quien) });
               return { ok: true, local: true, fila: hecha };
             }
             if (pend && SOLO_NO.test(String(d.pregunta || ""))) {
@@ -257581,7 +261053,7 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
           "POST api/iarvis/accion": async ({ ses, quien, json }) => {
             const a = (json() || {}).accion || {};
             PENDIENTE.delete(ses.personaId);
-            const fila = await IA.hacer(repo, ses, a, { fotosDe: (ids) => fotosPedidas(ids, { sinPdf: true }), base: carpeta, soltar, llamar: como(ses, quien) });
+            const fila = await IA.hacer(repo, ses, a, { fotosDe: (ids) => fotosPedidas(ids, { sinPdf: true }), docsDe: (ids) => fotosPedidas(ids), base: carpeta, soltar, llamar: como(ses, quien) });
             recordarSi(ses, fila);
             return { ok: true, local: true, fila };
           }

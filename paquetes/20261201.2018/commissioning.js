@@ -29,6 +29,8 @@
 
   let lista = null;
   let ficha = null;
+  /* La ficha con bocas puestas al día a mano (ponerBocaEnFicha): id del equipo; se pide entera al salir del balanceo. */
+  let fichaParcial = null;
   let pilaEquipos = []; /* las unidades por las que se ha pasado, para volver */
   /* Llegar desde el plano de equipos (29-oct, JC): al terminar se vuelve al plano, con su zoom y su sitio. */
   let origenPlano = false; /* se entró al equipo desde el plano */
@@ -521,7 +523,8 @@
     const fr = window.BUSCAR_CX.franja(t);
     const nom = (SEGMENTOS.find(([id]) => id === segmento) || [])[1] || '';
     const vista = (id, et) => `<button type="button" data-cx="vista-${id}" aria-pressed="${(id === 'lista') === listaCompleta}" class="${(id === 'lista') === listaCompleta ? 'activa' : ''}">${et}</button>`;
-    return `<p class="cx-franja">${fr.map((c) => `<button type="button" data-cx-seg="${c.id}" aria-pressed="${segmento === c.id}" class="${segmento === c.id ? 'activa' : ''}">${esc(c.et)} <b>${cifra(c.n)}</b></button>`).join('')}<button type="button" class="cx-filtro" data-cx-seg="${esc(segmento)}" hidden>${esc(nom)} ×</button></p>
+    /* 1-dic (JC en obra: «agobia tanta cosa»): en el Plano, sin la franja de cifras; el plano manda. Las cifras, en «Lista». */
+    return `${listaCompleta ? `<p class="cx-franja">${fr.map((c) => `<button type="button" data-cx-seg="${c.id}" aria-pressed="${segmento === c.id}" class="${segmento === c.id ? 'activa' : ''}">${esc(c.et)} <b>${cifra(c.n)}</b></button>`).join('')}<button type="button" class="cx-filtro" data-cx-seg="${esc(segmento)}" hidden>${esc(nom)} ×</button></p>` : ''}
       <div class="cx-busca-fila">${window.BUSCADOR_MOVIL.campo({ placeholder: 'TAG, tipo o sala', valor: filtro, atributo: 'data-cx-buscar' })}<div class="cx-vista" role="group" aria-label="Vista">${vista('plano', 'Plano')}${vista('lista', 'Lista')}</div></div>`;
   }
   function pintarCx(op = {}) {
@@ -2661,18 +2664,37 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     return c;
   }
 
-  /* Guardar la boca entera; luego el foco va a `destino` (otra casilla) o a la siguiente boca sin medir. */
+  /* Guardar la boca entera al salir de ella. 1-dic-2026 (JC: «muy lento al escribir… todo instantáneo»): ya no se
+     bloquean las casillas ni se espera al guardado para pasar de campo; el foco se mueve al momento y se guarda
+     en segundo plano. Solo se repinta (totales, chips) si no queda ninguna casilla en uso, y sin quitar el foco. */
   async function medir(li, destino) {
+    if (bocaAbierta && destino === 'siguiente') return medirEsperando(li, destino);
+    if (destino === 'siguiente') {
+      const bocas = [...$app.querySelectorAll('li[data-boca]')];
+      const i = bocas.indexOf(li);
+      const sig = bocas.slice(i + 1).find((x) => casillas(x).every((c) => c.value === '')) || bocas[i + 1];
+      if (sig && casillas(sig)[0]) casillas(sig)[0].focus();
+    }
+    clearTimeout(temporizadores.get(li));
+    bocasEsperando.delete(li);
+    apuntarBoca(li);
+    await guardarBocaEnSilencio(li, { ligero: true });
+    if (!activa() || hoja || escribiendoEnApp() || li.isConnected === false) return;
+    const y = window.scrollY;
+    pintarFicha();
+    window.scrollTo(0, y);
+  }
+  async function medirEsperando(li, destino) {
     const ins = casillas(li);
     if (!ins.length) return;
     const { plano, punto } = ins[0].dataset;
-    const cuerpo = { planoId: plano, puntoId: punto };
+    const cuerpo = { planoId: plano, puntoId: punto, ligero: true };
     Object.assign(cuerpo, cuerpoBoca(ins));
     ins.forEach((x) => { x.disabled = true; });
     try {
       const r = await C.postJson('api/boca', cuerpo);
       if (!r.ok) throw new Error(r.error);
-      ficha = r;
+      ponerBocaEnFicha(r);
       if (AG) AG.olvidar(claveBorradorBoca(plano, punto));
       if (!activa()) return;
       const y = window.scrollY;
@@ -2762,7 +2784,7 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
   function guardarBocaPronto(li) {
     clearTimeout(temporizadores.get(li));
     bocasEsperando.add(li);
-    temporizadores.set(li, setTimeout(() => { bocasEsperando.delete(li); guardarBocaEnSilencio(li); }, ESPERA_GUARDAR_BOCA));
+    temporizadores.set(li, setTimeout(() => { bocasEsperando.delete(li); guardarBocaEnSilencio(li, { ligero: true }); }, ESPERA_GUARDAR_BOCA));
   }
   /*
    * 24-nov-2026 (JC, VE-S2.14 R10: «Autoguardado siempre ehhh»): antes, si a
@@ -2770,17 +2792,20 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
    * vuelto atrás) no se mandaba: quedaba solo el borrador hasta que la cola
    * pasara. Ahora se manda igual: las casillas siguen teniendo lo tecleado.
    */
-  async function guardarBocaEnSilencio(li) {
+  /* `ligero` (1-dic-2026, JC: «se queda pillado al meter mediciones»): mientras se escribe, el servidor solo
+     guarda la boca y no devuelve la ficha (rehacerla bloqueaba la pantalla); la ficha llega al salir de la boca. */
+  async function guardarBocaEnSilencio(li, { ligero = false } = {}) {
     if (!cambiada(li)) return;
     const ins = casillas(li);
     if (!ins.length) return;
     const { plano, punto } = ins[0].dataset;
     const enviado = ins.map((x) => x.value);
     try {
-      const r = await C.postJson('api/boca', { planoId: plano, puntoId: punto, ...cuerpoBoca(ins) });
+      const r = await C.postJson('api/boca', { planoId: plano, puntoId: punto, ...cuerpoBoca(ins), ...(ligero ? { ligero: true } : {}) });
       /* Un «no» del servidor se dice en la boca (y otra vez al salir de ella); lo tecleado sigue en el móvil. */
       if (!r.ok) { if (AG) AG.pintarMarca(li, 'error', r.error ? `No se ha guardado: ${r.error}` : ''); return; }
-      if (!ficha || !r.equipo || ficha.equipo.id === r.equipo.id) ficha = r;
+      if (r.ligero) ponerBocaEnFicha(r);
+      else if (!ficha || !r.equipo || ficha.equipo.id === r.equipo.id) ficha = r;
       /* Lo que no ha cambiado mientras viajaba ya está guardado; lo demás sigue pendiente. */
       ins.forEach((x, i) => { if (x.value === enviado[i]) x.defaultValue = x.value; });
       li.dataset.guardada = '1';
@@ -2796,7 +2821,28 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
   function guardarBocasYa() {
     const lis = [...bocasEsperando];
     bocasEsperando.clear();
-    return Promise.all(lis.map((li) => { clearTimeout(temporizadores.get(li)); apuntarBoca(li); return guardarBocaEnSilencio(li); }));
+    return Promise.all(lis.map((li) => { clearTimeout(temporizadores.get(li)); apuntarBoca(li); return guardarBocaEnSilencio(li, { ligero: true }); }));
+  }
+  /*
+   * LA BOCA Y LOS TOTALES, SIN LA FICHA ENTERA (1-dic-2026, JC en obra: «al salir de una boca tarda»): api/boca
+   * `ligero` devuelve la boca como la da la ficha y los totales del equipo (rutasObra.js › bocaYTotales); se ponen
+   * en la ficha que hay y se repinta al momento. La ficha entera (api/equipo, ~19 s en el NCN) se pide al salir del
+   * balanceo (fichaAlDia), nunca entre bocas.
+   */
+  function ponerBocaEnFicha(r) {
+    if (!r || !r.boca || !ficha || !ficha.equipo || ficha.equipo.id !== r.equipoId) return;
+    const p = (ficha.planos || []).find((x) => x.id === r.planoId);
+    const i = p ? p.bocas.findIndex((b) => b.id === r.boca.id) : -1;
+    if (i < 0) return;
+    p.bocas[i] = r.boca;
+    ficha.circuitos = r.circuitos;
+    ficha.tolerancias = r.tolerancias;
+    fichaParcial = ficha.equipo.id;
+  }
+  function fichaAlDia() {
+    if (!ficha || fichaParcial !== ficha.equipo.id) return;
+    fichaParcial = null;
+    refrescarEquipo(ficha.equipo.id);
   }
 
   /* El equipo de medida de una boca, o de todas: se guarda ya. Lo medido no
@@ -2810,16 +2856,35 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     const li = todas ? null : boton.closest('li[data-boca]');
     /* (al cambiar velocidad/caudal, M1–M4 cambian de unidad: lo tecleado no se manda) */
     if (li && cambiada(li) && !boton.dataset.lectura) Object.assign(cuerpo, cuerpoBoca(casillas(li)));
-    boton.closest('.segmento').querySelectorAll('button').forEach((x) => { x.disabled = true; });
+    /* 1-dic-2026 (JC: «muy lento al seleccionar caudal u otra medición»): una sola boca cambia en pantalla AL
+       MOMENTO (marca, texto del botón, unidad de M1–M4) y el guardado va por detrás; la ficha entera solo se
+       repinta al volver el servidor, y si no se está escribiendo. */
+    if (!todas && li) ponerInstrumentoYa(li, boton);
+    else boton.closest('.segmento').querySelectorAll('button').forEach((x) => { x.disabled = true; });
     try {
       const r = await C.postJson(todas ? 'api/equipo/medida' : 'api/boca', cuerpo);
       if (!r.ok) throw new Error(r.error);
       ficha = r;
       if (!activa()) return;
+      if (!todas && escribiendoEnApp()) return;
       const y = window.scrollY;
       pintarFicha();
       window.scrollTo(0, y);
     } catch (e) { C.aviso(e.message); if (activa()) pintarFicha(); }
+  }
+  /* El cambio de «con qué se midió» pintado ya, sin esperar al servidor. */
+  function ponerInstrumentoYa(li, boton) {
+    const menu = boton.closest('.segmento');
+    if (menu) menu.querySelectorAll('button').forEach((x) => { const es = x === boton; x.classList.toggle('activa', es); x.setAttribute('aria-checked', String(es)); });
+    const det = boton.closest('details');
+    const corto = (INSTRUMENTOS.find(([, , , datos]) => boton.dataset.lectura ? datos.includes(`data-lectura="${boton.dataset.lectura}"`) : datos.includes(`data-equipo="${boton.dataset.equipo}"`)) || [])[1];
+    const sum = det && det.querySelector('summary');
+    if (sum && corto) sum.textContent = `${corto} ▾`;
+    if (det) det.removeAttribute('open');
+    if (boton.dataset.lectura) {
+      li.dataset.lectura = boton.dataset.lectura === 'caudal' ? 'caudal' : 'velocidad';
+      for (const u of li.querySelectorAll('.unidad-m')) u.textContent = boton.dataset.lectura === 'caudal' ? 'm³/h' : 'm/s';
+    }
   }
 
   /* ═══════════════════════════════════ 3. Las fichas del equipo */
@@ -4686,10 +4751,10 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
       pestanaEq = 'balanceo'; pintarFicha(); window.scrollTo(0, 0);
     }
     /* Ya no hay botón: la subpantalla (toma de datos y guardadas antes) queda para quien la invoque. */
-    else if (que === 'ver-fichas' && ficha) { document.body.classList.remove('sin-scroll'); pestanaEq = 'fichas'; pintarFicha(); window.scrollTo(0, 0); if (fichasEq) cargarTomas(ficha.equipo.id); }
-    else if (que === 'ver-incidencias' && ficha) { document.body.classList.remove('sin-scroll'); pestanaEq = 'incidencias'; pintarFicha(); window.scrollTo(0, 0); cargarIncidenciasEq(ficha); }
+    else if (que === 'ver-fichas' && ficha) { fichaAlDia(); document.body.classList.remove('sin-scroll'); pestanaEq = 'fichas'; pintarFicha(); window.scrollTo(0, 0); if (fichasEq) cargarTomas(ficha.equipo.id); }
+    else if (que === 'ver-incidencias' && ficha) { fichaAlDia(); document.body.classList.remove('sin-scroll'); pestanaEq = 'incidencias'; pintarFicha(); window.scrollTo(0, 0); cargarIncidenciasEq(ficha); }
     else if (que === 'ficha-equipo' && ficha && directoPlano && origenPlano) { guardarConductosYa(); volverAlPlano(); }
-    else if (que === 'ficha-equipo' && ficha) { guardarConductosYa(); document.body.classList.remove('sin-scroll'); pestanaEq = 'equipo'; pintarFicha(); window.scrollTo(0, 0); }
+    else if (que === 'ficha-equipo' && ficha) { guardarConductosYa(); fichaAlDia(); document.body.classList.remove('sin-scroll'); pestanaEq = 'equipo'; pintarFicha(); window.scrollTo(0, 0); }
     else if (que === 'hoja') abrirHoja(Number(b.dataset.i));
     else if (que === 'hoja-version') abrirHoja(Number(b.dataset.i), Number(b.dataset.v));
     else if (que === 'nueva-version') nuevaVersionHoja(b);
