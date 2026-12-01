@@ -195,6 +195,13 @@
       </a>`;
   }
 
+  /* 29-nov (JC): al jefe de obra, el equipo con la PM tomada y lo que le falta para la DF (api/aviso-falta-df). */
+  function htmlFaltaDF(r, h) {
+    const filas = r && Array.isArray(r.filas) ? r.filas : [];
+    const entradas = filas.map((f) => ({ tag: f.tag, que: `falta ${(f.falta || []).join(', ')}`, fecha: f.fechaToma, abrir: { seccion: 'commissioning', id: f.id } }));
+    return listaCorta('faltaDF', 'PM hecha: falta para la DF', entradas, h, { cuando: 'fecha' });
+  }
+
   function htmlCifras(c, h) {
     const celdas = [];
     if (c.incidencias !== null) celdas.push(`<a class="ini-kpi" href="#ncr" data-ir-filtro="ncr:abiertas"><b>${h.cifra(c.incidencias)}</b><span>incidencias abiertas</span></a>`);
@@ -202,7 +209,7 @@
     return celdas.length ? `<section class="ini-kpis" data-bloque-ini="cifras">${celdas.join('')}</section>` : '';
   }
 
-  const api = { ROLES_MI_DIA, tipoDeInicio, bloqueDelDia, atrasadas, avance, cifras, htmlDiaObra, htmlDiaMio, htmlAtrasadas, htmlAvance, htmlCifras, esc0 };
+  const api = { ROLES_MI_DIA, tipoDeInicio, bloqueDelDia, atrasadas, avance, cifras, htmlDiaObra, htmlDiaMio, htmlAtrasadas, htmlAvance, htmlCifras, htmlFaltaDF, esc0 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   /* Se carga ANTES que carcasa.js (que crea window.CX): se deja a mano y carcasa lo recoge. */
   if (raiz) raiz.CXInicioRol = api;

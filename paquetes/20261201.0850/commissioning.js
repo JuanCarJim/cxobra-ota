@@ -1058,14 +1058,17 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     if (!fichasEq || fichasEq.ok === false) return [];
     return (fichasEq.fichas || []).map((x, i) => [x, i]).filter(([x]) => !x.conservada && x.papel !== 'UI' && x.plantilla && (pestanaDeFicha(x) === 'equipo' || tieneBalanceo(f)));
   }
+  /* Ventiladores, splits y fan coils de agua no llevan hoja de PM del fabricante (sinHojaFabricante.js, JC 26/27/30-nov). */
+  const sinHojaFab = (f) => Boolean(window.SIN_HOJA_FABRICANTE && f && f.equipo && window.SIN_HOJA_FABRICANTE.sinHojaFabricante(f.equipo));
   function htmlPestanasFicha(f) {
     const k = f.checklist || {};
     const fs = fichasDePruebas(f);
     const hechas = fs.filter(([x]) => ['completa', 'firmada'].includes(estadoVisible(x.estado, x.medidos, x.bocasSinMedir, x.sinFechaNiFirma))).length;
-    const docs = [k.ft, k.ce, k.manual, k.fichaPM].filter(Boolean).length;
+    const papeles = sinHojaFab(f) ? [k.ft, k.ce, k.manual] : [k.ft, k.ce, k.manual, k.fichaPM];
+    const docs = papeles.filter(Boolean).length;
     const firmas = PAPELES_FIRMA.filter((r) => ((f.firmas || {})[r])).length;
     const nFotos = (f.fotos || []).length;
-    const pest = [['pruebas', 'Pruebas', fs.length ? `${hechas}/${fs.length}` : ''], ['docs', 'Documentos', `${docs}/4`], ['plano', 'Plano · Fotos', nFotos ? String(nFotos) : ''], ['firmas', 'Firmas', `${firmas}/${PAPELES_FIRMA.length}`]];
+    const pest = [['pruebas', 'Pruebas', fs.length ? `${hechas}/${fs.length}` : ''], ['docs', 'Documentos', `${docs}/${papeles.length}`], ['plano', 'Plano · Fotos', nFotos ? String(nFotos) : ''], ['firmas', 'Firmas', `${firmas}/${PAPELES_FIRMA.length}`]];
     return `<div class="pest-ficha" role="tablist" aria-label="Partes de la ficha">${pest.map(([id, n, c]) => `<button type="button" role="tab" data-cx="pest-ficha" data-p="${id}" aria-selected="${pestFicha === id}" class="${pestFicha === id ? 'activa' : ''}">${n}${c ? ` <small class="cifra">${c}</small>` : ''}</button>`).join('')}</div>`;
   }
   function htmlFranjaEquipo(f) {
@@ -1191,7 +1194,7 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
       : (k.estanqueidadEstado || 'pendiente');
     const fila = (n, v) => `<div class="fd"><span class="et">${n}</span>${v}</div>`;
     const iconos = `<p class="docs-iconos" role="group" aria-label="Documentos del equipo">${[['Ficha técnica', k.ft], ['Certificado CE', k.ce], ['Manual', k.manual], ['Hoja PM fabricante', k.fichaPM]]
-      .map(([n, v]) => (puede
+      .filter(([n]) => !(n === 'Hoja PM fabricante' && sinHojaFab(ficha))).map(([n, v]) => (puede
         ? `<button type="button" class="doc-ic ${v ? 'ok' : 'no'}" data-cx="doc-equipo" data-tipo="${TIPO_DOC[n]}"><b aria-hidden="true">${v ? '✓' : '✗'}</b> ${n}</button>`
         : `<span class="doc-ic ${v ? 'ok' : 'no'}"><b aria-hidden="true">${v ? '✓' : '✗'}</b> ${n}</span>`)).join('')}</p>`;
     if (parte === 'firmas') return `<section class="hoja-tabla rejilla-datos estado-eq">${htmlFirmas(puede)}</section>${firmando ? htmlLienzoFirma() : ''}`;
@@ -3005,13 +3008,13 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
    */
   const filasDocsDe = (f) => {
     const P = window.PANEL_EQUIPO_PLANO;
-    return P && P.filasDocumentosEquipo && Array.isArray(f.documentos) ? P.filasDocumentosEquipo(f.documentos, f) : null;
+    return P && P.filasDocumentosEquipo && Array.isArray(f.documentos) ? P.filasDocumentosEquipo(f.documentos, f.equipo || f) : null; /* el equipo trae la familia (sinHojaFabricante), la respuesta no (30-nov) */
   };
   function htmlFilaDocumentos(f) {
     const filas = filasDocsDe(f);
     if (!filas) return '';
     const faltan = filas.filter((x) => x.estado === 'falta').map((x) => x.titulo);
-    const sub = faltan.length ? `Falta: ${faltan.join(', ')}` : 'Ficha técnica, marcado CE, manual y puesta en marcha';
+    const sub = faltan.length ? `Falta: ${faltan.join(', ')}` : filas.some((x) => x.clave === 'fichaPM') ? 'Ficha técnica, marcado CE, manual y puesta en marcha' : 'Ficha técnica, marcado CE y manual';
     let n = 0;
     const filaPapel = (x) => {
       if (x.estado !== 'doc') {

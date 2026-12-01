@@ -27,9 +27,10 @@
 
 const ESTADOS_BLOQUE = [
   { id: 'certificado', nombre: 'Certificado', corto: 'Azul', hex: '#1f63c6' },
-  { id: 'cxHecho', nombre: 'Commissioning hecho', corto: 'Verde', hex: '#1a7f4b' },
+  /* 30-nov (JC: «un color para los que hemos hecho la ficha de PM pero falta algún documento»): rótulos claros. */
+  { id: 'cxHecho', nombre: 'PM y documentos completos', corto: 'Verde', hex: '#1a7f4b' },
   /* Verde claro (24-nov): el contorno #3f9e68 da 3,3:1 sobre blanco (WCAG 1.4.11); el relleno suave es #7cc59a. */
-  { id: 'tomaHecha', nombre: 'Toma de datos hecha, falta documentación', corto: 'Verde claro', hex: '#7cc59a', contorno: '#3f9e68' },
+  { id: 'tomaHecha', nombre: 'PM hecha · faltan documentos', corto: 'Verde claro', hex: '#7cc59a', contorno: '#3f9e68' },
   { id: 'instalado', nombre: 'Instalado, sin Cx', corto: 'Gris', hex: '#7d838c' },
   { id: 'noInstalado', nombre: 'No instalado', corto: 'Gris claro discontinuo', hex: '#e3e5e8', contorno: '#5b626c', trazo: '3 2', nota: 'Contorno discontinuo' },
   { id: 'sinDato', nombre: 'Sin dato', corto: 'Gris claro', hex: '#d3d6db', contorno: '#8a9099', nota: 'Ninguna fuente dice si está instalado' },
