@@ -43,7 +43,7 @@
   /* 21-nov: con «Color: DF y recepción», el plano se colorea por la validación de la DF y la recepción de la propiedad
      (shared/commissioning/recepcionDF.js: ORDEN_PLANO, COLOR_PLANO, ETIQUETAS), como el escritorio. */
   const RD = window.RECEPCION_DF;
-  const NOMBRE_BQ = EEP ? EEP.NOMBRE : CB ? Object.fromEntries(CB.ESTADOS_BLOQUE.map((x) => [x.id, x.nombre])) : { cxHecho: 'Commissioning hecho', instalado: 'Instalado, sin Cx', sinDato: 'Sin dato' };
+  const NOMBRE_BQ = EEP ? EEP.NOMBRE : CB ? Object.fromEntries(CB.ESTADOS_BLOQUE.map((x) => [x.id, x.nombre])) : { cxHecho: 'PM y documentos completos', instalado: 'Instalado, sin Cx', sinDato: 'Sin dato' };
   const NOMBRE = { ...NOMBRE_BQ, ...(RD ? RD.ETIQUETAS : {}) };
   const CORTO = { ...(EEP ? EEP.CORTO : { certificado: 'Certificado', cxHecho: 'Cx hecho', tomaHecha: 'Toma hecha', instalado: 'Instalado', noInstalado: 'No instalado', sinDato: 'Sin dato' }), ...(RD ? RD.ETIQUETAS : {}) };
   let colorRdf = false;
@@ -69,6 +69,10 @@
   let ocultos = new Set(); /* colores que no se enseñan */
   /* 14-nov (JC): el chip «Con incidencia N» deja en el plano solo los equipos con incidencia abierta. */
   let soloInc = false;
+  /* 1-dic (JC: «si se planifica PM de equipos para un día concreto, esos deben resaltar en el plano»): el aro granate de
+     shared/commissioning/pmPlanificada.js; el día, hoy o el próximo con PM planificada, o el elegido en su desplegable. */
+  const PMP = window.PM_PLANIFICADA;
+  let diaPM = null;
   let soloTipo = null; /* 17-nov (JC): filtro por tipo de equipo (icono); se recuerda al cambiar de planta, como «Con incidencia» */
   /* La regla es la del escritorio y la web: shared/commissioning/incidenciaPlano.js (incidencias SIN CERRAR del registro,
      extendidas a todo el conjunto de la unidad). */
@@ -457,6 +461,7 @@
     const s = document.createElement('style');
     s.id = 'pe-estilo';
     s.textContent = ESTILO + (CB ? `.pe-lienzo .marca-boca[class*="bq-"]{color:var(--acento-fuerte)}${CB.cssBloques('.pe-lienzo .marca-boca')}.pe-franja .marca-boca[class*="bq-"]{color:var(--acento-fuerte)}${CB.cssBloques('.pe-franja .marca-boca')}${IP ? IP.css('.pe-lienzo .marca-boca.con-inc', '.pe-lienzo .marca-boca.con-incres', '.pe-lienzo .marca-boca.con-incter') : ''}${RD ? Object.entries(RD.COLOR_PLANO).map(([k, hex]) => `.pe-lienzo .marca-boca.bq-${k},.pe-franja .marca-boca.bq-${k}{color:var(--vd-arena-texto)}.pe-lienzo .marca-boca.bq-${k} .cuerpo,.pe-franja .marca-boca.bq-${k} .cuerpo{fill:${hex};fill-opacity:1}.bq-punto-${k}{background:${hex}}`).join('') : ''}:where(.pe-punto[class*="bq-punto-"]){border:1px solid rgba(38,43,56,.35)}` : ''); /* :where: el discontinuo de «no instalado» (colorBloque) manda. */
+    if (PMP) s.textContent += `${PMP.css('.pe-lienzo .marca-boca.pm-plan')}.pe-pm-sel{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}.pe-pm-sel select{width:auto;max-width:220px;margin:0;min-height:30px;border:1.5px solid ${PMP.COLOR};background:var(--panel);color:var(--texto);border-radius:999px;padding:2px 8px;font:inherit;font-size:12.5px;font-variant-numeric:tabular-nums}.pe-pm-aro{display:inline-block;width:12px;height:12px;border:2.5px solid ${PMP.COLOR};border-radius:50%;box-sizing:border-box;flex:none}`;
     document.head.appendChild(s);
   }
 
@@ -668,7 +673,9 @@
     const fila = (clase, nombre, n) => `<span><i class="pe-punto bq-punto-${clase}"></i>${esc(nombre)} <b>${cifra(n)}</b></span>`;
     const inc = IP ? [['incidencia', IP.NOMBRE, IP.recuento(p.equipos), soloInc], ['incTerceros', IP.NOMBRE_TERCEROS, IP.recuentoTerceros ? IP.recuentoTerceros(p.equipos) : 0, soloTer],
       ['incResuelta', IP.NOMBRE_RESUELTA, IP.recuentoResueltas(p.equipos), soloRes]].filter(([, , n, activo]) => n || activo) : [];
-    return `<div class="pe-ley-colores" role="list" aria-label="Qué es cada color">${ordenV().map((k) => fila(k, NOMBRE[k], cuentaV(k))).join('')}${inc.map(([k, nombre, n]) => fila(k, nombre, n)).join('')}</div>`;
+    const dPM = PMP ? PMP.diaPorDefecto(PMP.dias(p.equipos), diaPM) : null;
+    const pm = dPM ? `<span><i class="pe-pm-aro"></i>${esc(PMP.etiqueta(dPM))} <b>${cifra(PMP.recuento(p.equipos, dPM))}</b></span>` : '';
+    return `<div class="pe-ley-colores" role="list" aria-label="Qué es cada color">${ordenV().map((k) => fila(k, NOMBRE[k], cuentaV(k))).join('')}${inc.map(([k, nombre, n]) => fila(k, nombre, n)).join('')}${pm}</div>`;
   }
 
   function leyendaIconos(p) {
@@ -956,7 +963,7 @@
     const cambiar = puedeCambiar(e) ? `<div class="pe-acciones pe-cambiar"><button class="boton secundario" data-pe-editar aria-label="Cambiar TAG, sala o alimentación">Cambiar datos</button>${p.esIfc && e.x !== null && puedeMoverlo(e) ? '<button class="boton secundario" data-pe-mover>Mover</button>' : ''}</div>` : '';
     const movido = ultimoMovido && ultimoMovido.id === e.id ? `<div class="sub ${ultimoMovido.aviso ? 'pe-por-confirmar-texto' : 'pe-movido'}" data-pe-movido>${ultimoMovido.aviso ? esc(ultimoMovido.aviso) : `Movido: ahora en ${esc(ultimoMovido.texto)}.`}${ultimoMovido.conjunto ? ` Con él, ${ultimoMovido.conjunto} del conjunto.` : ''} <button type="button" class="boton secundario" data-pe-mover-deshacer>Deshacer</button></div>` : '';
     const que = [e.tipo, [e.marca, e.modelo].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
-    const falta = e.color === 'verde' ? 'Commissioning completo.'
+    const falta = e.color === 'verde' ? 'PM y documentos completos.'
       : (e.falta && e.falta.length ? `Le falta: ${e.falta.slice(0, 2).map(esc).join(', ')}${e.falta.length > 2 ? ` y ${e.falta.length - 2} más` : ''}.` : '');
     const rol = e.conjunto ? `${e.papel === 'UE' ? 'Exterior' : 'Interior'} de ${esc(e.conjunto)}` : '';
     const acc = Array.isArray(e.acciones) ? e.acciones : [];
@@ -1211,6 +1218,11 @@
     const enPlano = capasOff.has('equipos') ? [] : visibles.filter((m) => m.x !== null && !m.franja);
     const enFranja = capasOff.has('equipos') ? [] : visibles.filter((m) => m.x !== null && m.franja).sort((a, b) => String(a.tag || '').localeCompare(String(b.tag || ''), 'es', { numeric: true }));
     const enConjunto = idsDelConjunto();
+    const diasPM = PMP ? PMP.dias(p.equipos) : [];
+    const dPM = PMP ? PMP.diaPorDefecto(diasPM, diaPM) : null;
+    const enPM = (x) => Boolean(dPM && PMP.planificadoEn(x, dPM));
+    /* Un solo mando: el desplegable de días, cada uno con cuántos equipos (un conjunto UE+UI cuenta 1). */
+    const selPM = diasPM.length ? `<label class="pe-pm-sel" title="Equipos con PM planificada ese día (aro granate)"><i class="pe-pm-aro"></i><select data-pe-dia-pm aria-label="PM planificada: día">${diasPM.map((d) => `<option value="${esc(d)}"${d === dPM ? ' selected' : ''}>${esc(PMP.etiqueta(d))} · ${cifra(PMP.recuento(p.equipos, d))}</option>`).join('')}</select></label>` : '';
     const bus = buscado(p);
     /* 19-nov (sin listas infinitas): la tabla bajo el plano, de 40 en 40 con ‹ ›; el equipo elegido en el plano lleva a su página. */
     const pagEq = compacto ? { trozo: [], pie: '' } : C.paginar(`pe-eq/${p.planta || ''}`, visibles, { repintar: pintar, ir: elegida ? visibles.findIndex((m) => m.id === elegida) : -1 });
@@ -1230,7 +1242,7 @@
           ${FA.marcas(p)}
           ${propuestaDe(p) ? `<div class="pe-propuesta" data-pe-propuesta style="left:${propuestaDe(p).x * 100}%;top:${propuestaDe(p).y * 100}%"><span>Propuesto desde el IFC</span></div>` : ''}
           ${bus && bus.sala ? `<div class="pe-sala-buscada" data-pe-sala-buscada style="left:${bus.sala.x * 100}%;top:${bus.sala.y * 100}%;width:${(bus.sala.w || 0) * 100}%;height:${(bus.sala.h || 0) * 100}%"><span>${esc(bus.sala.t)}</span></div>` : ''}
-          ${enPlano.map((x) => `<button class="marca-boca bq-${bq(x)}${incClase(x)}${enConjunto.has(x.id) ? ' elegida' : ''}${x.revisar ? ' revisar' : ''}${bus && bus.refs.has(x.id) ? ' pe-referencia' : ''}${moviendo && moviendo.id === x.id ? ' pe-moviendo' : ''}" style="left:${x.x * 100}%;top:${x.y * 100}%;--wp:${(cajaEq(x, p).wf * 100).toFixed(4)}%" data-pe-marca="${esc(x.id)}" aria-label="${esc(`${x.tag}, ${x.sala || 'sin sala'}: ${NOMBRE[bq(x)]}${dichoInc(x)}${x.revisar ? '; revisar ubicación' : ''}`)}">${simbolo(x.icono)}${incMarca(x)}<span class="rotulo-boca">${esc(x.tag)}</span></button>`).join('')}
+          ${enPlano.map((x) => `<button class="marca-boca bq-${bq(x)}${incClase(x)}${enPM(x) ? ' pm-plan' : ''}${enConjunto.has(x.id) ? ' elegida' : ''}${x.revisar ? ' revisar' : ''}${bus && bus.refs.has(x.id) ? ' pe-referencia' : ''}${moviendo && moviendo.id === x.id ? ' pe-moviendo' : ''}" style="left:${x.x * 100}%;top:${x.y * 100}%;--wp:${(cajaEq(x, p).wf * 100).toFixed(4)}%" data-pe-marca="${esc(x.id)}" aria-label="${esc(`${x.tag}, ${x.sala || 'sin sala'}: ${NOMBRE[bq(x)]}${dichoInc(x)}${x.revisar ? '; revisar ubicación' : ''}`)}">${simbolo(x.icono)}${incMarca(x)}<span class="rotulo-boca">${esc(x.tag)}</span></button>`).join('')}
         </div>
       </div>
       ${!compacto && p.esIfc && !(p.plano.salas || []).length ? '<p class="nota pe-sin-nombres" data-pe-sin-nombres>El modelo de esta planta no trae nombres de sala y no hay plano de arquitectura para situarlos.</p>' : ''}${!compacto && p.esIfc && p.plano.fuenteSalas === 'plano' ? '<p class="nota pe-sin-nombres" data-pe-nombres-pdf>Nombres de sala del plano de arquitectura, situados por los equipos: el modelo no los trae.</p>' : ''}
@@ -1248,7 +1260,7 @@
        (con cuántos hay activos) en la misma fila que la planta, y el panel flota sobre el plano sin empujarlo. */
     const nFiltros = ocultos.size + (soloInc ? 1 : 0) + (soloRes ? 1 : 0) + (soloTer ? 1 : 0) + (soloTipo ? 1 : 0) + (colorRdf ? 1 : 0);
     const filtrosCx = p.equipos.length ? `<details class="pe-filtros" data-pe-filtros${verFiltros ? ' open' : ''}><summary aria-label="Filtros${nFiltros ? `: ${nFiltros} activos` : ''}">Filtros${nFiltros ? ` <b>${cifra(nFiltros)}</b>` : ''}</summary><div class="pe-leyenda pe-una-fila" role="group" aria-label="Estados">${botonRdf}${ordenV().filter((k) => cuentaV(k) > 0 || ocultos.has(k)).map((k) => `<button data-pe-color="${k}" aria-pressed="${!ocultos.has(k)}" title="${esc(NOMBRE[k])}"><i class="pe-punto bq-punto-${k}"></i>${esc(CORTO[k] || NOMBRE[k])} <b>${cifra(cuentaV(k))}</b></button>`).join('')}${chipInc(p)}${selTipo(p)}</div></details>` : '';
-    const desplegable = `<div class="pe-planta-sel"><label>Planta <select data-pe-planta-sel aria-label="Planta">${(ops.length ? ops : [p]).map((x) => `<option value="${esc(x.planta || '')}"${(x.planta || '') === (p.planta || '') ? ' selected' : ''}>${esc(etiqueta(x))} · ${x.ifc ? `${cifra(nIfc(x))} de ${cifra(nEquipos(x))} en el modelo` : `sin IFC · ${cifra(nEquipos(x))} equipos`}</option>`).join('')}</select></label>${p.esIfc || !p.plano ? '' : '<span class="pe-sin-ifc" data-pe-sin-ifc>Falta el IFC: plano PDF</span>'}${filtrosCx}</div>`;
+    const desplegable = `<div class="pe-planta-sel"><label>Planta <select data-pe-planta-sel aria-label="Planta">${(ops.length ? ops : [p]).map((x) => `<option value="${esc(x.planta || '')}"${(x.planta || '') === (p.planta || '') ? ' selected' : ''}>${esc(etiqueta(x))} · ${x.ifc ? `${cifra(nIfc(x))} de ${cifra(nEquipos(x))} en el modelo` : `sin IFC · ${cifra(nEquipos(x))} equipos`}</option>`).join('')}</select></label>${p.esIfc || !p.plano ? '' : '<span class="pe-sin-ifc" data-pe-sin-ifc>Falta el IFC: plano PDF</span>'}${filtrosCx}${selPM}</div>`;
     const nRev = p.plano ? p.equipos.filter((x) => x.revisar).length : 0;
     const masDentro = `${p.equipos.length ? leyendaColores(p, cuentaV) : ''}${p.plano && p.equipos.length ? leyendaIconos(p) : ''}
       ${p.plano ? leyendaFormas(p) : ''}
@@ -1268,7 +1280,7 @@
       <div class="pe-plantas" role="tablist">${plantas().map((x) => `<button role="tab" data-pe-planta="${esc(x.planta || '')}" aria-selected="${x === p}" class="${x === p ? 'activa' : ''}">${esc(etiqueta(x))}<small>${cuentaTexto(nEquipos(x), nMateriales(x))}</small></button>`).join('')}</div>
       ${capas.length > 1 || chipFaltas ? `<div class="pe-capas" role="group" aria-label="Capas">${capas.length > 1 ? capas.map((k) => `<button data-pe-capa="${esc(k.id)}" aria-pressed="${!capasOff.has(k.id)}">${esc(k.nombre)} <b>${cifra(cuentasCapa[k.id])}</b></button>`).join('') : ''}${chipFaltas}</div>` : ''}
       ${p.equipos.length ? `<div class="pe-leyenda pe-estados" role="group" aria-label="Colores: pulsa uno para ocultarlo o enseñarlo">${botonRdf}${ordenV().map((k) => `<button data-pe-color="${k}" aria-pressed="${!ocultos.has(k)}" title="${esc(NOMBRE[k])}" aria-label="${esc(NOMBRE[k])}: ${cifra(cuentaV(k))}"><i class="pe-punto bq-punto-${k}"></i><span class="pe-chip-txt">${esc(NOMBRE[k])}</span> <b>${cifra(cuentaV(k))}</b></button>`).join('')}${chipInc(p)}</div>
-      <div class="pe-linea">${selTipo(p)}<p class="nota">${p.plano ? `en el plano ${cifra(c.enPlano)} de ${cifra(p.equipos.length)} · ` : ''}sin sala ${cifra(c.sinSala)}</p></div>` : ''}
+      <div class="pe-linea">${selPM}${selTipo(p)}<p class="nota">${p.plano ? `en el plano ${cifra(c.enPlano)} de ${cifra(p.equipos.length)} · ` : ''}sin sala ${cifra(c.sinSala)}</p></div>` : ''}
       ${masPlegado}
       <div class="pe-cuerpo">
         <div>${plano}</div>
@@ -1873,6 +1885,7 @@
   document.addEventListener('change', (ev) => {
     if (!$raiz || !$raiz.contains(ev.target) || !datos) return;
     if (ev.target.matches && ev.target.matches('[data-pe-solo-tipo]')) { soloTipo = ev.target.value || null; repintarQuieto(); return; }
+    if (ev.target.matches && ev.target.matches('[data-pe-dia-pm]')) { diaPM = ev.target.value || null; repintarQuieto(); return; }
     const sel = ev.target.closest && ev.target.closest('[data-pe-planta-sel]');
     if (sel) {
       const nombre = sel.value;

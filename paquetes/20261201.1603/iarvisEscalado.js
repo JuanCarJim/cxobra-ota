@@ -83,6 +83,15 @@
     { frase: 'exporta el Gantt a MS Project', cuando: 'el programa de obra (Diagrama de Gantt) en XML de Microsoft Project; también «en Excel» o «en PDF»' },
     { frase: 'el Gantt de commissioning en Project', cuando: 'el Gantt de puesta en marcha en XML de Microsoft Project (módulo Commissioning + Mantenimiento)' },
     { frase: 'qué equipos reconociste en el plano de CAD', cuando: 'lo leído de un plano de AutoCAD o PDF: equipos, dudas y por qué' },
+    /* 1-dic: lo que JC enseñó en NCN N00. La app propone y pregunta «¿Lo hago?»: nunca digas que no tienes la app. */
+    { frase: 'da de alta el equipo <TAG> de la <planta>. Placa: <lo que pone la placa o la ficha técnica>', cuando: 'dar de alta un equipo instalado o apuntar lo que pone su placa o su ficha técnica (si ya existe, lo dice y no crea otro; pide confirmación)' },
+    { frase: 'cambia el nombre del <TAG> a <TAG nuevo>', cuando: 'cambiar el TAG de un equipo que ya está en la app (no lo hace si el nuevo ya existe; pide confirmación)' },
+    { frase: 'qué hay en el IFC de la <planta> en la red <red>', cuando: 'los elementos del modelo IFC de una planta por red, sala o modelo, y si ya son de un equipo' },
+    { frase: 'abre una incidencia a <empresa> en el <equipo>: <qué pasa>', cuando: 'una incidencia a cargo de una empresa de fuera de la obra (pide confirmación)' },
+    { frase: 'qué extractores de la <planta> puedo medir', cuando: 'por planta, qué ventiladores tienen plano con rejas, cuáles no tienen rejas y cuáles son dudosos' },
+    { frase: 'quita los planos viejos del <equipo>', cuando: 'quitar los planos de balanceo sin lecturas de un equipo que ya tiene otro medido (pide confirmación; se puede deshacer)' },
+    { frase: 'quita las firmas del <día> de <equipos>', cuando: 'quitar las firmas de un día en equipos que ese día no se hicieron (pide confirmación; se puede deshacer)' },
+    { frase: 'firma los equipos medidos hoy con la de <persona> del <equipo>', cuando: 'firmar los equipos medidos hoy con mi firma y copiar la firma de hoy de otra persona (pide confirmación y Face ID)' },
   ];
   const listaCapacidades = () => CAPACIDADES_APP.map((c) => `- «${c.frase}»: ${c.cuando}`).join('\n');
 
