@@ -48,7 +48,7 @@ function familiaBoca(tipo) {
   if (/^cuadrado/.test(t)) return 'cuadrado';
   if (/^circularConos/.test(t)) return 'conos';
   if (/^lineal|^trox-pl\d/.test(t)) return 'lineal';
-  if (/^rejillaRet|^rejillaRectRet|^propioRet|^rejaRet/.test(t)) return 'rejaRetorno';
+  if (/^rejillaRet|^rejillaRectRet|^bocaCircRet|^propioRet|^rejaRet/.test(t)) return 'rejaRetorno';
   if (/^trox-xgm-v/.test(t)) return 'rejillaV';
   if (/^trox-xgm-p/.test(t)) return 'rejillaP';
   if (/^trox-xgm|^troxXgm|^troxWg|^troxTr2|^rejilla/.test(t)) return 'rejillaH';

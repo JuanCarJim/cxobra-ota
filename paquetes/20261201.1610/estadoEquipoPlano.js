@@ -24,7 +24,7 @@ const ESTADOS = CB.ESTADOS_BLOQUE;
 const ORDEN = CB.ORDEN_BLOQUE;
 const NOMBRE = Object.fromEntries(ESTADOS.map((x) => [x.id, x.nombre]));
 /* 14-nov (JC en el iPhone, chips cortados a 390 px): los nombres cortos. */
-const CORTO = { certificado: 'Certificado', cxHecho: 'Cx hecho', tomaHecha: 'Toma hecha', instalado: 'Instalado', noInstalado: 'No instalado', sinDato: 'Sin dato' };
+const CORTO = { certificado: 'Certificado', cxHecho: 'PM y documentos', tomaHecha: 'PM hecha, faltan docs', instalado: 'Instalado', noInstalado: 'No instalado', sinDato: 'Sin dato' };
 const esEstado = (k) => ORDEN.includes(k);
 
 /** La clave del estado de un equipo ya calculado: `bloque` (móvil) o `estado` (marca del plano del modelo). */
@@ -61,7 +61,8 @@ function estadoDelEquipo(f, e = {}, { montaje = null, tomaDe = new Map(), cert =
      sus hojas y documentos completos (e.completo, la regla de la entrega a la DF). Lo demás, empezado. */
   const hecho = e.color === 'verde' && e.completo !== false;
   const ids = Array.isArray(e.miembros) && e.miembros.length ? e.miembros.map((m) => m.id) : [f.id];
-  const tomaHecha = !hecho && CB.tomaHechaConjunto(ids, tomaDe);
+  /* 30-nov (JC): verde claro = ficha PM hecha (también la de la fecha de garantía: e.pmHecha) y falta algún documento. */
+  const tomaHecha = !hecho && (e.pmHecha === true || CB.tomaHechaConjunto(ids, tomaDe));
   return CB.estadoBloque(montaje || f, { cxHecho: hecho, tomaHecha, cxEmpezado: e.color === 'azul' || (e.color === 'verde' && !hecho), cert });
 }
 

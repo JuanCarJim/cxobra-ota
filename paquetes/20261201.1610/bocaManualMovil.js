@@ -112,7 +112,7 @@
     if (!b) return '';
     /* Lo tecleado y aún no guardado (app cerrada a medias, sin red) sale de vuelta en las casillas. */
     const pend = AG ? AG.leer(claveMedidas(p.id, b.id)) : null;
-    if (pend && pend.cuerpo) b = { ...b, ...['largo', 'alto', 'tamano'].reduce((o, k) => (pend.cuerpo[k] === undefined ? o : { ...o, [k]: pend.cuerpo[k] }), {}) };
+    if (pend && pend.cuerpo) b = { ...b, ...['largo', 'alto', 'diametro', 'tamano'].reduce((o, k) => (pend.cuerpo[k] === undefined ? o : { ...o, [k]: pend.cuerpo[k] }), {}) };
     const obra = b.textoObra ? `<span class="marca-manual">${esc(b.textoObra)}</span>` : '';
     const ak = b.akOrigen ? `<p class="bm-akboca${b.factor ? '' : ' sin'}">${esc(b.akOrigen)}</p>` : '';
     const dis = puede ? '' : 'disabled';
@@ -120,6 +120,7 @@
       value="${v ? esc(v) : ''}" aria-label="${rot} de ${esc(b.nombre)} en mm"${ancho ? ' class="ancho"' : ''}></label>`;
     const forma = b.forma || (b.medidasLA === false ? 'nominal' : 'largoAlto');
     const fila = forma === 'largoAlto' ? `${casilla('largo', 'L', b.largo)}<span>×</span>${casilla('alto', 'H', b.alto)}<span>mm</span>`
+      : forma === 'circular' ? `${casilla('diametro', 'Ø', b.diametro)}<span>mm</span>`
       : forma === 'lineal' ? `${casilla('tamano', 'Longitud', b.tamano, true)}<span>mm</span>` : `<span>${esc(b.tamano || '—')}</span>`;
     const abierto = editor && editor.clave === claveDe(p, b);
     return `<div class="bm-medidas" data-plano="${esc(p.id)}" data-punto="${esc(b.id)}" data-tipo="${esc(b.tipoId || '')}">
@@ -148,7 +149,8 @@
       ${tams.length ? `<label class="bm-fila">Tamaño de la ficha <select data-bme="tamFicha"><option value="">— a mano —</option>${opc(tams, claveTam)}</select></label>` : ''}
       ${actual && actual.forma === 'lineal' ? `<label class="bm-fila">Longitud (mm) <input inputmode="numeric" data-bme="tamano" value="${esc(e.tamano || '')}"></label>`
         : actual && actual.forma === 'nominal' ? '' : `<div class="bm-dos"><label class="bm-fila">Largo (mm) <input inputmode="numeric" data-bme="largo" value="${esc(e.largo || '')}"></label>
-        <label class="bm-fila">Alto (mm) <input inputmode="numeric" data-bme="alto" value="${esc(e.alto || '')}"></label></div>`}
+        <label class="bm-fila">Alto (mm) <input inputmode="numeric" data-bme="alto" value="${esc(e.alto || '')}"></label></div>
+        <label class="bm-fila">o Ø diámetro (mm) <input inputmode="numeric" data-bme="diametro" value="${esc(e.diametro || '')}"></label>`}
       <div class="bm-dos"><label class="bm-fila">Ak a mano (m²) <input inputmode="decimal" data-bme="ak" value="${esc(coma(e.ak))}" placeholder="de la ficha"></label>
         <label class="bm-fila">Fuente del Ak <input data-bme="akFuente" value="${esc(e.akFuente || '')}" placeholder="ficha y página"></label></div>
       <p class="bm-akboca">Si la ficha no trae esa medida, el Ak se queda sin dato y no hay caudal. Nunca se estima.</p>
@@ -188,7 +190,7 @@
     for (const i of caja.querySelectorAll('[data-bme]')) {
       const k = i.dataset.bme;
       if (k === 'todas') editor.todas = i.checked;
-      else if (['largo', 'alto', 'tamano', 'ak', 'akFuente'].includes(k)) editor[k] = i.value.trim();
+      else if (['largo', 'alto', 'diametro', 'tamano', 'ak', 'akFuente'].includes(k)) editor[k] = i.value.trim();
     }
   }
 
@@ -235,7 +237,7 @@
   }
   function cuerpoMedidas(caja) {
     const c = { planoId: caja.dataset.plano, puntoId: caja.dataset.punto };
-    for (const k of ['largo', 'alto', 'tamano']) { const i = caja.querySelector(`input[data-bmm="${k}"]`); if (i) c[k] = i.value.trim(); }
+    for (const k of ['largo', 'alto', 'diametro', 'tamano']) { const i = caja.querySelector(`input[data-bmm="${k}"]`); if (i) c[k] = i.value.trim(); }
     return c;
   }
   function apuntarMedidas(caja) {
@@ -246,7 +248,7 @@
     if (!editor || !caja) return;
     leerEditor(caja);
     const e = editor;
-    const c = { planoId: caja.dataset.plano, puntoId: caja.dataset.punto, tipo: e.tipo, largo: e.largo || '', alto: e.alto || '', tamano: e.tamano || '', ak: e.ak || '', akFuente: e.akFuente || '', todas: Boolean(e.todas) };
+    const c = { planoId: caja.dataset.plano, puntoId: caja.dataset.punto, tipo: e.tipo, largo: e.largo || '', alto: e.alto || '', diametro: e.diametro || '', tamano: e.tamano || '', ak: e.ak || '', akFuente: e.akFuente || '', todas: Boolean(e.todas) };
     apuntar(caja, claveModelo(c.planoId, c.puntoId), c);
   }
   /* Largo sin alto (o al revés): el servidor no lo admite; se queda en el móvil hasta tener los dos. */
@@ -323,7 +325,7 @@
       sinPosicion: boca ? Boolean(boca.sinPosicion || boca.x === null) : !elegido || !elegido.imagen,
       sistema: boca ? m.sistema || (boca.circuito === 'retorno' ? 'retorno' : 'impulsion') : sistema,
       clase: m.clase || (sistema === 'impulsion' ? 'difusor' : 'reja'),
-      modelo: m.modelo || '', largo: m.largo || '', alto: m.alto || '', sala: m.sala || '',
+      modelo: m.modelo || '', largo: m.largo || '', alto: m.alto || '', diametro: m.diametro || '', sala: m.sala || '',
       caudalProyecto: boca && boca.caudalDiseno !== null && boca.caudalDiseno !== undefined ? boca.caudalDiseno : '',
       nota: m.nota || '', lecturas: boca ? tieneLecturas(boca) : false,
       modelos: [], vista: { s: 1, x: 0, y: 0 },
@@ -387,6 +389,7 @@
           <label class="bm-fila">Largo (mm) <input data-bm-campo="largo" inputmode="numeric" value="${esc(s.largo)}" placeholder="opcional"></label>
           <label class="bm-fila">Alto (mm) <input data-bm-campo="alto" inputmode="numeric" value="${esc(s.alto)}" placeholder="opcional"></label>
         </div>
+        <label class="bm-fila">o Ø diámetro (mm) <input data-bm-campo="diametro" inputmode="numeric" value="${esc(s.diametro)}" placeholder="si es circular"></label>
         <label class="bm-fila">Caudal de proyecto (m³/h) <input data-bm-campo="caudalProyecto" inputmode="decimal" value="${esc(coma(s.caudalProyecto))}" placeholder="vacío = sin dato"></label>
         <label class="bm-fila">Sala <input data-bm-campo="sala" value="${esc(s.sala)}" placeholder="opcional"></label>
         <label class="bm-fila">Nota <input data-bm-campo="nota" value="${esc(s.nota)}" placeholder="opcional"></label>
@@ -407,6 +410,7 @@
     if (!ak) return;
     const m = estado.modelos.find((x) => x.codigo.toUpperCase() === String(estado.modelo || '').trim().toUpperCase());
     ak.textContent = m ? `${m.tipoNombre || 'Modelo de la hoja'}${m.tamano ? ` · ${m.tamano}` : ''} · Ak ${m.ak ? `${coma(m.ak)} m² (${m.akDe === 'ficha' ? 'ficha técnica' : 'catálogo'})` : 'sin dato'}`
+      : Number(estado.diametro) > 0 ? `Boca circular Ø${estado.diametro} mm · área ${coma((Math.PI * Number(estado.diametro) ** 2 / 4e6).toFixed(5))} m² (π·D²/4)`
       : estado.modelo ? 'Modelo que no está en la hoja: el Ak sale del catálogo si casa; si no, «sin dato».' : 'Sin modelo: Ak sin dato.';
   }
 
@@ -493,7 +497,7 @@
     return {
       equipoId: s.equipoId, planoId: s.planoId, ...(s.puntoId ? { puntoId: s.puntoId } : { id: s.idNuevo || (s.idNuevo = nuevoId()) }),
       ...(s.sinPosicion || s.x === null ? { sinPosicion: true } : { x: s.x, y: s.y }),
-      sistema: s.sistema, clase: s.clase, modelo: s.modelo, largo: s.largo, alto: s.alto,
+      sistema: s.sistema, clase: s.clase, modelo: s.modelo, largo: s.largo, alto: s.alto, diametro: s.diametro,
       caudalProyecto: String(s.caudalProyecto ?? '').replace(',', '.'), sala: s.sala, nota: s.nota,
     };
   }
@@ -639,6 +643,7 @@
   document.addEventListener('input', (ev) => {
     if (!capa || !estado || !capa.contains(ev.target) || !ev.target.dataset.bmCampo) return;
     if (ev.target.dataset.bmCampo === 'modelo') { estado.modelo = ev.target.value.trim(); pintarModelos(); }
+    else if (ev.target.dataset.bmCampo === 'diametro') { estado.diametro = ev.target.value.trim(); pintarModelos(); }
   });
   document.addEventListener('change', (ev) => {
     if (ev.target.dataset && ev.target.dataset.bme && ev.target.tagName === 'SELECT') { cambioEditor(ev.target); return; }
