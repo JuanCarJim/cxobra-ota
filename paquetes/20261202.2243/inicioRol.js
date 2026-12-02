@@ -17,7 +17,8 @@
   const ROLES_MI_DIA = new Set(['encargadoObra', 'operario', 'encargadoMantenimiento', 'operarioMantenimiento', 'subcontrata', 'operarioSubcontrata', 'tecnicoQhse']);
   const tipoDeInicio = (rol) => (ROLES_MI_DIA.has(rol) ? 'dia' : 'obra');
 
-  const PM_HECHA = new Set(['enMarcha', 'hecha']);
+  /* 2-dic (JC): una PM «NO APTO» (estadoPM «conReservas») cuenta como hecha: se entrega igualmente. */
+  const PM_HECHA = new Set(['enMarcha', 'hecha', 'conReservas']);
   const DIA3 = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   const DIA_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const diaDe = (f) => new Date(`${f}T12:00:00`).getDay();
@@ -104,13 +105,16 @@
     const filas = ncr && ncr.ok && Array.isArray(ncr.filas) ? ncr.filas : null;
     const t = cx && cx.ok && cx.totales ? (cx.totalesConjuntos && cx.totalesConjuntos.conjuntos ? { ...cx.totales, ...cx.totalesConjuntos } : cx.totales) : null;
     let pruebas = null;
+    let seg = null;
     if (t) {
       const balanceo = Number(t.faltaBalanceo !== undefined ? t.faltaBalanceo : t.faltaEnsayo) || 0;
       const KPI_CX = (typeof window !== 'undefined' && window.KPI_CX) || (typeof require === 'function' ? require('../../shared/commissioning/kpiCx') : null);
       const estanq = t.pideEstanqueidad ? (KPI_CX ? KPI_CX.faltaEstanqueidad(t) : Number(t.faltaEstanqueidad) || 0) : 0;
       pruebas = balanceo + estanq;
+      /* 2-dic: sin balanceos pendientes, la cifra es toda de estanqueidad: su enlace abre ese filtro, no una lista vacía. */
+      if (!balanceo && estanq) seg = 'faltaEstanqueidad';
     }
-    return { incidencias: filas ? filas.filter((f) => f.activa && f.alcance === 'nuestra').length : null, pruebas };
+    return { incidencias: filas ? filas.filter((f) => f.activa && f.alcance === 'nuestra').length : null, pruebas, ...(seg ? { seg } : {}) };
   }
 
   /* ───────────────────────── HTML (sin tarjetas: filas finas) */
@@ -205,7 +209,7 @@
   function htmlCifras(c, h) {
     const celdas = [];
     if (c.incidencias !== null) celdas.push(`<a class="ini-kpi" href="#ncr" data-ir-filtro="ncr:abiertas"><b>${h.cifra(c.incidencias)}</b><span>incidencias abiertas</span></a>`);
-    if (c.pruebas !== null) celdas.push(`<a class="ini-kpi" href="#commissioning" data-ir-seg="faltaBalanceo"><b>${h.cifra(c.pruebas)}</b><span>pruebas pendientes</span></a>`);
+    if (c.pruebas !== null) celdas.push(`<a class="ini-kpi" href="#commissioning" data-ir-seg="${c.seg || 'faltaBalanceo'}"><b>${h.cifra(c.pruebas)}</b><span>pruebas pendientes</span></a>`);
     return celdas.length ? `<section class="ini-kpis" data-bloque-ini="cifras">${celdas.join('')}</section>` : '';
   }
 

@@ -504,7 +504,8 @@
 
   async function mandar(ruta, c, clave) {
     try {
-      const r = await C.postJson(ruta, c);
+      /* Ligero (1-dic-2026): vuelven los planos con sus bocas y los totales, no la ficha entera (11 s en el NCN). */
+      const r = await C.postJson(ruta, { ...c, ligero: true });
       return r;
     } catch (e) {
       if (AG && AG.sinRed(e)) {
@@ -576,7 +577,7 @@
     const ahora = AG.leer(clave);
     if (!ahora || JSON.stringify(ahora.cuerpo) === enviado) AG.olvidar(clave);
     const f = gancho.ficha();
-    if (r && r.ok && f && r.equipo && f.equipo.id === r.equipo.id && !capa) ponerGuardado(r);
+    if (r && r.ok && f && f.equipo.id === (r.ligero ? r.equipoId : r.equipo && r.equipo.id) && !capa) ponerGuardado(r);
     return true;
   }
 
@@ -610,6 +611,12 @@
       if (b.dataset.campo === 'clase') estado.claseTocada = true;
       pintar();
     }
+  });
+  /* La casilla de la hoja en la que se entra, a la vista por encima del teclado (acabada su animación). */
+  document.addEventListener('focusin', (ev) => {
+    const el = ev.target;
+    if (!capa || !el || !el.closest || !el.closest('.bm-datos') || !el.scrollIntoView) return;
+    setTimeout(() => { if (capa && document.activeElement === el) el.scrollIntoView({ block: 'center' }); }, 350);
   });
   /* Al teclear una medida: al teléfono ya, y al ordenador a los 0,8 s (sin botón). */
   document.addEventListener('input', (ev) => {
@@ -667,6 +674,11 @@
 .bm-cambiar { font-size: 12px; margin-left: 6px; }
 body.bm-abierta { overflow: hidden; }
 .bm-capa { position: fixed; inset: 0; z-index: 9000; background: var(--panel); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+/* 1-dic-2026 (JC en obra, «Nueva boca»: el teclado numérico tapaba la fila «Tipo» y su barra ∧ ∨ ✓ quedaba encima): con el
+   teclado abierto la hoja ocupa solo lo que se ve (carcasa.js: --vv-arriba y --vv-alto) y el plano se recoge; los datos
+   se desplazan dentro y la casilla que se escribe queda a la vista. */
+body.teclado .bm-capa { top: var(--vv-arriba, 0px); bottom: auto; height: var(--vv-alto, 100%); padding-bottom: 0; }
+body.teclado .bm-capa .bm-marco, body.teclado .bm-capa .bm-pista { display: none; }
 .bm-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--acento); }
 .bm-cabeza strong { font-size: 16px; }
 .bm-guardar { background: var(--acento-relleno); color: var(--sobre-relleno); border: 0; border-radius: 999px; padding: 7px 16px; font: inherit; font-weight: 700; }

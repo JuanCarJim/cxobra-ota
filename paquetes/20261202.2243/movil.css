@@ -873,7 +873,8 @@ details.grupo-lista[open] > summary { margin-bottom: 6px; }
    fila, parámetros en tabla y Sí/No/N/A pequeños dentro de la fila. */
 main:has(.densa) { max-width: 1040px; padding-top: 0; }
 .tag-fijo {
-  position: sticky; top: var(--alto-barra, 0px); z-index: 4;
+  /* Debajo de la cabecera también con el teclado abierto, que la baja --vv-arriba (1-dic-2026). */
+  position: sticky; top: calc(var(--alto-barra, 0px) + var(--vv-arriba, 0px)); z-index: 4;
   display: flex; align-items: center; gap: 8px; min-height: 40px;
   margin: 0 -20px 6px; padding: 4px 20px;
   background: var(--acento-relleno); color: var(--sobre-relleno);
@@ -2165,7 +2166,7 @@ input.mal { box-shadow: var(--sombra-campo), 0 0 0 3px var(--mal-fondo) !importa
 .densa.con-red { padding-bottom: 56px; }
 @media (min-width: 760px) {
   .bal-red { display: grid; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); gap: 0 12px; align-items: start; }
-  .bal-red-plano { position: sticky; top: calc(var(--alto-barra, 0px) + 52px); }
+  .bal-red-plano { position: sticky; top: calc(var(--alto-barra, 0px) + var(--vv-arriba, 0px) + 52px); }
   .bal-red .red-cx .plano-lienzo svg { max-height: 62vh; }
   .bal-red .red-cx.grande .plano-lienzo svg { height: 100%; }
   .bal-red-bocas > h3.banda { margin-top: 0; }
