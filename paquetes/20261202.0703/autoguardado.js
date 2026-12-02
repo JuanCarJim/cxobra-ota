@@ -90,6 +90,7 @@
   }
   /* Una foto recién elegida: ya guardada en el teléfono. */
   async function fotoNueva(archivo, extra = {}) {
+    archivo = await reducirFoto(archivo);
     let url = '';
     try { url = URL.createObjectURL(archivo); } catch { /* sin vista */ }
     return { ...extra, local: await guardarFoto(archivo), url, archivo };
@@ -187,7 +188,9 @@
       if (camara) i.setAttribute('capture', 'environment');
       else i.multiple = true;
       i.hidden = true;
-      i.onchange = () => { ok(Array.from(i.files || [])); i.remove(); };
+      cuandoCamara(ESPERA_CAMARA_MS);
+      i.onchange = () => { cuandoCamara(ESPERA_TRAS_FOTO_MS); ok(Array.from(i.files || [])); i.remove(); };
+      i.oncancel = () => { cuandoCamara(0); ok([]); i.remove(); };
       document.body.appendChild(i);
       i.click();
     });
@@ -301,24 +304,52 @@
    * (una del iPhone pasa de 3-5 MB a unos 300 KB: sube antes por 4G y entra en
    * el PDF). Si el teléfono no sabe reducirla, va tal cual.
    */
+  const LADO_FOTO = 1600;
+  const CALIDAD_FOTO = 0.75;
+  const reducidas = new WeakSet(); /* lo ya reducido no se vuelve a pasar por el lienzo */
   async function reducirFoto(archivo) {
+    if (!archivo || reducidas.has(archivo) || /pdf/i.test(archivo.type || '') || /\.pdf$/i.test(archivo.name || '')) return archivo;
+    let url = null; let lienzo = null;
     try {
-      const url = URL.createObjectURL(archivo);
-      const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = url; });
-      const lado = Math.max(img.naturalWidth, img.naturalHeight);
-      const k = Math.min(1, 1600 / lado);
-      const lienzo = document.createElement('canvas');
-      lienzo.width = Math.round(img.naturalWidth * k); lienzo.height = Math.round(img.naturalHeight * k);
+      /* createImageBitmap decodifica fuera del hilo y respeta la orientación; Image, de reserva. */
+      let img = null; let ancho; let alto;
+      if (typeof createImageBitmap === 'function') {
+        try { img = await createImageBitmap(archivo, { imageOrientation: 'from-image' }); ancho = img.width; alto = img.height; } catch { img = null; }
+      }
+      if (!img) {
+        url = URL.createObjectURL(archivo);
+        img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = url; });
+        ancho = img.naturalWidth; alto = img.naturalHeight;
+      }
+      const k = Math.min(1, LADO_FOTO / Math.max(ancho, alto));
+      lienzo = document.createElement('canvas');
+      lienzo.width = Math.round(ancho * k); lienzo.height = Math.round(alto * k);
       lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
-      URL.revokeObjectURL(url);
-      const blob = await new Promise((ok) => lienzo.toBlob(ok, 'image/jpeg', 0.82));
-      if (!blob || (blob.size >= archivo.size && /jpe?g/i.test(archivo.type))) return archivo;
-      return new File([blob], `${String(archivo.name || 'foto').replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });
-    } catch { return archivo; }
+      if (img.close) img.close();
+      const blob = await new Promise((ok) => lienzo.toBlob(ok, 'image/jpeg', CALIDAD_FOTO));
+      if (!blob || (blob.size >= archivo.size && /jpe?g/i.test(archivo.type))) { reducidas.add(archivo); return archivo; }
+      const f = new File([blob], `${String(archivo.name || 'foto').replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });
+      reducidas.add(f);
+      return f;
+    } catch { return archivo; } finally {
+      if (url) URL.revokeObjectURL(url);
+      if (lienzo) { lienzo.width = 0; lienzo.height = 0; } /* iOS no suelta la memoria del lienzo si no se vacía */
+    }
   }
 
+  /*
+   * LA CÁMARA ABIERTA (1-dic-2026, JC: «Cx tarda demasiado en poner una foto…
+   * se queda pillado»): al abrir la cámara la app pasa a segundo plano y se
+   * rehacía la copia entera de la base (cxobra/arranque.js) justo con la foto
+   * de 4-5 MB en memoria. Mientras la cámara está abierta y unos segundos
+   * después, ese volcado espera.
+   */
+  const ESPERA_CAMARA_MS = 5 * 60 * 1000;
+  const ESPERA_TRAS_FOTO_MS = 20 * 1000;
+  const cuandoCamara = (ms) => { try { window.CX_CAMARA_HASTA = ms ? Date.now() + ms : 0; } catch { /* sin ventana */ } };
+
   window.AUTOGUARDADO = {
-    reducirFoto,
+    reducirFoto, cuandoCamara, ESPERA_TRAS_FOTO_MS,
     guardar, leer, borrar, olvidar, guardarFoto, leerFoto, borrarFoto, fotoNueva, restaurarFotos, fotosParaGuardar,
     marca, pintarMarca, sinRed, alSalir, estadoNube, pintarNube, TEXTO_NUBE, TEXTO, elegirFotos, porLotes, verFoto, cerrarVisor, nuevoId,
   };

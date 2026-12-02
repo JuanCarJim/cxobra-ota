@@ -30,9 +30,24 @@
      La cabecera baja lo que se ha desplazado la vista, siempre arriba. */
   if (window.visualViewport) {
     const vv = window.visualViewport;
-    const ajustar = () => document.documentElement.style.setProperty('--vv-arriba', `${Math.max(0, Math.round(vv.offsetTop))}px`);
+    let puesto = null;
+    const ajustar = () => {
+      const v = Math.max(0, Math.round(vv.offsetTop));
+      if (v === puesto) return;
+      puesto = v;
+      document.documentElement.style.setProperty('--vv-arriba', `${v}px`);
+    };
     vv.addEventListener('resize', ajustar);
     vv.addEventListener('scroll', ajustar);
+    /* 1-dic-2026 (JC en obra, balanceo con el teclado numérico: la cabecera «salta a media pantalla»): el iPhone
+       no siempre avisa cuando la vista vuelve a su sitio (al mover la página con el teclado abierto, al cambiar de
+       casilla, al cerrarlo) y la cabecera se quedaba bajada con el valor viejo. Se vuelve a mirar también al mover
+       la página, al soltar el dedo y al entrar o salir de una casilla (y un poco después, acabada la animación). */
+    const luego = () => { ajustar(); setTimeout(ajustar, 350); };
+    window.addEventListener('scroll', ajustar, { passive: true });
+    document.addEventListener('touchend', luego, { passive: true });
+    document.addEventListener('focusin', luego);
+    document.addEventListener('focusout', luego);
     ajustar();
   }
   /* La barra se adapta a la pantalla (8-nov, JC): con el teclado abierto se oculta. */
@@ -245,7 +260,9 @@
       i.accept = 'image/*';
       if (camara) i.setAttribute('capture', 'environment');
       i.hidden = true;
-      i.onchange = () => { resolver((i.files && i.files[0]) || null); i.remove(); };
+      try { window.CX_CAMARA_HASTA = Date.now() + 5 * 60 * 1000; } catch { /* sin ventana */ }
+      i.onchange = () => { try { window.CX_CAMARA_HASTA = Date.now() + 20 * 1000; } catch { /* sin ventana */ } resolver((i.files && i.files[0]) || null); i.remove(); };
+      i.oncancel = () => { try { window.CX_CAMARA_HASTA = 0; } catch { /* sin ventana */ } resolver(null); i.remove(); };
       document.body.appendChild(i);
       i.click();
     });

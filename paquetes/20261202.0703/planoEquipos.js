@@ -352,6 +352,27 @@
   /* 14-nov: con la hoja abierta el plano acaba encima de ella; el zoom con botones se esconde mientras (se pellizca). */
   .cx-plano:has([data-pe-hoja]:not([hidden])) .pe-pie,.cx-plano:has([data-pe-hoja]:not([hidden])) .pe-leyenda{display:none}
   .cx-plano .pe-hoja{max-height:40vh;padding-top:8px}
+  /* 1-dic (JC en obra): la hoja asoma pegada abajo (~30 %) y sube con el asa; Cambiar datos y Mover, en «⋯». */
+  .cx-plano .pe-planta-et{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .cx-plano .pe-hoja{left:0;right:0;padding:0 12px 6px;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 -2px 10px rgba(8,50,60,.16)}
+  .cx-plano .pe-hoja:not(.arriba){max-height:42vh}
+  .cx-plano .pe-hoja.arriba{max-height:calc(60vh - var(--hueco-barra,104px) - env(safe-area-inset-bottom,0px))}
+  .cx-plano .pe-hoja-cab{position:sticky;top:0;z-index:2;background:var(--panel)}
+  .cx-plano .pe-asa{display:block;width:100%;height:18px;margin:0;padding:0;border:0;background:none;cursor:grab}
+  .cx-plano .pe-asa::before{content:"";display:block;width:38px;height:4px;margin:7px auto;border-radius:2px;background:var(--borde)}
+  .cx-plano .pe-menu{position:relative;flex:none}
+  .cx-plano .pe-menu>summary{list-style:none;display:flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;font-size:20px;line-height:1;color:var(--textoTenue);cursor:pointer}
+  .cx-plano .pe-menu>summary::-webkit-details-marker{display:none}
+  .cx-plano .pe-menu .pe-cambiar{position:absolute;right:0;top:100%;z-index:3;display:flex;flex-direction:column;gap:4px;min-width:180px;margin:0;padding:6px;background:var(--panel);border:1px solid var(--borde);border-radius:10px;box-shadow:0 4px 14px rgba(8,50,60,.18)}
+  .cx-plano .pe-menu .pe-cambiar .boton{width:100%;margin:0}
+  .cx-plano .pe-inc-linea{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;margin:0;padding:0;border:0;background:none;font:inherit;font-size:14px;text-align:left;color:var(--incidenciaTexto);cursor:pointer}
+  .cx-plano .pe-inc-linea>span:last-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cx-plano .pe-inc-linea b{flex:none;text-decoration:underline}
+  .cx-plano .pe-inc-linea.incTerceros{color:var(--incTerceros)}.cx-plano .pe-inc-linea.incResuelta{color:var(--incResuelta)}
+  .cx-plano .pe-falta-linea{margin:0;min-height:24px;font-size:13.5px;color:var(--textoTenue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cx-plano .pe-hoja .pe-ficha-completa{margin:6px 0 0}
+  .cx-plano .pe-ver-mas{display:block;width:100%;min-height:34px;margin:0;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--acento-fuerte)}
+  .cx-plano .pe-hoja-resto[hidden]{display:none}
   .cx-plano .pe-hoja .fila-principal strong{flex:1 1 auto;min-width:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
   .cx-plano .pe-hoja .fila-principal .chip{flex:none;white-space:nowrap;font-size:13px}
   .cx-plano .pe-hoja .pe-sala-cod{display:inline;margin-left:6px}
@@ -967,6 +988,7 @@
       : (e.falta && e.falta.length ? `Le falta: ${e.falta.slice(0, 2).map(esc).join(', ')}${e.falta.length > 2 ? ` y ${e.falta.length - 2} más` : ''}.` : '');
     const rol = e.conjunto ? `${e.papel === 'UE' ? 'Exterior' : 'Interior'} de ${esc(e.conjunto)}` : '';
     const acc = Array.isArray(e.acciones) ? e.acciones : [];
+    if (compacto) return hojaCxHtml(e, p, { cambiar, movido, que, falta, rol, acc });
     return `<div class="fila-principal"><strong class="cifra">${e.papel ? `<em>${esc(e.papel)}</em> ` : ''}${esc(e.tag)}</strong>
         <span class="chip" title="${esc(NOMBRE[bq(e)])}"><i class="pe-punto bq-punto-${bq(e)}"></i> ${esc(compacto ? (CORTO[bq(e)] || NOMBRE[bq(e)]) : NOMBRE[bq(e)])}</span>
         <button class="cierra" data-pe-cerrar aria-label="Cerrar">×</button></div>
@@ -988,6 +1010,54 @@
       ${vidaHtml(e)}
       ${hojasEstadoHtml(e, acc)}
       ${!datos.conCommissioning && datos.puedeEditar === false ? '<div class="sub tenue">Solo lectura.</div>' : ''}`;
+  }
+
+  /* LA HOJA DEL EQUIPO EN LA PESTAÑA CX (1-dic-2026, JC en obra: «agobia tanta cosa en una pantalla de móvil»). Asoma abajo
+     con lo justo: TAG y estado (con «⋯» para Cambiar datos y Mover), UNA línea con la incidencia o lo que le falta, el
+     conjunto si lo forma y «Ficha completa». Lo demás (las mismas piezas de siempre), al arrastrarla hacia arriba. */
+  let hojaArriba = false; let hojaDe = null;
+  function incLinea(e) {
+    const ab = (e.incidencias || []).filter(Boolean);
+    const xs = ab.length ? ab : (e.resueltas || []).filter(Boolean);
+    if (!xs.length) return '';
+    const ter = ab.length > 0 && ab.every((i) => i.terceros);
+    const tono = !ab.length ? 'incResuelta' : ter ? 'incTerceros' : 'incidencia';
+    const i = xs[0];
+    const t0 = String(i.titulo || ''); const pre = `${e.tag || ''} · `;
+    const titulo = e.tag && t0.startsWith(pre) ? t0.slice(pre.length) : t0;
+    const texto = xs.length > 1 ? `${xs.length} incidencias ${ab.length ? `abiertas${ter ? ' de terceros' : ''}` : 'resueltas: falta tomar los datos'}`
+      : [titulo, !ab.length ? 'falta tomar los datos' : i.terceros ? (i.empresa ? `de terceros: ${i.empresa}` : 'de terceros') : ''].filter(Boolean).join(' · ');
+    return `<button type="button" class="pe-inc-linea ${tono}" ${xs.length === 1 ? `data-pes-incidencia="${esc(i.id)}"` : 'data-pe-asa'}><span class="pesPunto ${tono}" aria-hidden="true">!</span>${xs.length === 1 ? `<b>${esc(i.codigo || 'Incidencia')}</b> ` : ''}<span>${esc(texto)}</span></button>`;
+  }
+  function hojaCxHtml(e, p, { cambiar, movido, que, falta, rol, acc }) {
+    const menu = cambiar ? `<details class="pe-menu"><summary aria-label="Más acciones: cambiar datos o mover">⋯</summary>${cambiar}</details>` : '';
+    const linea = incLinea(e) || (falta ? `<div class="pe-falta-linea">${falta}</div>` : '');
+    return `<div class="pe-hoja-cab" data-pe-asa-zona><button type="button" class="pe-asa" data-pe-asa aria-label="${hojaArriba ? 'Bajar la hoja' : 'Ver todos los datos del equipo'}" aria-expanded="${hojaArriba}"></button>
+      <div class="fila-principal"><strong class="cifra">${e.papel ? `<em>${esc(e.papel)}</em> ` : ''}${esc(e.tag)}</strong>
+        <span class="chip" title="${esc(NOMBRE[bq(e)])}"><i class="pe-punto bq-punto-${bq(e)}"></i> ${esc(CORTO[bq(e)] || NOMBRE[bq(e)])}</span>
+        ${menu}<button class="cierra" data-pe-cerrar aria-label="Cerrar">×</button></div></div>
+      ${linea}
+      ${movido}
+      ${e.miembros && e.miembros.length > 1 ? conjuntoHtml(e) : ''}
+      ${ubicarHojaHtml(e, p)}
+      ${datos.conCommissioning ? '<button class="boton pe-ficha-completa" data-pe-accion="equipo">Ficha completa ›</button>' : ''}
+      <button type="button" class="pe-ver-mas" data-pe-asa>${hojaArriba ? 'Ver menos ▾' : 'Ver todos los datos ▴'}</button>
+      <div class="pe-hoja-resto"${hojaArriba ? '' : ' hidden'}>
+      ${incidenciasHtml(e)}
+      <div class="sub">${que ? esc(que) : ''}</div>
+      <div class="sub" data-pe-sala-hoja>${salaHtml(e.sala)}${p.planta ? ` <span class="tenue">· ${esc(p.planta)}</span>` : ''}</div>
+      ${alimentacionHtml(e)}
+      ${pistasHtml(e, p)}
+      ${e.marcasDF && e.marcasDF.ok && window.RECEPCION_DF ? window.RECEPCION_DF.htmlPanel(e.marcasDF) : ''}
+      ${e.miembros && e.miembros.length > 1 ? '' : (rol ? `<div class="sub">${rol}</div>` : '')}
+      ${falta && incLinea(e) ? `<div class="falta">${falta}</div>` : ''}
+      ${documentosEquipoHtml(e)}
+      ${proyectoEquipoHtml(e)}
+      ${window.PLANO_FOTOS ? window.PLANO_FOTOS.hueco(e) : ''}
+      ${p.plano && e.x === null ? '<div class="sub tenue">No está en el plano.</div>' : ''}
+      ${vidaHtml(e)}
+      ${hojasEstadoHtml(e, acc)}
+      ${!datos.conCommissioning && datos.puedeEditar === false ? '<div class="sub tenue">Solo lectura.</div>' : ''}</div>`;
   }
 
   const casaMat = (m, q) => !q || [m.tag, m.codigo, m.sala, m.numSerie, m.tipoNombre, m.modelo].some((v) => String(v || '').toLowerCase().includes(q));
@@ -1123,8 +1193,11 @@
     const m = materialElegido();
     if (moviendo && (!equipoElegido() || equipoElegido().id !== moviendo.id)) acabarMover();
     if (editando && (!equipoElegido() || equipoElegido().id !== editando)) editando = null;
+    const de = (equipoElegido() || {}).id || null;
+    if (de !== hojaDe) { hojaDe = de; hojaArriba = false; }
     h.innerHTML = m ? hojaMaterial(m) : (p ? hojaHtml(p) : '');
     h.hidden = !equipoElegido() && !m;
+    h.classList.toggle('arriba', compacto && (hojaArriba || Boolean(editando)));
     ajustarMarco();
     pedirFicha();
   }
@@ -1259,8 +1332,9 @@
     /* 22-nov (revisión UI/UX): los chips de color, incidencias y tipo iban en 2-3 renglones sobre el plano; ahora, plegados en «Filtros»
        (con cuántos hay activos) en la misma fila que la planta, y el panel flota sobre el plano sin empujarlo. */
     const nFiltros = ocultos.size + (soloInc ? 1 : 0) + (soloRes ? 1 : 0) + (soloTer ? 1 : 0) + (soloTipo ? 1 : 0) + (colorRdf ? 1 : 0);
-    const filtrosCx = p.equipos.length ? `<details class="pe-filtros" data-pe-filtros${verFiltros ? ' open' : ''}><summary aria-label="Filtros${nFiltros ? `: ${nFiltros} activos` : ''}">Filtros${nFiltros ? ` <b>${cifra(nFiltros)}</b>` : ''}</summary><div class="pe-leyenda pe-una-fila" role="group" aria-label="Estados">${botonRdf}${ordenV().filter((k) => cuentaV(k) > 0 || ocultos.has(k)).map((k) => `<button data-pe-color="${k}" aria-pressed="${!ocultos.has(k)}" title="${esc(NOMBRE[k])}"><i class="pe-punto bq-punto-${k}"></i>${esc(CORTO[k] || NOMBRE[k])} <b>${cifra(cuentaV(k))}</b></button>`).join('')}${chipInc(p)}${selTipo(p)}</div></details>` : '';
-    const desplegable = `<div class="pe-planta-sel"><label>Planta <select data-pe-planta-sel aria-label="Planta">${(ops.length ? ops : [p]).map((x) => `<option value="${esc(x.planta || '')}"${(x.planta || '') === (p.planta || '') ? ' selected' : ''}>${esc(etiqueta(x))} · ${x.ifc ? `${cifra(nIfc(x))} de ${cifra(nEquipos(x))} en el modelo` : `sin IFC · ${cifra(nEquipos(x))} equipos`}</option>`).join('')}</select></label>${p.esIfc || !p.plano ? '' : '<span class="pe-sin-ifc" data-pe-sin-ifc>Falta el IFC: plano PDF</span>'}${filtrosCx}${selPM}</div>`;
+    const filtrosCx = p.equipos.length ? `<details class="pe-filtros" data-pe-filtros${verFiltros ? ' open' : ''}><summary aria-label="Filtros${nFiltros ? `: ${nFiltros} activos` : ''}">Filtros${nFiltros ? ` <b>${cifra(nFiltros)}</b>` : ''}</summary><div class="pe-leyenda pe-una-fila" role="group" aria-label="Estados">${botonRdf}${ordenV().filter((k) => cuentaV(k) > 0 || ocultos.has(k)).map((k) => `<button data-pe-color="${k}" aria-pressed="${!ocultos.has(k)}" title="${esc(NOMBRE[k])}"><i class="pe-punto bq-punto-${k}"></i>${esc(CORTO[k] || NOMBRE[k])} <b>${cifra(cuentaV(k))}</b></button>`).join('')}${chipInc(p)}${selTipo(p)}${selPM}</div></details>` : '';
+    /* 1-dic (JC en obra): dos filas de mandos como mucho; «PM planificada» va dentro de «Filtros». */
+    const desplegable = `<div class="pe-planta-sel"><label><span class="pe-planta-et">Planta</span> <select data-pe-planta-sel aria-label="Planta">${(ops.length ? ops : [p]).map((x) => `<option value="${esc(x.planta || '')}"${(x.planta || '') === (p.planta || '') ? ' selected' : ''}>${esc(etiqueta(x))} · ${x.ifc ? `${cifra(nIfc(x))} de ${cifra(nEquipos(x))} en el modelo` : `sin IFC · ${cifra(nEquipos(x))} equipos`}</option>`).join('')}</select></label>${p.esIfc || !p.plano ? '' : '<span class="pe-sin-ifc" data-pe-sin-ifc>Falta el IFC: plano PDF</span>'}${filtrosCx}${filtrosCx ? '' : selPM}</div>`;
     const nRev = p.plano ? p.equipos.filter((x) => x.revisar).length : 0;
     const masDentro = `${p.equipos.length ? leyendaColores(p, cuentaV) : ''}${p.plano && p.equipos.length ? leyendaIconos(p) : ''}
       ${p.plano ? leyendaFormas(p) : ''}
@@ -1342,6 +1416,7 @@
        los botones de zoom se esconden mientras (se acerca con los dedos) y el encaje no cambia (sin saltos). */
     const hoja = $raiz.querySelector('[data-pe-hoja]');
     const conHoja = Boolean(hoja && !hoja.hidden && hoja.offsetHeight);
+    if (conHoja && hoja.classList.contains('arriba')) return;
     const limite = conHoja ? hoja.getBoundingClientRect().top - 6 : pb > 0 ? pb : window.innerHeight - (parseFloat(raiz.getPropertyValue('--hueco-barra')) || 0);
     const pie = $raiz.querySelector('.pe-pie');
     const debajo = conHoja ? 0 : (pie ? pie.offsetHeight + 4 : 0) + 8;
@@ -1358,7 +1433,8 @@
     /* 22-nov (revisión UI/UX): un plano ancho (N00) quedaba en ~210 px de 844; ahora el marco no baja de la mitad de la pantalla
        (52 %) cuando hay sitio, con el dibujo centrado (el .pe-lienzo es margin:auto). Con la hoja del equipo abierta no cambia. */
     const mitad = conHoja ? 0 : Math.round(window.innerHeight * 0.52);
-    const alto = delDibujo > 0 ? Math.min(libre, Math.max(conHoja ? 140 : 180, delDibujo, mitad)) : libre;
+    /* 1-dic (JC en obra: «el plano es lo importante en el móvil»): en Cx el marco llena todo el alto libre, sin hueco debajo. */
+    const alto = compacto ? libre : delDibujo > 0 ? Math.min(libre, Math.max(conHoja ? 140 : 180, delDibujo, mitad)) : libre;
     marco.style.height = `${alto}px`;
     if (conHoja) return;
     const cw = marco.clientWidth; const ch = marco.clientHeight;
@@ -1897,6 +1973,19 @@
     if (df && df.value) guardarEntregaDF(df.dataset.peEntregaDf, df.value);
   });
 
+  /* La hoja de Cx se sube arrastrando su cabecera hacia arriba y se baja hacia abajo (1-dic). */
+  let asaY = null;
+  document.addEventListener('touchstart', (ev) => {
+    const z = ev.target.closest && ev.target.closest('[data-pe-asa-zona]');
+    asaY = z && $raiz && $raiz.contains(z) && ev.touches.length === 1 ? ev.touches[0].clientY : null;
+  }, { passive: true });
+  document.addEventListener('touchend', (ev) => {
+    if (asaY === null || !ev.changedTouches.length) return;
+    const dy = ev.changedTouches[0].clientY - asaY; asaY = null;
+    if (Math.abs(dy) < 25 || (dy < 0) === hojaArriba) return;
+    hojaArriba = dy < 0; mostrarHoja();
+  }, { passive: true });
+
   document.addEventListener('submit', (ev) => {
     const f = ev.target.closest && ev.target.closest('[data-pe-edita]');
     if (!f || !$raiz || !$raiz.contains(f)) return;
@@ -1906,6 +1995,7 @@
 
   document.addEventListener('click', (ev) => {
     if (!$raiz || !$raiz.contains(ev.target) || !datos) return;
+    if (ev.target.closest('[data-pe-asa]')) { hojaArriba = !hojaArriba; mostrarHoja(); return; }
     if (ev.target.closest('[data-pe-editar]')) { const e = equipoElegido(); if (e) { editando = e.id; acabarMover(); mostrarHoja(); const i = $raiz.querySelector('[data-pe-edita] input[name=tag]'); if (i) i.focus(); } return; }
     if (ev.target.closest('[data-pe-edita-cancelar]')) { editando = null; mostrarHoja(); return; }
     if (ev.target.closest('[data-pe-mover]')) { empezarMover(equipoElegido()); return; }
