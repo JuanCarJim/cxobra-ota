@@ -6180,6 +6180,24 @@ globalThis.CX_VARIANTE="cxobra";
           pet.onerror = () => mal(pet.error);
         });
       }
+      var REINTENTOS = 2;
+      var ESPERA_REINTENTO_MS = 150;
+      async function reintentando(fn) {
+        for (let n = 0; ; n++) {
+          try {
+            return await fn();
+          } catch (e) {
+            if (n >= REINTENTOS) throw e;
+            console.error(`IndexedDB: ${e && e.message}; se reintenta (${n + 1}/${REINTENTOS}).`);
+            try {
+              if (db) db.close();
+            } catch {
+            }
+            db = null;
+            await new Promise((r) => setTimeout(r, ESPERA_REINTENTO_MS * (n + 1)));
+          }
+        }
+      }
       async function op(almacen2, modo, fn) {
         const d = await abrir();
         return new Promise((ok, mal) => {
@@ -6218,11 +6236,11 @@ globalThis.CX_VARIANTE="cxobra";
         });
       }
       async function cargarBase() {
-        const r = await op("base", "readonly", (s) => s.get(CLAVE));
-        diario.firma = await op("base", "readonly", (s) => s.get(CLAVE_FIRMA)) || null;
+        const r = await reintentando(() => op("base", "readonly", (s) => s.get(CLAVE)));
+        diario.firma = await reintentando(() => op("base", "readonly", (s) => s.get(CLAVE_FIRMA))) || null;
         let entradas = [];
         try {
-          entradas = await todasDelDiario();
+          entradas = await reintentando(todasDelDiario);
         } catch (e) {
           console.error("No se pudo leer el diario:", e);
         }
@@ -6304,7 +6322,10 @@ globalThis.CX_VARIANTE="cxobra";
         await guardarPronto(base, opciones);
         while (enCurso) await enCurso;
       }
-      async function cargarArchivos() {
+      function cargarArchivos() {
+        return reintentando(cargarArchivosUna);
+      }
+      async function cargarArchivosUna() {
         const d = await abrir();
         return new Promise((ok, mal) => {
           const fuera = [];
@@ -11941,7 +11962,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var CONFIG = require_ota();
-      var VERSION = true ? "20261201.1610" : "0";
+      var VERSION = true ? "20261202.0841" : "0";
       var URL_OTA = "" ? "" : CONFIG.url;
       var CANAL = "produccion" ? "produccion" : CONFIG.canal;
       var CLAVE = "cxobra.ota";
@@ -48420,6 +48441,50 @@ ${a.texto}` : a.texto;
         }
       }
       module.exports = { PROCESOS, registrar, medir, porObra };
+    }
+  });
+
+  // electron/db/marcaCambios.js
+  var require_marcaCambios = __commonJS({
+    "electron/db/marcaCambios.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      function marcaDeCambios(db) {
+        if (db && typeof db.cambiosDeDatos === "function") {
+          try {
+            return `datos|${db.cambiosDeDatos()}`;
+          } catch {
+            return null;
+          }
+        }
+        try {
+          const v = db.prepare("PRAGMA data_version").get();
+          const c = db.prepare("SELECT total_changes() AS c").get();
+          const internas = Number(db.__escriturasInternas || 0);
+          const cambiosInternos = Number(db.__cambiosInternos || 0);
+          const propios = typeof db.cambiosTotales === "function" ? db.cambiosTotales() - internas : "";
+          if (!v || !c) return null;
+          return `${Object.values(v)[0]}|${c.c - cambiosInternos}|${propios}`;
+        } catch {
+          return null;
+        }
+      }
+      var recordados = /* @__PURE__ */ new WeakMap();
+      function recordar(repo, sesion, clave, calcular) {
+        const marca = repo && repo.db ? marcaDeCambios(repo.db) : null;
+        if (!marca || typeof repo !== "object") return calcular();
+        let m = recordados.get(repo);
+        if (!m || m.marca !== marca) {
+          m = { marca, valores: /* @__PURE__ */ new Map() };
+          recordados.set(repo, m);
+        }
+        const k = `${sesion && sesion.personaId}|${sesion && sesion.rol}|${JSON.stringify(sesion && sesion.soloObras || null)}|${clave}`;
+        if (m.valores.has(k)) return m.valores.get(k);
+        const v = calcular();
+        if (marcaDeCambios(repo.db) === marca) m.valores.set(k, v);
+        return v;
+      }
+      module.exports = { marcaDeCambios, recordar };
     }
   });
 
@@ -85606,50 +85671,6 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // electron/db/marcaCambios.js
-  var require_marcaCambios = __commonJS({
-    "electron/db/marcaCambios.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      function marcaDeCambios(db) {
-        if (db && typeof db.cambiosDeDatos === "function") {
-          try {
-            return `datos|${db.cambiosDeDatos()}`;
-          } catch {
-            return null;
-          }
-        }
-        try {
-          const v = db.prepare("PRAGMA data_version").get();
-          const c = db.prepare("SELECT total_changes() AS c").get();
-          const internas = Number(db.__escriturasInternas || 0);
-          const cambiosInternos = Number(db.__cambiosInternos || 0);
-          const propios = typeof db.cambiosTotales === "function" ? db.cambiosTotales() - internas : "";
-          if (!v || !c) return null;
-          return `${Object.values(v)[0]}|${c.c - cambiosInternos}|${propios}`;
-        } catch {
-          return null;
-        }
-      }
-      var recordados = /* @__PURE__ */ new WeakMap();
-      function recordar(repo, sesion, clave, calcular) {
-        const marca = repo && repo.db ? marcaDeCambios(repo.db) : null;
-        if (!marca || typeof repo !== "object") return calcular();
-        let m = recordados.get(repo);
-        if (!m || m.marca !== marca) {
-          m = { marca, valores: /* @__PURE__ */ new Map() };
-          recordados.set(repo, m);
-        }
-        const k = `${sesion && sesion.personaId}|${sesion && sesion.rol}|${JSON.stringify(sesion && sesion.soloObras || null)}|${clave}`;
-        if (m.valores.has(k)) return m.valores.get(k);
-        const v = calcular();
-        if (marcaDeCambios(repo.db) === marca) m.valores.set(k, v);
-        return v;
-      }
-      module.exports = { marcaDeCambios, recordar };
-    }
-  });
-
   // shared/commissioning/firmasDelDia.js
   var require_firmasDelDia = __commonJS({
     "shared/commissioning/firmasDelDia.js"(exports, module) {
@@ -85686,16 +85707,21 @@ ${subtitulo}`, c[5]] : c.slice())]);
           if (t === d) return "vale";
           return t < d ? "antes" : "despues";
         }
-        function filasFuera(filas, conjuntoDe = (id) => id, tomaDe = () => null, balanceoDe = () => []) {
+        function filasFuera(filas, conjuntoDe = (id) => id, tomaDe = () => null, balanceoDe = () => [], origenDe = () => null) {
           const grupos = /* @__PURE__ */ new Map();
+          const fuera = /* @__PURE__ */ new Set();
+          const motivos = /* @__PURE__ */ new Map();
           for (const f of filas || []) {
             if (!f || !CONFORMIDAD.has(f.rol) || !String(f.imagen || "").trim()) continue;
+            if (origenDe(f.equipoId) === "sharepoint") {
+              fuera.add(f.id);
+              motivos.set(f.id, { motivo: "importada", diaFirma: null, fechaToma: dia(tomaDe(f.equipoId)) });
+              continue;
+            }
             const k = `${f.rol}|${f.imagen}`;
             if (!grupos.has(k)) grupos.set(k, []);
             grupos.get(k).push(f);
           }
-          const fuera = /* @__PURE__ */ new Set();
-          const motivos = /* @__PURE__ */ new Map();
           for (const g of grupos.values()) {
             if (new Set(g.map((f) => conjuntoDe(f.equipoId))).size < 2) continue;
             const D = diaDeFirma(g);
@@ -85703,6 +85729,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
               const fechaToma = dia(tomaDe(f.equipoId));
               let motivo = veredicto(D, fechaToma);
               let diaFirma = D;
+              if ((motivo === "antes" || motivo === "despues") && origenDe(f.equipoId) === "app") motivo = "vale";
               if (motivo !== "vale") {
                 const balanceo = new Set((balanceoDe(f.equipoId) || []).map(dia).filter(Boolean));
                 const propia = dia(f.fecha);
@@ -85718,6 +85745,54 @@ ${subtitulo}`, c[5]] : c.slice())]);
           return { fuera, motivos };
         }
         return { CONFORMIDAD, diaDeFirma, veredicto, filasFuera };
+      });
+    }
+  });
+
+  // shared/commissioning/origenToma.js
+  var require_origenToma = __commonJS({
+    "shared/commissioning/origenToma.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function(raiz, fabrica) {
+        const api = fabrica();
+        if (typeof module === "object" && module.exports) module.exports = api;
+        if (raiz) raiz.ORIGEN_TOMA = api;
+      })(typeof window !== "undefined" ? window : null, function() {
+        const ORIGENES = /* @__PURE__ */ new Set(["app", "sharepoint"]);
+        const NO_ES_MEDIR = /* @__PURE__ */ new Set(["equipo", "plantilla", "importacion", "fichaTecnica", "proyecto", "prueba"]);
+        const objeto = (d) => {
+          if (d && typeof d === "object") return d;
+          try {
+            const o = JSON.parse(String(d || ""));
+            return o && typeof o === "object" ? o : {};
+          } catch (_e) {
+            return {};
+          }
+        };
+        const lleno = (x) => x !== void 0 && x !== null && x !== "";
+        function de(datos) {
+          const o = (objeto(datos).cabecera || {}).origenToma;
+          return ORIGENES.has(o) ? o : null;
+        }
+        function medidos(datos) {
+          const r = {};
+          const v = objeto(datos).valores || {};
+          for (const c of Object.keys(v)) {
+            const x = v[c];
+            if (!x || typeof x !== "object" || NO_ES_MEDIR.has(x.o || "manual")) continue;
+            if (lleno(x.m) || lleno(x.v)) r[c] = `${lleno(x.v) ? x.v : ""}|${lleno(x.m) ? x.m : ""}`;
+          }
+          return r;
+        }
+        function alGuardar(antes, despues, deLaApp) {
+          const previo = de(antes);
+          if (!deLaApp) return previo;
+          const a = medidos(antes);
+          const b = medidos(despues);
+          return Object.keys(b).some((c) => b[c] !== a[c]) ? "app" : previo;
+        }
+        return { ORIGENES, de, medidos, alGuardar };
       });
     }
   });
@@ -86703,6 +86778,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
         imagen: f.imagen
       });
       var FDIA = require_firmasDelDia();
+      var ORIGEN_TOMA = require_origenToma();
       var CONFORMIDAD = FDIA.CONFORMIDAD;
       var copiadasPorObra = /* @__PURE__ */ new WeakMap();
       function firmasCopiadas(repo, sesion, obraId) {
@@ -86731,14 +86807,37 @@ ${subtitulo}`, c[5]] : c.slice())]);
         const tomaDe = (id) => unidades(id).map((u) => tomas.get(u)).filter(Boolean).sort()[0] || null;
         const balanceos = filas.length ? indiceBalanceo(repo, obraId) : /* @__PURE__ */ new Map();
         const balanceoDe = (id) => unidades(id).flatMap((u) => balanceos.get(u) || []);
-        const r = FDIA.filasFuera(filas, (id) => unidades(id)[0], tomaDe, balanceoDe);
+        const origenDe = (id) => {
+          const os = unidades(id).map((u) => tomas.origen ? tomas.origen.get(u) : null);
+          return os.includes("app") ? "app" : os.includes("sharepoint") ? "sharepoint" : null;
+        };
+        const r = FDIA.filasFuera(filas, (id) => unidades(id)[0], tomaDe, balanceoDe, origenDe);
         if (marca && repo && typeof repo === "object") {
           porObra.set(obraId, { marca, r });
           copiadasPorObra.set(repo, porObra);
         }
         return r;
       }
+      var tomasPorObra = /* @__PURE__ */ new WeakMap();
       function indiceToma(repo, sesion, obraId) {
+        let marca = null;
+        try {
+          marca = marcaDeCambios(repo.db);
+        } catch {
+          marca = null;
+        }
+        const clave = `${obraId}|${sesion && sesion.personaId}|${sesion && sesion.rol}`;
+        const porObra = repo && typeof repo === "object" && tomasPorObra.get(repo) || /* @__PURE__ */ new Map();
+        const ya = porObra.get(clave);
+        if (marca && ya && ya.marca === marca) return ya.indice;
+        const indice = indiceTomaLeido(repo, sesion, obraId);
+        if (marca && repo && typeof repo === "object") {
+          porObra.set(clave, { marca, indice });
+          tomasPorObra.set(repo, porObra);
+        }
+        return indice;
+      }
+      function indiceTomaLeido(repo, sesion, obraId) {
         const FPM = require_fechaPM();
         let filas = [];
         try {
@@ -86747,6 +86846,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           filas = [];
         }
         const porEquipo = /* @__PURE__ */ new Map();
+        const origen = /* @__PURE__ */ new Map();
         const fechaDe = require_fichasPM().diasDeToma(repo, filas);
         for (const f of filas) {
           const m = /^equipo:(.+)$/.exec(llano(f.clave));
@@ -86754,13 +86854,32 @@ ${subtitulo}`, c[5]] : c.slice())]);
           if (!eq) continue;
           if (!porEquipo.has(eq)) porEquipo.set(eq, []);
           porEquipo.get(eq).push({ clase: "fichaPM", fichaId: f.id, estado: f.estado });
+          const o = ORIGEN_TOMA.de(f.datos);
+          if (o && origen.get(eq) !== "app") origen.set(eq, o);
         }
         const indice = /* @__PURE__ */ new Map();
+        indice.origen = origen;
         for (const [eq, fichas] of porEquipo) {
           const t = FPM.tomaDeFichas(fichas, (id) => fechaDe.get(id) || null).fechaToma;
           if (t) indice.set(eq, t);
         }
         return indice;
+      }
+      function origenDeToma(repo, sesion, obraId, ids) {
+        const origen = indiceToma(repo, sesion, obraId).origen;
+        const os = (ids || []).map((u) => origen.get(u));
+        return os.includes("app") ? "app" : os.includes("sharepoint") ? "sharepoint" : null;
+      }
+      function equiposSinFirmar(repo, sesion, obraId) {
+        const tomas = indiceToma(repo, sesion, obraId);
+        const conjuntos = indiceConjuntos(repo, sesion, obraId);
+        const r = /* @__PURE__ */ new Set();
+        for (const [eq, o] of tomas.origen) {
+          if (o !== "sharepoint") continue;
+          const ids = conjuntos.get(eq) || [eq];
+          if (!ids.some((u) => tomas.origen.get(u) === "app")) for (const u of ids) r.add(u);
+        }
+        return r;
       }
       function indiceBalanceo(repo, obraId) {
         const indice = /* @__PURE__ */ new Map();
@@ -86973,6 +87092,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
           return { ok: false, error: "Mantenimiento solo firma la casilla MANTENIMIENTO." };
         }
         const ids = unidadesDelConjunto(repo, sesion, eq);
+        if (!quitar && origenDeToma(repo, sesion, eq.obraId, ids) === "sharepoint") {
+          return { ok: false, error: "La puesta en marcha de este equipo viene de las hojas del SharePoint: se firma cuando la hagamos nosotros en la app." };
+        }
         const previas = filasDe(repo, sesion, ids).filter((f) => f.rol === rol);
         if (quitar) {
           for (const f of previas) repo.borrar("firmasEquipo", sesion, f.id, { verbo: "editar" });
@@ -87166,7 +87288,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
         repo.crear("firmasEquipo", sesion, { obraId: eq.obraId, equipoId: eq.id, rol: "jefeObra", nombre: g.nombre, cargo: null, imagen: g.imagen, fecha }, { verbo: "editar" });
         return { ok: true, hecho: "puesta" };
       }
-      module.exports = { firmasDeHojaMarcada, firmasCopiadas, firmasFueraDeObra, ROLES, PAPELES, CARGOS, rotuloCargo, firmar, firmasDeEquipo, firmasDeEquipos, equiposConFirmas, firmasDeClave, paraPdf, conFechaPM, fechaIntervencion, fechaPuestaMarchaDe, bytesDeImagen, unidadesDelConjunto, fechaDelTrabajo, firmaGuardada, firmaPropia, nombreDeSesion, imagenAFirmar, ponerFirmaTecnico, autorDelTrazo, quienPusoLaImagen, mismaFecha, fechaDelTecnico };
+      module.exports = { equiposSinFirmar, firmasDeHojaMarcada, firmasCopiadas, firmasFueraDeObra, ROLES, PAPELES, CARGOS, rotuloCargo, firmar, firmasDeEquipo, firmasDeEquipos, equiposConFirmas, firmasDeClave, paraPdf, conFechaPM, fechaIntervencion, fechaPuestaMarchaDe, bytesDeImagen, unidadesDelConjunto, fechaDelTrabajo, firmaGuardada, firmaPropia, nombreDeSesion, imagenAFirmar, ponerFirmaTecnico, autorDelTrazo, quienPusoLaImagen, mismaFecha, fechaDelTecnico };
       module.exports.filasValidas = filasValidas;
       module.exports.indiceBalanceo = indiceBalanceo;
     }
@@ -151842,8 +151964,8 @@ ${reglas}`;
       var FICHA = (cod) => `https://sede.xunta.gal/detalle-procedemento?codtram=${cod}`;
       var ANEXO = (id, nombre) => `https://sede.xunta.gal/doc-invia/rest/anexos/${id}/${encodeURIComponent(nombre)}`;
       var HOY = "2026-11-05";
-      var HOY_RITE = "2026-11-30";
-      var HOY_BT = "2026-11-30";
+      var HOY_RITE = "2026-12-02";
+      var HOY_BT = "2026-12-02";
       var C = "ProcedimientoXunta[0].IN622B_Boletin[0].";
       var BT = "ProcedimientoXunta[0].IN614C_Boletin[0].";
       var MTD = "ProcedimientoXunta[0].IN614C_Memoria[0].";
@@ -152532,7 +152654,7 @@ ${reglas}`;
           url: P.bt,
           formato: "acroform",
           archivo: null,
-          vigencia: "no descargable 05-11-2026 (la ficha IAPA 13 pide el certificado \xABseg\xFAn modelo aprobado por la DG de Industria\xBB pero no lo publica: se tramita en la aplicaci\xF3n RISE)",
+          vigencia: "no descargable 05-11-2026, reconfirmado 02-12-2026 (la ficha IAPA 13 pide el certificado \xABseg\xFAn modelo aprobado por la DG de Industria\xBB pero no lo publica: se tramita en la aplicaci\xF3n RISE; los .doc que s\xED trae son el certificado de reconocimiento BT y los resultados de verificaciones el\xE9ctricas, otro tr\xE1mite)",
           firma: "Instalador y empresa instaladora de baja tensi\xF3n",
           aplica: (d) => d.hay.bt
         },
@@ -152547,7 +152669,7 @@ ${reglas}`;
           url: P.rite,
           formato: "acroform",
           archivo: null,
-          vigencia: "no descargable 05-11-2026 (la ficha solo trae el certificado de mantenimiento F9828 y el modelo 6848: el de instalaci\xF3n se genera en la aplicaci\xF3n RITE, Orden EYE/912/2012)",
+          vigencia: "no descargable 05-11-2026, reconfirmado 02-12-2026 (la ficha solo trae el certificado de mantenimiento F9828 y el modelo 6848: el de instalaci\xF3n se genera en la aplicaci\xF3n RITE, Orden EYE/912/2012)",
           firma: "Empresa instaladora (y director de la instalaci\xF3n si hay proyecto)",
           aplica: (d) => d.hay.rite
         },
@@ -152562,7 +152684,7 @@ ${reglas}`;
           url: BIN("189/562/IAPA_3164_F7481_Comunicacion_v2.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3164-F7481-comunicacion-PCI.pdf`,
-          vigencia: verificado(HOY, "modelo 7481 v2; RD 513/2017"),
+          vigencia: verificado("2026-12-02", "modelo 7481 v2; RD 513/2017, PDF id\xE9ntico byte a byte"),
           version: "F7481 v2",
           firma: "Titular de la instalaci\xF3n o su representante",
           aplica: (d) => d.hay.pciActiva && !industrial(d),
@@ -152583,7 +152705,7 @@ ${reglas}`;
           url: BIN("1005/973/IAPA_3164_F8089_CertificadoInstalacion_v1.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3164-F8089-certificado-instalacion-PCI.pdf`,
-          vigencia: verificado(HOY, "modelo 8089 v1"),
+          vigencia: verificado("2026-12-02", "modelo 8089 v1, PDF id\xE9ntico byte a byte"),
           version: "F8089 v1",
           firma: "T\xE9cnico titulado competente de la empresa instaladora y sello de la misma",
           aplica: (d) => d.hay.pciActiva && !industrial(d),
@@ -152600,7 +152722,7 @@ ${reglas}`;
           url: BIN("906/521/IAPA%201642%20F1605%20Solicitud%20v13.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1642-F1605-solicitud-PCI-industrial.pdf`,
-          vigencia: verificado(HOY, "modelo 1605 v13"),
+          vigencia: verificado("2026-12-02", "modelo 1605 v13, PDF id\xE9ntico byte a byte"),
           version: "F1605 v13",
           firma: "Titular de la instalaci\xF3n o su representante",
           aplica: (d) => d.hay.pciActiva && industrial(d),
@@ -152621,7 +152743,7 @@ ${reglas}`;
           url: BIN("662/497/IAPA%201642%20CertificadoInstalacion%20v2.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1642-certificado-instalacion-PCI-industrial.pdf`,
-          vigencia: verificado(HOY, "certificado de instalaci\xF3n v2"),
+          vigencia: verificado("2026-12-02", "certificado de instalaci\xF3n v2, PDF id\xE9ntico byte a byte"),
           version: "v2",
           firma: "T\xE9cnico titulado competente de la empresa instaladora y sello de la misma",
           aplica: (d) => d.hay.pciActiva && industrial(d),
@@ -152637,7 +152759,7 @@ ${reglas}`;
           url: BIN("135/555/IAPA%201642%20F5528%20CertificadoDireccionObra%20v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1642-F5528-certificado-direccion-obra-PCI.pdf`,
-          vigencia: verificado(HOY, "modelo 5528 v4"),
+          vigencia: verificado("2026-12-02", "modelo 5528 v4, PDF id\xE9ntico byte a byte"),
           version: "F5528 v4",
           firma: "T\xE9cnico titulado competente (director de obra)",
           aplica: (d) => d.hay.pciActiva && industrial(d),
@@ -152658,7 +152780,7 @@ ${reglas}`;
           url: BIN("973/402/IAPA%201498%20Modelo1610%20SolicitudInscripci%C3%B3n%20v14.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1498-M1610-solicitud-inscripcion-frigorifica.pdf`,
-          vigencia: verificado(HOY, "modelo 1610 v14; RD 552/2019"),
+          vigencia: verificado("2026-12-02", "modelo 1610 v14; RD 552/2019, PDF id\xE9ntico byte a byte"),
           version: "Modelo 1610 v14",
           firma: "Titular o representante",
           aplica: (d) => d.hay.frig,
@@ -152677,7 +152799,7 @@ ${reglas}`;
           url: BIN("957/889/IAPA%201489%20F6489%20CertificadoInstalacion%20v3.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1489-F6489-certificado-instalacion-frigorifica.pdf`,
-          vigencia: verificado(HOY, "modelo 6489 v3; RD 552/2019"),
+          vigencia: verificado("2026-12-02", "modelo 6489 v3; RD 552/2019, PDF id\xE9ntico byte a byte"),
           version: "F6489 v3",
           firma: "Profesional frigorista habilitado y empresa frigorista",
           aplica: (d) => d.hay.frig,
@@ -152700,7 +152822,7 @@ ${reglas}`;
           url: BIN("186/63/IAPA%201489%20F6490%20Certificado%20director%20de%20obra%20v2.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1489-F6490-certificado-director-obra-frigorifica.pdf`,
-          vigencia: verificado(HOY, "modelo 6490 v2; RD 552/2019"),
+          vigencia: verificado("2026-12-02", "modelo 6490 v2; RD 552/2019, PDF id\xE9ntico byte a byte"),
           version: "F6490 v2",
           firma: "Director t\xE9cnico de la instalaci\xF3n",
           aplica: (d) => d.hay.frig && conProyecto(d),
@@ -152722,7 +152844,7 @@ ${reglas}`;
           url: BIN("257/355/IAPA%203039%20F6836%20SolicitudInscripcion%20v3.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6836-solicitud-inscripcion-presion.pdf`,
-          vigencia: verificado(HOY, "modelo 6836 v3; RD 809/2021"),
+          vigencia: verificado("2026-12-02", "modelo 6836 v3; RD 809/2021, PDF id\xE9ntico byte a byte"),
           version: "F6836 v3",
           firma: "Titular o representante",
           aplica: (d) => d.hay.presion,
@@ -152742,7 +152864,7 @@ ${reglas}`;
           url: BIN("60/1004/IAPA_3039_F6838_SinProyecto_v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6838-certificado-sin-proyecto-presion.pdf`,
-          vigencia: verificado(HOY, "modelo 6838 v4; RD 809/2021"),
+          vigencia: verificado("2026-12-02", "modelo 6838 v4; RD 809/2021, PDF id\xE9ntico byte a byte"),
           version: "F6838 v4",
           firma: "Responsable o t\xE9cnico competente de la empresa instaladora",
           aplica: (d) => d.hay.presion && !conProyecto(d),
@@ -152758,7 +152880,7 @@ ${reglas}`;
           url: BIN("177/934/IAPA_3039_F6839_ConProyecto_v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6839-certificado-con-proyecto-presion.pdf`,
-          vigencia: verificado(HOY, "modelo 6839 v4; RD 809/2021"),
+          vigencia: verificado("2026-12-02", "modelo 6839 v4; RD 809/2021, PDF id\xE9ntico byte a byte"),
           version: "F6839 v4",
           firma: "T\xE9cnico titulado competente de la empresa instaladora",
           aplica: (d) => d.hay.presion && conProyecto(d),
@@ -152774,7 +152896,7 @@ ${reglas}`;
           url: BIN("773/226/IAPA_3039_F6840_DireccionTecnica_v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6840-certificado-direccion-tecnica-presion.pdf`,
-          vigencia: verificado(HOY, "modelo 6840 v4; RD 809/2021"),
+          vigencia: verificado("2026-12-02", "modelo 6840 v4; RD 809/2021, PDF id\xE9ntico byte a byte"),
           version: "F6840 v4",
           firma: "Director t\xE9cnico de la instalaci\xF3n",
           aplica: (d) => d.hay.presion && conProyecto(d),
@@ -152816,7 +152938,7 @@ ${reglas}`;
           url: BIN("333/155/IAPA%201493%20F8700%20InscripcionRegistro%20v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1493-F8700-inscripcion-ascensores.pdf`,
-          vigencia: verificado(HOY, "modelo 8700 v4"),
+          vigencia: verificado("2026-12-02", "modelo 8700 v4; PDF id\xE9ntico byte a byte"),
           version: "F8700 v4",
           firma: "Titular o representante",
           aplica: (d) => d.hay.ascensores,
@@ -152837,7 +152959,7 @@ ${reglas}`;
           url: BIN("816/858/IAPA%202438%20F4143%20InstalacionesAltaTensi%C3%B3n%20v5.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA2438-F4143-inscripcion-alta-tension.pdf`,
-          vigencia: verificado(HOY, "modelo 4143 v5; RD 337/2014"),
+          vigencia: verificado("2026-12-02", "modelo 4143 v5; RD 337/2014, PDF id\xE9ntico byte a byte"),
           version: "F4143 v5",
           firma: "Titular (solicitud); instalador y empresa instaladora de A.T. (certificado)",
           aplica: (d) => d.hay.at,
@@ -152850,15 +152972,15 @@ ${reglas}`;
         }
       ];
       var fuentes = [
-        { id: "ccaa:cyl-bt", titulo: "IAPA 13 \xB7 Instalaciones el\xE9ctricas de baja tensi\xF3n", url: P.bt, verificado: HOY },
-        { id: "ccaa:cyl-rite", titulo: "IAPA 1468 \xB7 Instalaci\xF3n t\xE9rmica en los edificios", url: P.rite, verificado: HOY },
-        { id: "ccaa:cyl-pci-ind", titulo: "IAPA 1642 \xB7 Protecci\xF3n contra incendios en establecimientos industriales", url: P.pciInd, verificado: HOY },
-        { id: "ccaa:cyl-pci", titulo: "IAPA 3164 \xB7 Protecci\xF3n contra incendios en edificios no industriales", url: P.pci, verificado: HOY },
-        { id: "ccaa:cyl-frig", titulo: "IAPA 1498 \xB7 Inscripci\xF3n en el Registro de Instalaciones frigor\xEDficas", url: P.frig, verificado: HOY },
-        { id: "ccaa:cyl-presion", titulo: "IAPA 3039 \xB7 Instalaci\xF3n de equipos a presi\xF3n", url: P.presion, verificado: HOY },
+        { id: "ccaa:cyl-bt", titulo: "IAPA 13 \xB7 Instalaciones el\xE9ctricas de baja tensi\xF3n", url: P.bt, verificado: "2026-12-02" },
+        { id: "ccaa:cyl-rite", titulo: "IAPA 1468 \xB7 Instalaci\xF3n t\xE9rmica en los edificios", url: P.rite, verificado: "2026-12-02" },
+        { id: "ccaa:cyl-pci-ind", titulo: "IAPA 1642 \xB7 Protecci\xF3n contra incendios en establecimientos industriales", url: P.pciInd, verificado: "2026-12-02" },
+        { id: "ccaa:cyl-pci", titulo: "IAPA 3164 \xB7 Protecci\xF3n contra incendios en edificios no industriales", url: P.pci, verificado: "2026-12-02" },
+        { id: "ccaa:cyl-frig", titulo: "IAPA 1498 \xB7 Inscripci\xF3n en el Registro de Instalaciones frigor\xEDficas", url: P.frig, verificado: "2026-12-02" },
+        { id: "ccaa:cyl-presion", titulo: "IAPA 3039 \xB7 Instalaci\xF3n de equipos a presi\xF3n", url: P.presion, verificado: "2026-12-02" },
         { id: "ccaa:cyl-gas", titulo: "IAPA 1496 \xB7 Instalaci\xF3n receptora de gas", url: P.gas, verificado: HOY },
-        { id: "ccaa:cyl-ascensores", titulo: "IAPA 1493 \xB7 Inscripci\xF3n en el Registro de Ascensores", url: P.ascensores, verificado: HOY },
-        { id: "ccaa:cyl-at", titulo: "IAPA 2438 \xB7 Inscripci\xF3n en el Registro de Instalaciones el\xE9ctricas de alta tensi\xF3n", url: P.at, verificado: HOY }
+        { id: "ccaa:cyl-ascensores", titulo: "IAPA 1493 \xB7 Inscripci\xF3n en el Registro de Ascensores", url: P.ascensores, verificado: "2026-12-02" },
+        { id: "ccaa:cyl-at", titulo: "IAPA 2438 \xB7 Inscripci\xF3n en el Registro de Instalaciones el\xE9ctricas de alta tensi\xF3n", url: P.at, verificado: "2026-12-02" }
       ];
       module.exports = { ccaa: "Castilla y Le\xF3n", organismo: ORGANISMO, modelos: modelos2, fuentes, _: { f, marca, verificado } };
     }
@@ -154228,7 +154350,11 @@ ${reglas}`;
       var fuentes = [
         { id: "ccaa:can-portal", titulo: "Tr\xE1mites en materia de Industria \xB7 Gobierno de Canarias", url: TRAMITES, verificado: HOY },
         { id: "ccaa:can-bt", titulo: "Puesta en servicio de instalaciones de baja tensi\xF3n (3158)", url: PAG.bt, verificado: HOY },
-        { id: "ccaa:can-rite", titulo: "Puesta en funcionamiento de instalaciones t\xE9rmicas (3409)", url: PAG.rite, verificado: HOY }
+        { id: "ccaa:can-rite", titulo: "Puesta en funcionamiento de instalaciones t\xE9rmicas (3409)", url: PAG.rite, verificado: "2026-12-02" },
+        { id: "ccaa:can-bt-reforma", titulo: "Modificaci\xF3n, reforma o reactivaci\xF3n de instalaciones de baja tensi\xF3n (6782)", url: PAG.btReforma, verificado: "2026-12-02" },
+        { id: "ccaa:can-frig", titulo: "Plantas e instalaciones frigor\xEDficas \xB7 Comunicaci\xF3n previa (3684)", url: PAG.frig, verificado: "2026-12-02" },
+        { id: "ccaa:can-pci", titulo: "Puesta en funcionamiento de instalaciones de protecci\xF3n contra incendios (3627)", url: PAG.pci, verificado: "2026-12-02" },
+        { id: "ccaa:can-presion", titulo: "Puesta en funcionamiento de equipos a presi\xF3n (3626)", url: PAG.presion, verificado: "2026-12-02" }
       ];
       module.exports = { ccaa: "Canarias", organismo: ORGANISMO, modelos: modelos2, fuentes };
     }
@@ -154289,33 +154415,33 @@ ${reglas}`;
           ]
         },
         // ── Alta tensión ──
-        enBlanco({ id: "nav-at-registro", disciplina: "at", materia: "at", codigo: "Fc709164", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Registro", fichero: "AT-registro.doc", version: "rev. 4", firma: "Titular o representante", aplica: (d) => d.hay.at }),
-        enBlanco({ id: "nav-at-cert", disciplina: "at", materia: "at", codigo: "Fc709165", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Certificado de instalaci\xF3n", fichero: "AT-certificado-instalacion.docx", version: "rev. 5", firma: INSTALADORA, aplica: (d) => d.hay.at }),
+        enBlanco({ hoy: "2026-12-02", id: "nav-at-registro", disciplina: "at", materia: "at", codigo: "Fc709164", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Registro", fichero: "AT-registro.doc", version: "rev. 4", firma: "Titular o representante", aplica: (d) => d.hay.at }),
+        enBlanco({ hoy: "2026-12-02", id: "nav-at-cert", disciplina: "at", materia: "at", codigo: "Fc709165", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Certificado de instalaci\xF3n", fichero: "AT-certificado-instalacion.docx", version: "rev. 5", firma: INSTALADORA, aplica: (d) => d.hay.at }),
         // ── Instalaciones térmicas ──
-        enBlanco({ id: "nav-rite-registro", hoy: "2026-11-30", disciplina: "rite", materia: "rite", codigo: "Fc709153", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Registro", fichero: "RITE-registro.doc", version: "rev. 3", firma: "Titular o representante", aplica: (d) => d.hay.rite }),
+        enBlanco({ id: "nav-rite-registro", hoy: "2026-12-02", disciplina: "rite", materia: "rite", codigo: "Fc709153", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Registro", fichero: "RITE-registro.doc", version: "rev. 3", firma: "Titular o representante", aplica: (d) => d.hay.rite }),
         enBlanco({ id: "nav-rite-carpeta", disciplina: "rite", materia: "rite", codigo: "Carpeta CC", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Carpeta de la instalaci\xF3n", fichero: "RITE-carpeta.doc", version: "sin versi\xF3n en el documento", firma: INSTALADORA, aplica: (d) => d.hay.rite }),
         enBlanco({ id: "nav-rite-cert", hoy: "2026-11-30", disciplina: "rite", materia: "rite", codigo: "Fc709098", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Certificado de instalaci\xF3n", fichero: "RITE-certificado-instalacion.xlsm", version: "rev. 10", firma: INSTALADORA, aplica: (d) => d.hay.rite }),
         // La sede lo publica como Fc709100ccRev3.docx.doc: por dentro es RTF y se guarda igual, con su .doc, que Word abre.
         enBlanco({ id: "nav-rite-memoria", disciplina: "rite", materia: "rite", codigo: "Fc709100", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Memoria", fichero: "RITE-memoria.doc", version: "rev. 3", firma: "Instalador o t\xE9cnico titulado", aplica: (d) => d.hay.rite }),
         // ── Gas ──
-        enBlanco({ id: "nav-gas-registro-receptoras", disciplina: "gas", materia: "gas", codigo: "Fc709094", nombre: "Instalaciones receptoras de gas \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-receptoras.doc", version: "rev. 2", hoy: "2026-11-30", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
+        enBlanco({ id: "nav-gas-registro-receptoras", disciplina: "gas", materia: "gas", codigo: "Fc709094", nombre: "Instalaciones receptoras de gas \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-receptoras.doc", version: "rev. 2", hoy: "2026-12-02", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-registro-combustibles", disciplina: "gas", materia: "gas", codigo: "Fc709093", nombre: "Instalaciones de gas combustible \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-combustibles.doc", version: "rev. 5", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg1", disciplina: "gas", materia: "gas", codigo: "IRG-1", nombre: "Gas \xB7 Certificado de acometida interior", fichero: "GAS-IRG-1.docx", version: "rev. 3", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg2", disciplina: "gas", materia: "gas", codigo: "IRG-2", nombre: "Gas \xB7 Certificado de instalaci\xF3n com\xFAn", fichero: "GAS-IRG-2.docx", version: "rev. 2", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg3", disciplina: "gas", materia: "gas", codigo: "IRG-3", nombre: "Gas \xB7 Certificado de instalaci\xF3n individual", fichero: "GAS-IRG-3.docx", version: "rev. 2", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-marcha", disciplina: "gas", materia: "gas", codigo: "CPM", nombre: "Gas \xB7 Certificado de puesta en marcha de aparato", fichero: "GAS-puesta-en-marcha.doc", version: "rev. 1", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         // ── Frigoríficas, PCI, presión y ascensores ──
-        enBlanco({ id: "nav-frig-registro", hoy: "2026-11-30", disciplina: "frig", materia: "frig", codigo: "Fc709152", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Registro", fichero: "FRIG-registro.doc", version: "rev. 1", firma: "Titular o representante", aplica: (d) => d.hay.frig }),
-        enBlanco({ id: "nav-frig-cert", hoy: "2026-11-30", disciplina: "frig", materia: "frig", codigo: "Fc709131", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Certificado de instalaci\xF3n", fichero: "FRIG-certificado-instalacion.doc", version: "rev. 6", firma: INSTALADORA, aplica: (d) => d.hay.frig }),
-        enBlanco({ id: "nav-pci-registro", hoy: "2026-11-30", disciplina: "pci-activa", materia: "pci", codigo: "Fc709163", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Registro", fichero: "PCI-registro.doc", version: "rev. 2", firma: "Titular o representante", aplica: (d) => d.hay.pciActiva }),
-        enBlanco({ id: "nav-pci-cert", hoy: "2026-11-30", disciplina: "pci-activa", materia: "pci", codigo: "Fc709117", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Certificado de instalaci\xF3n", fichero: "PCI-certificado-instalacion.xlsm", version: "rev. 12", firma: "Personal t\xE9cnico competente de la empresa instaladora", aplica: (d) => d.hay.pciActiva }),
-        enBlanco({ id: "nav-presion-solicitud", hoy: "2026-11-30", disciplina: "presion", materia: "presion", codigo: "Fc709115", nombre: "Equipos a presi\xF3n \xB7 Formulario de solicitud", fichero: "PRESION-solicitud.doc", version: "rev. 7", firma: "Titular o representante", aplica: (d) => d.hay.presion }),
-        enBlanco({ id: "nav-asc-registro", hoy: "2026-11-30", disciplina: "ascensores", materia: "ascensores", codigo: "Fc709158", nombre: "Ascensores \xB7 Registro de instalaci\xF3n", fichero: "ASC-registro.doc", version: "rev. 6", firma: "Titular o representante", aplica: (d) => d.hay.ascensores })
+        enBlanco({ id: "nav-frig-registro", hoy: "2026-12-02", disciplina: "frig", materia: "frig", codigo: "Fc709152", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Registro", fichero: "FRIG-registro.doc", version: "rev. 1", firma: "Titular o representante", aplica: (d) => d.hay.frig }),
+        enBlanco({ id: "nav-frig-cert", hoy: "2026-12-02", disciplina: "frig", materia: "frig", codigo: "Fc709131", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Certificado de instalaci\xF3n", fichero: "FRIG-certificado-instalacion.doc", version: "rev. 6", firma: INSTALADORA, aplica: (d) => d.hay.frig }),
+        enBlanco({ id: "nav-pci-registro", hoy: "2026-12-02", disciplina: "pci-activa", materia: "pci", codigo: "Fc709163", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Registro", fichero: "PCI-registro.doc", version: "rev. 2", firma: "Titular o representante", aplica: (d) => d.hay.pciActiva }),
+        enBlanco({ id: "nav-pci-cert", hoy: "2026-12-02", disciplina: "pci-activa", materia: "pci", codigo: "Fc709117", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Certificado de instalaci\xF3n", fichero: "PCI-certificado-instalacion.xlsm", version: "rev. 12", firma: "Personal t\xE9cnico competente de la empresa instaladora", aplica: (d) => d.hay.pciActiva }),
+        enBlanco({ id: "nav-presion-solicitud", hoy: "2026-12-02", disciplina: "presion", materia: "presion", codigo: "Fc709115", nombre: "Equipos a presi\xF3n \xB7 Formulario de solicitud", fichero: "PRESION-solicitud.doc", version: "rev. 7", firma: "Titular o representante", aplica: (d) => d.hay.presion }),
+        enBlanco({ id: "nav-asc-registro", hoy: "2026-12-02", disciplina: "ascensores", materia: "ascensores", codigo: "Fc709158", nombre: "Ascensores \xB7 Registro de instalaci\xF3n", fichero: "ASC-registro.doc", version: "rev. 6", firma: "Titular o representante", aplica: (d) => d.hay.ascensores })
       ];
       var fuentes = [
         { id: "ccaa:nav-portal", titulo: "Instalaciones \xB7 Industria en Navarra", url: "https://www.navarra.es/es/industria/instalaciones", verificado: HOY },
         { id: "ccaa:nav-bt", titulo: "Registro de instalaciones el\xE9ctricas de baja tensi\xF3n", url: PAG.bt, verificado: "2026-11-30" },
-        { id: "ccaa:nav-rite", titulo: "Registro de instalaciones t\xE9rmicas de edificios", url: PAG.rite, verificado: HOY }
+        { id: "ccaa:nav-rite", titulo: "Registro de instalaciones t\xE9rmicas de edificios", url: PAG.rite, verificado: "2026-12-02" }
       ];
       module.exports = { ccaa: "Comunidad Foral de Navarra", organismo: ORGANISMO, modelos: modelos2, fuentes };
     }
@@ -154331,7 +154457,7 @@ ${reglas}`;
       var WEB = "https://www.melilla.es/melillaportal";
       var DOCS = `${WEB}/RecursosWeb/DOCUMENTOS/1`;
       var SECCION = (n) => `https://www.melilla.es/melillaPortal/contenedor.jsp?seccion=s_fdoc_d4_v1.jsp&contenido=${n}&tipo=5&nivel=1400`;
-      var HOY = "2026-11-30";
+      var HOY = "2026-12-02";
       var SIN_VERSION = "sin versi\xF3n en el documento";
       var PAG = {
         bt: SECCION(21677),
@@ -154356,7 +154482,7 @@ ${reglas}`;
         url: PAG.oficina,
         formato: "acroform",
         archivo: null,
-        vigencia: "no descargable 30-11-2026 (la web de la Ciudad no publica este impreso; pedirlo a la Oficina T\xE9cnica de Industria)",
+        vigencia: "no descargable 02-12-2026 (la web de la Ciudad no publica este impreso; pedirlo a la Oficina T\xE9cnica de Industria)",
         secciones: []
       });
       var INSTALADORA = "Empresa instaladora";
@@ -154814,7 +154940,7 @@ ${reglas}`;
           url: "https://canalempresa.gencat.cat/permalink/5b38740f-73f7-11e4-a49e-cbfd07b69f1e",
           formato: "acroform",
           archivo: "baja-tension/permalink-5b38740f-73f7-11e4-a49e-cbfd07b69f1e.pdf",
-          vigencia: "sin confirmar: modelo anterior a abril de 2024, sustituido por ELEC-1",
+          vigencia: "modelo anterior a abril de 2024, sustituido por ELEC-1; el enlace ya no sirve el PDF (verificado 2-12-2026)",
           firma: "Instalador habilitado",
           veces: { corta: 0, larga: 0 },
           min: { manual: 45, app: 8 },
@@ -154871,7 +154997,8 @@ ${reglas}`;
           url: "https://canalempresa.gencat.cat/permalink/5f267678-73f7-11e4-a49e-cbfd07b69f1e",
           formato: "acroform",
           archivo: "baja-tension/permalink-5f267678-73f7-11e4-a49e-cbfd07b69f1e.pdf",
-          vigencia: "sin confirmar: modelo anterior, hoy el tr\xE1mite es telem\xE1tico",
+          vigencia: "sin confirmar: modelo anterior, hoy el tr\xE1mite es telem\xE1tico (2-12-2026: el enlace ya redirige a la portada de Canal Empresa; no se vigila)",
+          vigilar: false,
           firma: "Titular o representante",
           veces: { corta: 0, larga: 0 },
           min: { manual: 40, app: 8 },
@@ -156343,7 +156470,8 @@ ${reglas}`;
           version: (/\(([^)]*)\)/.exec(m.vigencia || "") || [])[1] || "",
           verificado: /verificado (\d{2})-(\d{2})-(\d{4})/.test(m.vigencia || "") ? m.vigencia.match(/verificado (\d{2})-(\d{2})-(\d{4})/).slice(1).reverse().join("-") : "sin confirmar",
           nota: m.vigencia || "",
-          ambito: m.ambito || ambitoDeUrl(m.url)
+          ambito: m.ambito || ambitoDeUrl(m.url),
+          ...m.vigilar === false ? { vigilar: false } : {}
         }));
       }
       function todas() {
@@ -172698,18 +172826,24 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
       function fichasPorEquipo(repo, sesion, obraId, equipos) {
         const cat = catalogoDe(repo, sesion);
         const cfg = configDe(repo, sesion, obraId);
-        const fichas = /* @__PURE__ */ new Map();
-        const fechaDe = /* @__PURE__ */ new Map();
-        const tomas = [];
-        require_difusores2().enMemoObra(() => {
-          for (const fila of filasFichas(repo, sesion, obraId)) {
-            const r = evaluarFila(fila, cat, cfg, { repo, sesion, sinConformidad: true });
-            if (r) fichas.set(`${fila.clave}|${fila.plantilla}`, { id: fila.id, estado: F.estadoVisible(r.ev.estado, r.ev.medidos, F.bocasSinMedir(r.ev), r.ev.sinFechaNiFirma), resultado: r.ev.resultado, medidos: r.ev.medidos && r.ev.medidos.rellenos, enObra: r.ev.enObra, sinFechaNiFirma: Boolean(r.ev.sinFechaNiFirma), fusionada: F.fichaFundida(fila) });
-            if (fila.clase === "fichaPM") tomas.push(fila);
-          }
+        const { fichas, fechaDe } = require_marcaCambios().recordar(repo, sesion, `fichasEvaluadas|${obraId}`, () => {
+          const fichas2 = /* @__PURE__ */ new Map();
+          const fechaDe2 = /* @__PURE__ */ new Map();
+          const tomas = [];
+          require_difusores2().enMemoObra(() => {
+            for (const fila of filasFichas(repo, sesion, obraId)) {
+              const r = evaluarFila(fila, cat, cfg, { repo, sesion, sinConformidad: true });
+              if (r) fichas2.set(`${fila.clave}|${fila.plantilla}`, { id: fila.id, estado: F.estadoVisible(r.ev.estado, r.ev.medidos, F.bocasSinMedir(r.ev), r.ev.sinFechaNiFirma), resultado: r.ev.resultado, medidos: r.ev.medidos && r.ev.medidos.rellenos, enObra: r.ev.enObra, sinFechaNiFirma: Boolean(r.ev.sinFechaNiFirma), fusionada: F.fichaFundida(fila) });
+              if (fila.clase === "fichaPM") tomas.push(fila);
+            }
+          });
+          for (const [id, dia] of diasDeToma(repo, tomas)) fechaDe2.set(id, dia);
+          return { fichas: fichas2, fechaDe: fechaDe2 };
         });
-        for (const [id, dia] of diasDeToma(repo, tomas)) fechaDe.set(id, dia);
-        const buscar = (clave, plantilla) => fichas.get(`${clave}|${plantilla}`) || null;
+        const buscar = (clave, plantilla) => {
+          const x = fichas.get(`${clave}|${plantilla}`);
+          return x ? { ...x } : null;
+        };
         const deLaObra = repo.listar("equiposObra", sesion, { condicion: "obraId = ?", params: [obraId] });
         const lista = equipos || deLaObra;
         const unidades = unidadesPorEquipo(deLaObra);
@@ -173120,6 +173254,10 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
         if (def.clase === "fichaPM" && !leido && !interno.soloFotos && (!fechaCab || FPM.soloGarantia(fechaCab)) && F.estadoVisible(ev.estado, ev.medidos, F.bocasSinMedir(ev), false) === "completa") {
           limpio.cabecera = { ...limpio.cabecera || {}, fechaEnsayo: hoy() };
           ev = F.evaluar(def, datosConBalanceo(repo, sesion, def, limpio, clave), { config: cfg, instrumentos: cat.instrumentos });
+        }
+        if (def.clase === "fichaPM") {
+          const origenToma = require_origenToma().alGuardar(fila ? fila.datos : null, limpio, Boolean(interno.deLaApp) && !leido);
+          if (origenToma) limpio.cabecera = { ...limpio.cabecera || {}, origenToma };
         }
         const cambios = {
           datos: JSON.stringify(limpio),
@@ -179258,7 +179396,8 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
       function tabla(repo, sesion, obraId, { incluirPorConfirmar = false, conjuntosPorTag = false } = {}) {
         if (!obraVisible(repo, sesion, obraId)) return null;
         const todos = repo.listar("equiposObra", sesion, { condicion: "obraId = ?", params: [obraId] });
-        const conf = require_origenEquipos().resumen(repo, sesion, obraId, todos);
+        const recordar = require_marcaCambios().recordar;
+        const conf = recordar(repo, sesion, `cxOrigen|${obraId}`, () => require_origenEquipos().resumen(repo, sesion, obraId, todos));
         const marcaPC = new Set(conf.porConfirmarCrudos.map((e) => e.id));
         const equipos = incluirPorConfirmar ? [...conf.confirmados, ...conf.porConfirmarCrudos] : conf.confirmados;
         const modelos2 = repo.listar("modelosEquipo", sesion, { condicion: "obraId = ?", params: [obraId] });
@@ -179285,7 +179424,9 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
         require_fichasPM().enLote(() => {
           for (const l of [...evaluada.conjuntos || [], ...conjuntosMovil || []]) {
             if (l.envio !== "lista") continue;
-            const est = require_fichasPM().estanqueidadConDatos(repo, sesion, (l.miembros || [l]).map((m) => m.id), { pide: control.pideEstanqueidad(l) });
+            const idsEst = (l.miembros || [l]).map((m) => m.id);
+            const pideEst = Boolean(control.pideEstanqueidad(l));
+            const est = recordar(repo, sesion, `cxEstanq|${pideEst ? 1 : 0}|${idsEst.join(",")}`, () => require_fichasPM().estanqueidadConDatos(repo, sesion, idsEst, { pide: pideEst }));
             if (est.pide && !est.conDatos) {
               l.envio = "faltaFichas";
               l.falta = [...l.falta || [], est.motivo];
@@ -185633,6 +185774,161 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
     }
   });
 
+  // shared/commissioning/temperaturasFoto.js
+  var require_temperaturasFoto = __commonJS({
+    "shared/commissioning/temperaturasFoto.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function() {
+        const CAMPO = { impulsion: "t_salida_frio", retorno: "t_entrada_frio" };
+        const ORIGEN = "fotoIncidencia";
+        const PLANTILLA_SPLIT = "SPLIT_UD_INTERIOR";
+        const RANGO_AIRE = { min: 2, max: 45 };
+        const TOPE_IMPULSION_SOLA = 18;
+        const SALTO_MINIMO = 3;
+        const num = (v) => {
+          if (v === null || v === void 0 || v === "") return null;
+          const n = typeof v === "number" ? v : Number(String(v).replace(",", ".").replace(/[^\d.\-]/g, ""));
+          return Number.isFinite(n) ? Math.round(n * 10) / 10 : null;
+        };
+        function esSplitInterior(e) {
+          return Boolean(e) && e.plantillaPM === PLANTILLA_SPLIT;
+        }
+        function esSplit(e) {
+          if (!e) return false;
+          return /^SPLIT_UD_/.test(String(e.plantillaPM || "")) || /SPLIT/i.test(String(e.familia || ""));
+        }
+        function referencia(inc, foto) {
+          const cod = inc && (inc.codigo || inc.id) || "\xBFincidencia?";
+          const nombre = String(foto && (foto.nombre || foto.ruta) || "").split(/[\\/]/).pop();
+          const fecha = foto && foto.fecha ? ` (${String(foto.fecha).slice(0, 10)})` : "";
+          return `${cod} \xB7 ${nombre}${fecha}`.slice(0, 300);
+        }
+        function claveFoto(incidenciaId, foto) {
+          return `${incidenciaId}|${foto && (foto.nube || foto.nombre || foto.ruta) || ""}`;
+        }
+        function interpretarRespuesta(texto) {
+          let j = null;
+          if (texto && typeof texto === "object") j = texto;
+          else {
+            const s = String(texto || "");
+            const m = s.match(/\{[\s\S]*\}/);
+            if (m) {
+              try {
+                j = JSON.parse(m[0]);
+              } catch {
+                j = null;
+              }
+            }
+          }
+          if (!j) return { hayTermometro: false, temperatura: null, sonda: null, dudoso: true, motivo: "El lector no ha contestado algo legible." };
+          const t = num(j.temperatura);
+          const hay = j.hayTermometro !== false && t !== null;
+          const sonda = ["salida", "entrada", "tuberia", "ambiente", "noVisible"].includes(j.sonda) ? j.sonda : null;
+          if (!hay) return { hayTermometro: false, temperatura: null, sonda, dudoso: false, motivo: "Sin term\xF3metro en la foto." };
+          if (t < RANGO_AIRE.min || t > RANGO_AIRE.max) {
+            return { hayTermometro: true, temperatura: t, sonda, dudoso: true, motivo: `Lectura ${t} \xB0C fuera de lo posible en el aire de un split: \xBFcoma mal le\xEDda?` };
+          }
+          return { hayTermometro: true, temperatura: t, sonda, dudoso: false, motivo: null };
+        }
+        function clasificar(lecturas = []) {
+          const out = lecturas.map((l) => ({ ...l, tipo: null }));
+          const validas = out.filter((l) => l.hayTermometro && !l.dudoso && num(l.temperatura) !== null && l.sonda !== "tuberia" && l.sonda !== "ambiente");
+          for (const l of out) {
+            if (l.hayTermometro && !l.dudoso && (l.sonda === "tuberia" || l.sonda === "ambiente")) {
+              l.dudoso = true;
+              l.motivo = l.sonda === "tuberia" ? "La sonda est\xE1 en la tuber\xEDa, no en el aire." : "Parece la temperatura de la sala, no la del split.";
+            }
+          }
+          if (!validas.length) return out;
+          if (validas.length === 1) {
+            const l = validas[0];
+            if (l.temperatura < TOPE_IMPULSION_SOLA) l.tipo = "impulsion";
+            else {
+              l.dudoso = true;
+              l.motivo = `Una sola lectura (${l.temperatura} \xB0C): no se sabe si es impulsi\xF3n o retorno.`;
+            }
+            return out;
+          }
+          const orden = [...validas].sort((a, b) => a.temperatura - b.temperatura);
+          const baja = orden[0];
+          const alta = orden[orden.length - 1];
+          if (alta.temperatura - baja.temperatura < SALTO_MINIMO) {
+            for (const l of validas) {
+              l.dudoso = true;
+              l.motivo = `Lecturas muy parecidas (${baja.temperatura}\u2013${alta.temperatura} \xB0C): no se sabe cu\xE1l es cu\xE1l.`;
+            }
+            return out;
+          }
+          baja.tipo = "impulsion";
+          alta.tipo = "retorno";
+          for (const l of orden.slice(1, -1)) {
+            l.dudoso = true;
+            l.motivo = "Lectura intermedia entre la impulsi\xF3n y el retorno.";
+          }
+          return out;
+        }
+        function aplicar(datos = {}, { codigo, m, fi } = {}) {
+          const valor = num(m);
+          const d = { ...datos, valores: { ...datos.valores || {} } };
+          if (!codigo || valor === null) return { datos: d, accion: "igual" };
+          const v = d.valores[codigo] || {};
+          const tieneMedido = num(v.m) !== null;
+          const esDeFoto = v.o === ORIGEN;
+          if (!tieneMedido || esDeFoto && !v.revisado) {
+            if (tieneMedido && esDeFoto && num(v.m) === valor && v.fi === fi) return { datos: d, accion: "igual" };
+            const nuevo = { ...v, m: valor, o: ORIGEN, fi };
+            delete nuevo.revisado;
+            delete nuevo.lf;
+            delete nuevo.om;
+            delete nuevo.nBocas;
+            delete nuevo.mp;
+            delete nuevo.mpEntero;
+            d.valores[codigo] = nuevo;
+            return { datos: d, accion: "escrita" };
+          }
+          if (num(v.m) === valor) return { datos: d, accion: "igual" };
+          if (v.lf && num(v.lf.m) === valor && v.lf.fi === fi) return { datos: d, accion: "igual" };
+          d.valores[codigo] = { ...v, lf: { m: valor, fi } };
+          return { datos: d, accion: "propuesta" };
+        }
+        function usarPropuesta(valor = {}) {
+          if (!valor.lf || num(valor.lf.m) === null) return valor;
+          const v = { ...valor, m: num(valor.lf.m), o: ORIGEN, fi: valor.lf.fi };
+          delete v.lf;
+          delete v.revisado;
+          return v;
+        }
+        function textoOrigen(valor = {}) {
+          if (valor.o === ORIGEN && valor.fi) {
+            return valor.revisado ? `le\xEDdo de la foto de ${valor.fi} \xB7 confirmado` : `le\xEDdo de la foto de ${valor.fi} \xB7 pendiente de confirmar`;
+          }
+          return "";
+        }
+        const API = {
+          CAMPO,
+          ORIGEN,
+          PLANTILLA_SPLIT,
+          RANGO_AIRE,
+          TOPE_IMPULSION_SOLA,
+          SALTO_MINIMO,
+          esSplit,
+          esSplitInterior,
+          referencia,
+          claveFoto,
+          interpretarRespuesta,
+          clasificar,
+          aplicar,
+          usarPropuesta,
+          textoOrigen,
+          num
+        };
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.TEMPERATURAS_FOTO = API;
+      })();
+    }
+  });
+
   // shared/commissioning/franjaEstado.js
   var require_franjaEstado = __commonJS({
     "shared/commissioning/franjaEstado.js"(exports, module) {
@@ -185652,7 +185948,12 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
       function franjaDeLinea({ miembros, completo, firmas, medidas }) {
         return franjaEstado({ iniciado: true, faltaDoc: !completo, faltaFirma: firmasQueFaltan(firmas).length > 0 });
       }
-      module.exports = { franjaEstado, franjaDeLinea, firmasQueFaltan };
+      function firmasDeLinea(miembros, firmados) {
+        const alguno = (rol) => Boolean(firmados[rol]) && (miembros || []).some((m) => firmados[rol].has(m.id));
+        const split2 = (miembros || []).some((m) => require_temperaturasFoto().esSplit(m));
+        return { tecnico: alguno("jefeObra"), segunda: alguno("cliente") || split2 && alguno("mantenimiento") };
+      }
+      module.exports = { franjaEstado, franjaDeLinea, firmasQueFaltan, firmasDeLinea };
     }
   });
 
@@ -186811,6 +187112,8 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
             fotos,
             observaciones: e.observaciones === void 0 ? datos.observaciones : llano(e.observaciones)
           }, {
+            /* La guarda una persona en el móvil: si cambia un medido, la toma es nuestra (origenToma.js, 1-dic). */
+            deLaApp: true,
             /* Con el equipo bloqueado por una incidencia solo valen las fotos (29-oct, JC). */
             soloFotos: !Object.keys(e.valores || {}).length && !Object.keys(e.cabecera && typeof e.cabecera === "object" ? e.cabecera : {}).length && e.observaciones === void 0
           });
@@ -187517,7 +187820,8 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
         }
       };
       var ID_BUENO = /^[A-Za-z0-9_-]{4,40}$/;
-      function crearRutasBocaManual({ repo, equipo }) {
+      function crearRutasBocaManual({ repo, equipo, balanceoLigero }) {
+        const ficha = (ses, quien, equipoId, e) => e && e.ligero && balanceoLigero ? balanceoLigero(ses, equipoId) : equipo({ ses, quien, query: { id: equipoId } });
         function delEquipo(ses, equipoId) {
           const d = DIF.difusoresEquipo(repo, ses, equipoId);
           if (!d) return null;
@@ -187553,7 +187857,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
             puntos2[i] = c.punto;
             const g2 = guardar(ses, donde.id, puntos2);
             if (!g2.ok) return g2;
-            return { ok: true, puntoId, ...equipo({ ses, quien, query: { id: equipoId } }) };
+            return { ok: true, puntoId, ...ficha(ses, quien, equipoId, e) };
           }
           if (llano(e.puntoId)) return { ok: false, error: "No se encuentra esa boca." };
           let planoId = llano(e.planoId);
@@ -187572,7 +187876,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           puntos.push(nueva);
           const g = guardar(ses, planoId, puntos);
           if (!g.ok) return g;
-          return { ok: true, puntoId: nueva.id, nombre: nueva.nombre, ...equipo({ ses, quien, query: { id: equipoId } }) };
+          return { ok: true, puntoId: nueva.id, nombre: nueva.nombre, ...ficha(ses, quien, equipoId, e) };
         }
         function quitar({ ses, quien, json }) {
           const e = json();
@@ -187583,12 +187887,12 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           const autor = quien && (quien.nombre || quien.email) ? String(quien.nombre || quien.email) : typeof quien === "string" ? quien : null;
           const q = BM.quitar(leer(plano.puntos), llano(e.puntoId), { confirmar: e.confirmar === true, autor, fecha: typeof e.en === "string" && e.en ? e.en : null });
           if (!q.ok) {
-            if (/No se encuentra/.test(q.error || "")) return { ok: true, ...equipo({ ses, quien, query: { id: plano.equipoId } }) };
+            if (/No se encuentra/.test(q.error || "")) return { ok: true, ...ficha(ses, quien, plano.equipoId, e) };
             return q;
           }
           const g = guardar(ses, plano.id, q.puntos);
           if (!g.ok) return g;
-          return { ok: true, ...equipo({ ses, quien, query: { id: plano.equipoId } }) };
+          return { ok: true, ...ficha(ses, quien, plano.equipoId, e) };
         }
         function reponer({ ses, quien, json }) {
           const e = json();
@@ -187600,7 +187904,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           if (!r.ok) return r;
           const g = guardar(ses, plano.id, r.puntos, { reponer: [llano(e.puntoId)] });
           if (!g.ok) return g;
-          return { ok: true, ...equipo({ ses, quien, query: { id: plano.equipoId } }) };
+          return { ok: true, ...ficha(ses, quien, plano.equipoId, e) };
         }
         function medidas({ ses, quien, json }) {
           const e = json();
@@ -187647,7 +187951,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
             if (!g.ok) return g;
           }
           const avisos = [...c.avisos || [], ...e.todas === true && n > 1 ? [`Cambiadas ${n} bocas del mismo r\xF3tulo.`] : []];
-          return { ok: true, avisos, cambiadas: n, akOrigen: BM.akDeBoca(c.punto).texto, ...equipo({ ses, quien, query: { id: plano.equipoId } }) };
+          return { ok: true, avisos, cambiadas: n, akOrigen: BM.akDeBoca(c.punto).texto, ...ficha(ses, quien, plano.equipoId, e) };
         }
         let catalogo = null;
         function cascada() {
@@ -187679,7 +187983,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           puntos[i] = { ...puntos[i], x, y, sinPosicion: false };
           const g = guardar(ses, plano.id, puntos);
           if (!g.ok) return g;
-          return { ok: true, ...equipo({ ses, quien, query: { id: plano.equipoId } }) };
+          return { ok: true, ...ficha(ses, quien, plano.equipoId, e) };
         }
         function redDe(ses, equipoId, anchoPx) {
           const red = require_recortesIfc2().redBalanceo(repo, ses, equipoId, { anchoPx });
@@ -190665,9 +190969,11 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           }
           const firmados = FIR.equiposConFirmas(repo, ses, t.filas.map((f) => f.id));
           const bloqueoLigero = (b) => b ? { id: b.id, codigo: b.codigo, titulo: b.titulo || "" } : null;
-          const firmasDe = (miembros) => ({ tecnico: miembros.some((m) => firmados.jefeObra.has(m.id)), segunda: miembros.some((m) => firmados.cliente.has(m.id)) });
+          const firmasDe = (miembros) => FRA.firmasDeLinea(miembros, firmados);
+          const sinFirmar = FIR.equiposSinFirmar(repo, ses, String(query.obra));
+          const noSeFirma = (miembros) => (miembros || []).some((m) => sinFirmar.has(m.id));
           const franjaDe = (miembros, completo, medidas) => FRA.franjaDeLinea({ miembros, completo, medidas, firmas: firmasDe(miembros) });
-          const faltaFirmaDe = (miembros, completo, medidas) => FRA.franjaDeLinea({ miembros, completo, medidas, firmas: firmasDe(miembros) }) ? FRA.firmasQueFaltan(firmasDe(miembros)) : [];
+          const faltaFirmaDe = (miembros, completo, medidas) => !noSeFirma(miembros) && FRA.franjaDeLinea({ miembros, completo, medidas, firmas: firmasDe(miembros) }) ? FRA.firmasQueFaltan(firmasDe(miembros)) : [];
           const censo = censoDeLaObra(repo, ses, String(query.obra));
           const PLC = require_censoEquipos();
           const plantaDe = (f) => {
@@ -190978,6 +191284,25 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           const evaluada = new Map(d.resumen.filas.map((f) => [f.id, f]));
           return { equipoId: d.equipo.id, planoId, boca: bocaDeFicha(d, evaluada, x), circuitos: d.resumen.circuitos, tolerancias: toleranciasDe(d) };
         }
+        const planosDeFicha = (d, evaluada) => d.planos.map((p) => ({
+          id: p.id,
+          nombre: p.nombre,
+          /* El plano con sus bocas encima: la imagen va por api/equipo/plano. */
+          imagen: Boolean(p.imagenId),
+          ancho: p.ancho || null,
+          alto: p.alto || null,
+          /* Bocas de otra máquina en el mismo dibujo (la UTA en la hoja de un fancoil): solo para verlas atenuadas. */
+          ajenas: p.ajenas || [],
+          /* Las quitadas a mano (24-nov-2026): fuera del plano y de la suma; aquí solo para «Deshacer». */
+          quitadas: p.quitadas || [],
+          bocas: p.puntos.map((x) => bocaDeFicha(d, evaluada, x))
+        }));
+        function balanceoLigero(ses, equipoId) {
+          const d = DIF.difusoresEquipo(repo, ses, equipoId);
+          if (!d) return { ok: false, error: "No se encuentra el equipo." };
+          const evaluada = new Map(d.resumen.filas.map((f) => [f.id, f]));
+          return { ok: true, ligero: true, equipoId: d.equipo.id, planos: planosDeFicha(d, evaluada), circuitos: d.resumen.circuitos, tolerancias: toleranciasDe(d), conducto: conductoDe(ses, d) };
+        }
         function equipo({ ses, quien, query }) {
           const d = DIF.difusoresEquipo(repo, ses, String(query.id || ""));
           if (!d) return { ok: false, error: "No se encuentra el equipo." };
@@ -191081,19 +191406,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
             /* Qué se mide de este equipo (plantillasCliente.js › MEDICIONES): decide
                si sale la fila del balanceo y con qué nombre. */
             medicion: fila ? fila.medicion || null : null,
-            planos: d.planos.map((p) => ({
-              id: p.id,
-              nombre: p.nombre,
-              /* El plano con sus bocas encima: la imagen va por api/equipo/plano. */
-              imagen: Boolean(p.imagenId),
-              ancho: p.ancho || null,
-              alto: p.alto || null,
-              /* Bocas de otra máquina en el mismo dibujo (la UTA en la hoja de un fancoil): solo para verlas atenuadas. */
-              ajenas: p.ajenas || [],
-              /* Las quitadas a mano (24-nov-2026): fuera del plano y de la suma; aquí solo para «Deshacer». */
-              quitadas: p.quitadas || [],
-              bocas: p.puntos.map((x) => bocaDeFicha(d, evaluada, x))
-            })),
+            planos: planosDeFicha(d, evaluada),
             /* La localización en plano (29-oct-2026, JC), delante de las fotos: rutasPlanoEquipos.js. */
             /* Ligero (16-nov-2026, JC: «Ficha completa tarda muchísimo»): la ficha se pinta
                ya y los planos llegan después por api/equipo/localizacion (planoDelEquipo, arriba). */
@@ -191277,6 +191590,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           const r = FPM.ponerNumSerie(repo, ses, llano(e.equipoId), e.numSerie);
           if (!r.ok) return r;
           const vuelta = llano(e.volver) || r.equipoId;
+          if (e.ligero) return { ok: true, ligero: true, equipoId: vuelta, numSerie: r.numSerie, serieDe: r.equipoId, fichas: r.fichas };
           return { ...equipo({ ses, query: { id: vuelta } }), ok: true, numSerie: r.numSerie, serieDe: r.equipoId };
         }
         function equipoIdentificacion({ ses, json }) {
@@ -191330,6 +191644,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           if (!cambios.fecha && (cambios.velocidades !== void 0 || cambios.caudal !== void 0)) cambios.fecha = hoy();
           const r = CX.guardarConductoPrincipal(repo, ses, eq.id, red, cambios, { autor: quien || null });
           if (!r.ok) return r;
+          if (e.ligero) return balanceoLigero(ses, eq.id);
           return { ok: true, ...equipo({ ses, quien, query: { id: eq.id } }) };
         }
         function equipoMedida({ ses, json }) {
@@ -191355,6 +191670,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
             const r = DIF.guardarPlano(repo, ses, p.id, { puntos: puntos.map((x) => x && typeof x === "object" ? poner(x) : x) });
             if (!r.ok) return r;
           }
+          if (e.ligero) return balanceoLigero(ses, d.equipo.id);
           return { ok: true, ...equipo({ ses, query: { id: d.equipo.id } }) };
         }
         const MAX_FOTOS_EQUIPO = 30;
@@ -191905,7 +192221,7 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
           ...crearRutasFichas({ repo, carpeta, fotosPedidas, soltar }),
           ...crearRutasPlanoEquipos({ repo, carpeta, fotosPedidas, soltar }),
           ...crearRutasPosicionPlano({ repo }),
-          ...crearRutasBocaManual({ repo, equipo })
+          ...crearRutasBocaManual({ repo, equipo, balanceoLigero })
         };
       }
       module.exports = { crearRutasObra, PERMISOS_OBRA };
@@ -262873,6 +263189,39 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
     }
   });
 
+  // cxobra/sinTeclas.js
+  var require_sinTeclas = __commonJS({
+    "cxobra/sinTeclas.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      function crearSinTeclas({ ahora = () => performance.now(), esperar = (fn, ms) => setTimeout(fn, ms), oculta = () => false, quieto = 400, max = 2500 } = {}) {
+        let ultima = -Infinity;
+        const falta = () => quieto - (ahora() - ultima);
+        return {
+          /** Una tecla en una casilla de escribir. */
+          tecla(ev) {
+            if (!ev || ev.key !== "Enter") ultima = ahora();
+          },
+          escribiendo: () => falta() > 0,
+          /** null si se puede atender ya; si no, una promesa que se cumple al parar de teclear. */
+          libre() {
+            if (falta() <= 0 || oculta()) return null;
+            const desde = ahora();
+            return new Promise((listo) => {
+              const mirar = () => {
+                const f = falta();
+                if (f <= 0 || oculta() || ahora() - desde >= max) listo();
+                else esperar(mirar, Math.min(f, max - (ahora() - desde)));
+              };
+              mirar();
+            });
+          }
+        };
+      }
+      module.exports = { crearSinTeclas };
+    }
+  });
+
   // shared/sync/rescate.js
   var require_rescate = __commonJS({
     "shared/sync/rescate.js"(exports, module) {
@@ -263467,7 +263816,8 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
     };
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden || soltada) return;
-      almacen.guardarYa(base).then(() => soltada ? null : almacen.compactarSiPesa(base)).catch(() => {
+      const camara = Date.now() < (globalThis.CX_CAMARA_HASTA || 0);
+      almacen.guardarYa(base).then(() => soltada || camara ? null : almacen.compactarSiPesa(base)).catch(() => {
       });
       almacen.sincronizarArchivos(archivos, `${CARPETA}/`).catch(() => {
       });
@@ -263527,11 +263877,21 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
     const quieta = require_cuandoQuieta().crearCuandoQuieta();
     const cuandoQuieta = (o) => quieta.cuandoQuieta(o);
     globalThis.cxCuandoQuieta = cuandoQuieta;
+    const teclas = require_sinTeclas().crearSinTeclas({ oculta: () => document.hidden });
+    const enCasilla = (ev) => {
+      const t = ev.target;
+      if (t && (t.tagName === "TEXTAREA" || t.isContentEditable || t.tagName === "INPUT" && /^(|text|number|tel|search|email|url|password)$/.test(String(t.type || "")))) teclas.tecla(ev);
+    };
+    document.addEventListener("keydown", enCasilla, true);
+    document.addEventListener("input", enCasilla, true);
+    globalThis.cxSinTeclas = teclas;
     globalThis.fetch = async (entrada, opciones = {}) => {
       const texto = String(typeof entrada === "string" ? entrada : entrada && entrada.url || "");
       if (!texto.startsWith("api/")) return fetchReal(entrada, opciones);
       quieta.empieza();
       try {
+        const pausa = teclas.libre();
+        if (pausa) await pausa;
         return await atenderApi(texto, opciones);
       } finally {
         quieta.acaba();

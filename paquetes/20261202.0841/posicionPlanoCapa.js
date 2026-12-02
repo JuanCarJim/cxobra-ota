@@ -48,7 +48,7 @@
   .pz-punto.pz-ctx{width:16px;height:16px;margin:-8px 0 0 -8px}
   @keyframes pzHalo{0%{box-shadow:0 0 0 0 ${K.halo},0 1px 3px rgba(0,0,0,.35)}70%{box-shadow:0 0 0 14px rgba(124,58,237,0),0 1px 3px rgba(0,0,0,.35)}100%{box-shadow:0 0 0 0 rgba(124,58,237,0),0 1px 3px rgba(0,0,0,.35)}}
   @media (prefers-reduced-motion:reduce){.pz-punto{animation:none;box-shadow:0 0 0 6px ${K.halo}}}
-  .pz-aviso{position:absolute;left:8px;top:8px;right:56px;z-index:7;display:flex;gap:6px;align-items:center;max-width:max-content;font:500 12px/16px system-ui,sans-serif;color:var(--texto);background:color-mix(in srgb,var(--panel) 94%,transparent);border-left:3px solid ${K.punto};border-radius:6px;padding:4px 6px 4px 8px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .pz-aviso{position:absolute;left:6px;top:6px;right:56px;z-index:7;display:flex;gap:4px;align-items:center;max-width:max-content;font:500 11px/14px system-ui,sans-serif;color:var(--texto);background:color-mix(in srgb,var(--panel) 94%,transparent);border-left:3px solid ${K.punto};border-radius:6px;padding:4px 6px 4px 8px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
   .pz-aviso button{border:0;background:none;color:${K.punto};font:700 12px/16px system-ui,sans-serif;padding:2px 4px;cursor:pointer}
   .pz-boton{position:absolute;right:8px;top:8px;z-index:7;width:40px;height:40px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:1px solid rgba(38,43,56,.15);background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;cursor:pointer}
   .pz-boton[hidden]{display:none}
@@ -139,6 +139,11 @@
       if (!av) { av = document.createElement('div'); av.className = 'pz-aviso'; av.dataset.pzAviso = '1'; av.setAttribute('role', 'status'); visor.appendChild(av); }
       const conFijar = !geo && puedeFijar && vigia !== null;
       av.innerHTML = `<span>${esc(texto)}</span>${conFijar ? '<button type="button" data-pz-fijar>Fijar el plano</button>' : ''}<button type="button" data-pz-cerrar aria-label="Cerrar el aviso">×</button>`;
+      /* 1-dic (JC en obra): el aviso informativo se va solo a los 5 s (el de «Fijar el plano» se queda). */
+      if (!conFijar && av.dataset.pzSolo !== texto) {
+        av.dataset.pzSolo = texto;
+        setTimeout(() => { if (av.isConnected && av.dataset.pzSolo === texto) { cerrado = texto; av.remove(); } }, 5000);
+      }
     }
     pintarFijar();
   }

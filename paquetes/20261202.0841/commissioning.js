@@ -76,6 +76,7 @@
 
   /* ═══════════════════════════════════ 1. La lista */
 
+  let listaDe = null; /* la obra de `lista` */
   async function cargarLista() {
     guardarTodoYa();
     ultimoAbiertoLateral = null;
@@ -88,10 +89,23 @@
     await C.obrasListas();
     if (!activa()) return;
     if (!C.obraId()) { $app.innerHTML = '<p class="vacio">No tienes ninguna obra abierta.</p>'; return; }
+    /* AL MOMENTO (1-dic-2026, JC en obra: «al pulsar el botón Cx de la barra inferior tarda la vida en abrirlo»): tras
+       cualquier cambio la lista se recalcula entera (segundos en el NCN) y hasta entonces solo se veía «Cargando…».
+       Si ya hay una de esta obra en memoria se pinta YA y se refresca detrás, con el hilo «actualizando». */
+    const obraLista = C.obraId();
+    if (lista && lista.ok && listaDe === obraLista) {
+      let ir0 = null;
+      try { ir0 = sessionStorage.getItem('cx.abrir'); sessionStorage.removeItem('cx.abrir'); } catch { /* nada */ }
+      pintarLista();
+      if (ir0) { abrir(ir0); return; }
+      refrescarListaDetras(obraLista);
+      return;
+    }
     $app.innerHTML = '<p class="cargando">Cargando…</p>';
     try {
-      lista = await C.pedir(`api/commissioning?obra=${encodeURIComponent(C.obraId())}`);
+      lista = await C.pedir(`api/commissioning?obra=${encodeURIComponent(obraLista)}`);
       if (!lista.ok) throw new Error(lista.error);
+      listaDe = obraLista;
     } catch (e) {
       if (activa()) $app.innerHTML = `<div class="vacio mal"><p>${esc(e.message)}</p><button class="boton" data-cx="lista">Reintentar</button></div>`;
       return;
@@ -102,6 +116,35 @@
     try { ir = sessionStorage.getItem('cx.abrir'); sessionStorage.removeItem('cx.abrir'); } catch { /* nada */ }
     pintarLista();
     if (ir) abrir(ir);
+  }
+
+  /* La lista ya pintada, puesta al día detrás: sin mover la pantalla y sin tocar el buscador mientras se escribe en él
+     (se espera a que se suelte; los resultados sí se ponen al día). Si lo nuevo es igual, no se repinta nada. */
+  let refrescoLista = 0;
+  const hiloActualizando = (v) => { try { document.body.classList.toggle('cx-actualizando', v); } catch { /* nada */ } };
+  async function refrescarListaDetras(obra) {
+    const turno = ++refrescoLista;
+    const vigente = () => turno === refrescoLista && activa() && !ficha && !hoja && C.obraId() === obra;
+    hiloActualizando(true);
+    let nueva = null;
+    try { nueva = await C.pedir(`api/commissioning?obra=${encodeURIComponent(obra)}`); } catch { /* se queda la que había */ }
+    if (turno === refrescoLista) hiloActualizando(false);
+    if (!nueva || !nueva.ok || C.obraId() !== obra) return;
+    const igual = JSON.stringify(nueva) === JSON.stringify(lista);
+    if (listaDe === obra) lista = nueva;
+    if (igual) return;
+    const poner = () => {
+      if (!vigente() || lista !== nueva) return;
+      if (escribiendoEnApp()) {
+        if ($app.querySelector('#cx-res')) repintarResultados();
+        setTimeout(poner, 1000);
+        return;
+      }
+      const y = window.scrollY;
+      pintarLista();
+      window.scrollTo(0, y);
+    };
+    poner();
   }
 
   /* Segmentos por estado: son las cifras de arriba, siempre a la vista; cada una filtra la lista. */
@@ -317,8 +360,19 @@
     if (ficha.equipo && ficha.equipo.id === equipoId) ficha.equipo.numSerie = numSerie || null;
     for (const u of (ficha.conjunto && ficha.conjunto.unidades) || []) if (u.id === equipoId) u.numSerie = numSerie || null;
   }
+  /* El nº de serie se guarda ligero (1-dic-2026, JC en obra: tras cada número la pantalla se quedaba ~12 s parada y
+     no dejaba escribir el de la otra unidad). La ficha entera se pide después, con 3 s sin ninguna casilla abierta. */
+  let esperaCalma = null;
+  function refrescarEnCalma() {
+    clearTimeout(esperaCalma);
+    esperaCalma = setTimeout(() => {
+      if (!ficha) return;
+      if (escribiendoEnApp() || document.querySelector('.serie-campo')) { refrescarEnCalma(); return; }
+      refrescarEquipo(ficha.equipo.id);
+    }, 3000);
+  }
   async function mandarSerie(cuerpo) {
-    const r = await C.postJson('api/equipo/serie', cuerpo);
+    const r = await C.postJson('api/equipo/serie', { ...cuerpo, ligero: true });
     if (!r.ok) { if (AG) AG.olvidar(`serie.${cuerpo.equipoId}`); throw new Error(r.error || 'No se ha guardado el nº de serie.'); }
     if (AG) AG.olvidar(`serie.${cuerpo.equipoId}`);
     return r;
@@ -335,6 +389,12 @@
     repintarConScroll();
     try {
       const r = await mandarSerie(cuerpo);
+      if (r.ligero) {
+        /* Se quita la marca «en el móvil», salvo que ya se esté escribiendo otro número (repintar se lo llevaría). */
+        if (activa() && !hoja && !escribiendoEnApp() && !document.querySelector('.serie-campo')) repintarConScroll();
+        refrescarEnCalma();
+        return;
+      }
       if (ficha && r.equipo && ficha.equipo.id === r.equipo.id) ficha = r;
       if (activa() && !hoja) repintarConScroll();
       if (fichasEq && ficha) refrescarEquipo(ficha.equipo.id);
@@ -346,6 +406,7 @@
     if (!b || !b.equipoId) { if (AG) AG.olvidar(clave); return true; }
     try {
       const r = await mandarSerie({ equipoId: b.equipoId, numSerie: b.numSerie, volver: b.volver });
+      if (r.ligero) { if (ficha && ficha.equipo.id === r.equipoId) { serieEnPantalla(b.equipoId, r.numSerie); refrescarEnCalma(); } return true; }
       if (ficha && r.equipo && ficha.equipo.id === r.equipo.id) {
         ficha = r;
         if (activa() && !hoja && !escribiendoEnApp()) repintarConScroll();
@@ -523,7 +584,8 @@
     const fr = window.BUSCAR_CX.franja(t);
     const nom = (SEGMENTOS.find(([id]) => id === segmento) || [])[1] || '';
     const vista = (id, et) => `<button type="button" data-cx="vista-${id}" aria-pressed="${(id === 'lista') === listaCompleta}" class="${(id === 'lista') === listaCompleta ? 'activa' : ''}">${et}</button>`;
-    return `<p class="cx-franja">${fr.map((c) => `<button type="button" data-cx-seg="${c.id}" aria-pressed="${segmento === c.id}" class="${segmento === c.id ? 'activa' : ''}">${esc(c.et)} <b>${cifra(c.n)}</b></button>`).join('')}<button type="button" class="cx-filtro" data-cx-seg="${esc(segmento)}" hidden>${esc(nom)} ×</button></p>
+    /* 1-dic (JC en obra: «agobia tanta cosa»): en el Plano, sin la franja de cifras; el plano manda. Las cifras, en «Lista». */
+    return `${listaCompleta ? `<p class="cx-franja">${fr.map((c) => `<button type="button" data-cx-seg="${c.id}" aria-pressed="${segmento === c.id}" class="${segmento === c.id ? 'activa' : ''}">${esc(c.et)} <b>${cifra(c.n)}</b></button>`).join('')}<button type="button" class="cx-filtro" data-cx-seg="${esc(segmento)}" hidden>${esc(nom)} ×</button></p>` : ''}
       <div class="cx-busca-fila">${window.BUSCADOR_MOVIL.campo({ placeholder: 'TAG, tipo o sala', valor: filtro, atributo: 'data-cx-buscar' })}<div class="cx-vista" role="group" aria-label="Vista">${vista('plano', 'Plano')}${vista('lista', 'Lista')}</div></div>`;
   }
   function pintarCx(op = {}) {
@@ -859,10 +921,10 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     clearTimeout(relojConducto.get(claveBorradorConducto(cuerpo.equipoId, red)));
     b.disabled = true;
     try {
-      const r = await C.postJson('api/equipo/conducto', cuerpo);
+      const r = await C.postJson('api/equipo/conducto', { ...cuerpo, ligero: true });
       if (!r.ok) throw new Error(r.error);
       if (AG) AG.olvidar(claveBorradorConducto(cuerpo.equipoId, red));
-      ficha = r;
+      if (r.ligero) ponerBocaEnFicha(r); else ficha = r;
       if (activa()) { const y = window.scrollY; pintarFicha(); window.scrollTo(0, y); }
     } catch (e) { C.aviso(e.message); b.disabled = false; }
   }
@@ -912,13 +974,13 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     const b = AG.leer(clave);
     if (!b) return;
     try {
-      const r = await C.postJson('api/equipo/conducto', { equipoId: b.equipoId, red: b.red, ...(b.cuerpo || {}) });
+      const r = await C.postJson('api/equipo/conducto', { equipoId: b.equipoId, red: b.red, ...(b.cuerpo || {}), ligero: true });
       if (!r.ok) throw new Error(r.error);
       /* Si se ha seguido tecleando mientras iba, el borrador nuevo se queda para la próxima. */
       const ahora = AG.leer(clave);
       if (!ahora || JSON.stringify(ahora.valores) === JSON.stringify(b.valores)) AG.olvidar(clave);
-      if (ficha && r.equipo && ficha.equipo.id === r.equipo.id) {
-        ficha = r;
+      if (ficha && ficha.equipo.id === (r.ligero ? r.equipoId : r.equipo && r.equipo.id)) {
+        if (r.ligero) ponerBocaEnFicha(r); else ficha = r;
         const foco = document.activeElement;
         const escribiendo = foco && foco.closest && foco.closest('[data-conducto]');
         if (activa() && !hoja && pestanaEq === 'balanceo' && !(silencio && escribiendo) && !(AG.leer(clave))) { const y = window.scrollY; pintarFicha(); window.scrollTo(0, y); }
@@ -937,11 +999,11 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
   async function enviarConductoPendiente(clave, b) {
     const foco = document.activeElement;
     if (foco && foco.closest && foco.closest(`[data-conducto="${CSS.escape(b.red || '')}"]`)) return false;
-    const r = await C.postJson('api/equipo/conducto', { equipoId: b.equipoId, red: b.red, ...(b.cuerpo || {}) });
+    const r = await C.postJson('api/equipo/conducto', { equipoId: b.equipoId, red: b.red, ...(b.cuerpo || {}), ligero: true });
     /* Un «no» del servidor (permiso, equipo que ya no existe) no se reintenta para siempre. */
     AG.olvidar(clave);
-    if (r.ok && ficha && r.equipo && ficha.equipo.id === r.equipo.id) {
-      ficha = r;
+    if (r.ok && ficha && ficha.equipo.id === (r.ligero ? r.equipoId : r.equipo && r.equipo.id)) {
+      if (r.ligero) ponerBocaEnFicha(r); else ficha = r;
       if (activa() && !hoja && pestanaEq === 'balanceo' && !escribiendoEnApp()) { const y = window.scrollY; pintarFicha(); window.scrollTo(0, y); }
     }
     return true;
@@ -2417,9 +2479,8 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     const vista = ficha.equipo.id;
     const clave = `fotoEquipo.${equipoId}.${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     /* Dónde se hizo (19-nov, JC): EXIF o posición del móvil; sin permiso o sin señal, la foto se guarda igual sin coordenadas. */
-    const geoP = coordenadasDeFoto(archivo);
+    const geoP = coordenadasDeFoto(archivo); /* del original: la reducida ya no trae EXIF */
     const foto = AG ? await AG.fotoNueva(archivo, { id: null, pie, hora: ahoraEs() }) : { id: null, pie, hora: ahoraEs(), archivo };
-    Object.assign(foto, (await geoP) || {});
     const apuntar = () => { if (AG) AG.guardar(clave, { equipoId, fotos: AG.fotosParaGuardar([foto]) }); };
     apuntar();
     fotosEquipoEnCurso.add(clave);
@@ -2427,6 +2488,9 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     /* Ya en el teléfono: la miniatura sale aunque no haya red. */
     /* Para todo equipo, no solo la UI de un VRF (29-oct, JC: «el contador se queda en 0»). */
     if (activa() && ficha && ficha.equipo.id === vista && !hoja) { const y = window.scrollY; pintarFicha(); window.scrollTo(0, y); }
+    /* Las coordenadas (hasta 4 s si hay que pedir la posición) ya no hacen esperar a la miniatura: se unen antes de subir. */
+    Object.assign(foto, (await geoP) || {});
+    apuntar();
     try {
       const r = await mandarFotoEquipo(equipoId, foto, apuntar, vista);
       if (AG) AG.borrar(clave); else if (foto.url) URL.revokeObjectURL(foto.url);
@@ -2757,11 +2821,13 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
   async function enviarBocaPendiente(clave, b) {
     const foco = document.activeElement;
     if (foco && foco.dataset && foco.dataset.plano === b.planoId && foco.dataset.punto === b.puntoId) return false;
-    const r = await C.postJson('api/boca', { planoId: b.planoId, puntoId: b.puntoId, ...(b.cuerpo || {}) });
+    /* `ligero` (1-dic-2026, JC: «y no escribe»): la cola mandaba la boca pidiendo la ficha entera (~11 s con el
+       motor en el hilo de la pantalla, medido en el NCN) mientras se tecleaba en otra boca. */
+    const r = await C.postJson('api/boca', { planoId: b.planoId, puntoId: b.puntoId, ...(b.cuerpo || {}), ligero: true });
     /* Un «no» del servidor (permiso, boca que ya no existe) no se reintenta para siempre. */
     AG.olvidar(clave);
-    if (r.ok && ficha && r.equipo && ficha.equipo.id === r.equipo.id) {
-      ficha = r;
+    if (r.ok && ficha && r.equipoId && ficha.equipo.id === r.equipoId) {
+      ponerBocaEnFicha(r);
       if (activa() && !hoja && pestanaEq === 'balanceo' && !escribiendoEnApp()) { const y = window.scrollY; pintarFicha(); window.scrollTo(0, y); }
     }
     return true;
@@ -2829,7 +2895,17 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
    * balanceo (fichaAlDia), nunca entre bocas.
    */
   function ponerBocaEnFicha(r) {
-    if (!r || !r.boca || !ficha || !ficha.equipo || ficha.equipo.id !== r.equipoId) return;
+    if (!r || !ficha || !ficha.equipo || ficha.equipo.id !== r.equipoId) return;
+    /* «A todas las bocas», añadir, quitar o cambiar una boca (rutasObra.js › balanceoLigero): los planos con sus bocas. */
+    if (r.planos) {
+      ficha.planos = r.planos;
+      ficha.circuitos = r.circuitos;
+      ficha.tolerancias = r.tolerancias;
+      if (r.conducto !== undefined) ficha.conducto = r.conducto;
+      fichaParcial = ficha.equipo.id;
+      return;
+    }
+    if (!r.boca) return;
     const p = (ficha.planos || []).find((x) => x.id === r.planoId);
     const i = p ? p.bocas.findIndex((b) => b.id === r.boca.id) : -1;
     if (i < 0) return;
@@ -2861,9 +2937,12 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     if (!todas && li) ponerInstrumentoYa(li, boton);
     else boton.closest('.segmento').querySelectorAll('button').forEach((x) => { x.disabled = true; });
     try {
-      const r = await C.postJson(todas ? 'api/equipo/medida' : 'api/boca', cuerpo);
+      /* `ligero` (1-dic-2026, JC en EX N35 ASE GS 03, R2: «tarda la vida en cambiar» y «no escribe»): el cambio de
+         una boca pedía la ficha entera (11,4 s en el NCN con el motor en el hilo de la pantalla; 25 ms ligero) y,
+         mientras, no entraba ninguna tecla. Vuelve solo la boca y los totales, como al medir. */
+      const r = await C.postJson(todas ? 'api/equipo/medida' : 'api/boca', { ...cuerpo, ligero: true });
       if (!r.ok) throw new Error(r.error);
-      ficha = r;
+      if (r.ligero) ponerBocaEnFicha(r); else ficha = r;
       if (!activa()) return;
       if (!todas && escribiendoEnApp()) return;
       const y = window.scrollY;
@@ -2917,7 +2996,7 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
   function puntoFicha(x) {
     const e = estadoVisible(x.estado, x.medidos, x.bocasSinMedir, x.sinFechaNiFirma);
     const [c, n] = ESTADO_FICHA[e] || ['neutra', e || ''];
-    const tono = c === 'bien' ? 'bien' : c === 'mal' ? 'mal' : c === 'aviso' ? 'aviso' : '';
+    const tono = TONO_PUNTO[e] || (c === 'bien' ? 'bien' : c === 'mal' ? 'mal' : c === 'aviso' ? 'aviso' : '');
     return `<i class="fe-punto ${tono}" role="img" aria-label="${esc(n)}" title="${esc(n)}"></i>`;
   }
   /* Nombres de ficha como los dice el técnico (13-nov): ni «CHECKLIST_UTA v1» ni «ESTANQ. AGUA». */
@@ -5038,8 +5117,8 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     window.BOCA_MANUAL_MOVIL.enganchar({
       ficha: () => ficha,
       /* Lo guardado mientras se escribe: entra sin repintar (24-nov). */
-      fijar: (r) => { if (r && r.equipo && (!ficha || ficha.equipo.id === r.equipo.id)) ficha = r; },
-      poner: (r) => { if (!r || !r.equipo || (ficha && ficha.equipo.id !== r.equipo.id)) return; ficha = r; if (activa() && pestanaEq === 'balanceo') { const y = window.scrollY; pintarFicha(); window.scrollTo(0, y); } },
+      fijar: (r) => { if (r && r.ligero) ponerBocaEnFicha(r); else if (r && r.equipo && (!ficha || ficha.equipo.id === r.equipo.id)) ficha = r; },
+      poner: (r) => { if (r && r.ligero) { if (!ficha || ficha.equipo.id !== r.equipoId) return; ponerBocaEnFicha(r); } else { if (!r || !r.equipo || (ficha && ficha.equipo.id !== r.equipo.id)) return; ficha = r; } if (activa() && pestanaEq === 'balanceo') { const y = window.scrollY; pintarFicha(); window.scrollTo(0, y); } },
     });
   }
   if (COLA) {
