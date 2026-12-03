@@ -12057,7 +12057,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var CONFIG = require_ota();
-      var VERSION = true ? "20261202.2243" : "0";
+      var VERSION = true ? "20261203.2102" : "0";
       var URL_OTA = "" ? "" : CONFIG.url;
       var CANAL = "produccion" ? "produccion" : CONFIG.canal;
       var CLAVE = "cxobra.ota";
@@ -87104,11 +87104,13 @@ ${subtitulo}`, c[5]] : c.slice())]);
         return conFechaPM(firmas, fechaPM || fechaPuestaMarchaDe(repo, sesion, eq));
       }
       function conFechaPM(firmas, fechaPM) {
-        const pm = String(fechaPM || "").trim().slice(0, 10);
+        const pm0 = String(fechaPM || "").trim().slice(0, 10);
+        const pm = pm0 && pm0 <= require_fecha().hoyLocal() ? pm0 : "";
         const salida = {};
         for (const [rol, f] of Object.entries(firmas || {})) {
           const conPM = pm && !CONFORMIDAD.has(rol);
-          salida[rol] = f ? { ...f, fechaFirma: f.fechaFirma !== void 0 ? f.fechaFirma : f.fecha || "", fecha: conPM ? pm : f.fecha || "", fechaEsDeFirma: !conPM } : f;
+          const dia = f && conPM && diaLocal(f.fecha) > pm ? diaLocal(f.fecha) : pm;
+          salida[rol] = f ? { ...f, fechaFirma: f.fechaFirma !== void 0 ? f.fechaFirma : f.fecha || "", fecha: conPM ? dia : f.fecha || "", fechaEsDeFirma: !conPM } : f;
         }
         return mismaFecha(salida);
       }
@@ -87246,7 +87248,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
         if (elegida.error) return { ok: false, error: elegida.error };
         const img = elegida.imagen;
         const ahora = (/* @__PURE__ */ new Date()).toISOString();
-        const fecha = rol === "jefeObra" && fechaDelTecnico(repo, sesion, ids) || ahora;
+        const hoy = require_fecha().hoyLocal();
+        const tec = rol === "jefeObra" && fechaDelTecnico(repo, sesion, ids, { sinEnsayo: hoy });
+        const fecha = rol === "jefeObra" ? tec && tec < hoy ? tec : hoy : ahora;
         const trazoEn = rol === "jefeObra" && !elegida.deGuardada ? ahora : null;
         const trazoPor = autorDelTrazo(sesion, trazoEn);
         const ultima = previas[previas.length - 1];
@@ -87314,7 +87318,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
         if (Object.values(d.valores || {}).some((v) => v && typeof v === "object" && !ORIGEN_SIN_TRABAJO.has(v.o || "manual"))) return true;
         return Object.values(d.bocas || {}).some((c) => Array.isArray(c) && c.some((b) => b && typeof b === "object" && b.o && !ORIGEN_SIN_TRABAJO.has(b.o)));
       }
-      function fechaDelTrabajo(repo, sesion, equipoIds) {
+      function fechaDelTrabajo(repo, sesion, equipoIds, { sinEnsayo = null } = {}) {
         const ids = [...new Set((equipoIds || []).filter(Boolean))];
         if (!ids.length) return null;
         let filas = [];
@@ -87336,15 +87340,15 @@ ${subtitulo}`, c[5]] : c.slice())]);
           }
           const fe = (d.cabecera || {}).fechaEnsayo;
           if (!ISO_DIA.test(String(fe || "")) && !hayTrabajo(f.estado, d)) continue;
-          const dia = ISO_DIA.test(String(fe || "")) ? String(fe).slice(0, 10) : String(f.modificadoEn || "").slice(0, 10);
+          const dia = ISO_DIA.test(String(fe || "")) ? String(fe).slice(0, 10) : sinEnsayo || String(f.modificadoEn || "").slice(0, 10);
           if (!ISO_DIA.test(dia)) continue;
           if (!empezada || dia > empezada) empezada = dia;
           if ((f.estado === "completa" || f.estado === "firmada") && (!hecha || dia > hecha)) hecha = dia;
         }
         return hecha || empezada;
       }
-      function fechaDelTecnico(repo, sesion, equipoIds) {
-        const trabajo = fechaDelTrabajo(repo, sesion, equipoIds);
+      function fechaDelTecnico(repo, sesion, equipoIds, opciones) {
+        const trabajo = fechaDelTrabajo(repo, sesion, equipoIds, opciones);
         let otras = [];
         try {
           otras = filasValidas(repo, sesion, equipoIds).filter((f) => CONFORMIDAD.has(f.rol));
@@ -131134,6 +131138,8 @@ ${fallos.join("\r\n")}\r
       var import_buffer_global10 = __toESM(require_buffer_global());
       var RE_GRIS = /^\d{2}\.[A-Z]{2,4}\.\d{2,4}$/i;
       var esCodigoGris = (t) => RE_GRIS.test(String(t || "").trim());
+      var RE_NUEVO = /^[A-Z]{1,2}\d{1,2}\.[A-Z]{2,4}\.\d{3,4}[A-Z]?$/i;
+      var esCodigoRecinto = (t) => esCodigoGris(t) || RE_NUEVO.test(String(t || "").trim());
       function recintosDe(svgPlano) {
         const fuera = [];
         const svg = String(svgPlano || "");
@@ -131192,7 +131198,7 @@ ${fallos.join("\r\n")}\r
         const x = fx * plano.ancho, y = fy * plano.alto;
         const recinto = recintosOrdenados(plano.svg).find((c) => dentro(c, x, y));
         if (!recinto) return null;
-        const salas = (plano.salas || []).filter((s) => s && esCodigoGris(s.codigo) && Number.isFinite(s.x) && Number.isFinite(s.y) && dentro(recinto, s.x * plano.ancho, s.y * plano.alto));
+        const salas = (plano.salas || []).filter((s) => s && esCodigoRecinto(s.codigo) && Number.isFinite(s.x) && Number.isFinite(s.y) && dentro(recinto, s.x * plano.ancho, s.y * plano.alto));
         const codigos = [...new Set(salas.map((s) => String(s.codigo).trim().toUpperCase()))];
         if (codigos.length === 1) {
           const s = salas.find((q) => String(q.codigo).trim().toUpperCase() === codigos[0]);
@@ -131200,7 +131206,7 @@ ${fallos.join("\r\n")}\r
           return { codigo: codigos[0], nombre: nombre && nombre.toUpperCase() !== codigos[0] ? nombre : null };
         }
         if (codigos.length) return null;
-        const rot = [...String(plano.svg).matchAll(/<text x="([-0-9.]+)" y="([-0-9.]+)"[^>]*>([^<>]*)<\/text>/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]), t: m[3].trim() })).filter((r) => esCodigoGris(r.t) && dentro(recinto, r.x, r.y));
+        const rot = [...String(plano.svg).matchAll(/<text x="([-0-9.]+)" y="([-0-9.]+)"[^>]*>([^<>]*)<\/text>/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]), t: m[3].trim() })).filter((r) => esCodigoRecinto(r.t) && dentro(recinto, r.x, r.y));
         const unicos = [...new Set(rot.map((r) => r.t.toUpperCase()))];
         return unicos.length === 1 ? { codigo: unicos[0], nombre: null } : null;
       }
@@ -173399,7 +173405,7 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
           out.set(e.id, {
             total: pm.total,
             completas: pm.completas,
-            faltan: pm.fichas.filter((x) => x.estado !== "completa" && x.estado !== "firmada").map((x) => ({ nombre: x.nombre, clase: x.clase, estado: x.estado })),
+            faltan: pm.fichas.filter((x) => x.estado !== "completa" && x.estado !== "firmada").map((x) => ({ nombre: x.nombre, clase: x.clase, estado: x.estado, enObra: x.enObra })),
             /* 'noAplica' | 'hecho' | 'pendiente': cuenta para la documentación completa. */
             checklist: F.estadoChecklist(pm),
             /* Para la franja de la tarjeta: fichas con algún dato tomado en obra (o firmadas).
@@ -180706,39 +180712,43 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
       function faltaParaDF(repo, sesion, l) {
         if (l.envio === "enviada") return [];
         const falta = [];
-        const yaDice = (re) => [l, ...l.miembros || []].some((m) => (m.falta || []).some((f) => re.test(f)));
+        const yaDice = (re) => [l, ...l.miembros || []].some((m) => (m.falta || []).some((f) => re.test(f) && !conDatos.has(f)));
         const unidades = l.miembros && l.miembros.length ? l.miembros : [l];
+        const tomas = [l, ...unidades].flatMap((m) => m.pmFichas && m.pmFichas.faltan || []).filter((x) => x.clase === "fichaPM");
+        const vacias = new Set(tomas.filter((x) => !x.enObra).map((x) => x.nombre));
+        const conDatos = new Set(tomas.filter((x) => x.enObra && !vacias.has(x.nombre)).map((x) => x.nombre));
         const enUnidades = (us) => unidades.length > 1 && us.length < unidades.length ? ` (en ${us.map(rotuloUnidad).join(", ")})` : "";
         const sinChecklist = unidades.filter((m) => m.checklist === false);
         if ((sinChecklist.length || l.checklist === false) && !yaDice(/checklist/i)) falta.push(`checklist${enUnidades(sinChecklist)}`);
-        const sinToma = unidades.filter((m) => m.pmFichas && m.pmFichas.fichaPM === "pendiente");
+        const sinToma = unidades.filter((m) => m.pmFichas && m.pmFichas.fichaPM === "pendiente" && !((m.pmFichas.faltan || []).some((x) => x.clase === "fichaPM") && (m.pmFichas.faltan || []).every((x) => x.clase !== "fichaPM" || x.enObra)));
         if (sinToma.length && !yaDice(/toma de datos/i)) falta.push(`toma de datos${enUnidades(sinToma)}`);
         const est = require_fichasPM().estanqueidadConDatos(repo, sesion, (l.miembros || [l]).map((m) => m.id), { pide: control.pideEstanqueidad(l) });
         if (est.pide && !est.conDatos) falta.push(est.motivo);
         if (!control.puedeEnviarse(l)) {
           const deEstanq = (f) => est.pide && /estanq/i.test(f) && !/^Bloqueado|^revalidar/.test(f);
-          for (const f of l.falta || []) if (!falta.includes(f) && !deEstanq(f)) falta.push(f);
-          if (!falta.length && !(l.falta || []).some(deEstanq)) falta.push("algo");
+          for (const f of l.falta || []) if (!falta.includes(f) && !deEstanq(f) && !conDatos.has(f)) falta.push(f);
+          if (!falta.length && !(l.falta || []).some((f) => deEstanq(f) || conDatos.has(f))) falta.push("algo");
         }
         if (unidades.some((m) => m.pmFichas && m.pmFichas.fichaPM && m.pmFichas.fichaPM !== "noAplica")) {
           const firmas = require_firmasEquipo().filasValidas(repo, sesion, unidades.map((m) => m.id));
           const diasToma = unidades.map((m) => m.pmFichas && m.pmFichas.fechaToma).filter(Boolean);
           for (const f of require_firmasEntregaDF().faltanFirmasDelDia(firmas, diasToma)) falta.push(f);
         }
-        return porUnidad(l, falta, est);
+        return porUnidad(l, falta, est, conDatos);
       }
       var rotuloUnidad = (m) => {
         const t = String(m.tag || "").trim();
         const i = t.lastIndexOf(" \xB7 ");
         return i >= 0 ? t.slice(i + 3) : t;
       };
-      function porUnidad(l, falta, est) {
+      function porUnidad(l, falta, est, conDatos = /* @__PURE__ */ new Set()) {
         const miembros = l.miembros || [];
         if (miembros.length < 2) return falta;
         const donde = /* @__PURE__ */ new Map();
         for (const m of miembros) {
           for (const f of m.falta || []) {
             if (est.pide && /estanq/i.test(f) && !/^Bloqueado|^revalidar/.test(f)) continue;
+            if (conDatos.has(f)) continue;
             if (!donde.has(f)) donde.set(f, []);
             donde.get(f).push(rotuloUnidad(m));
           }
