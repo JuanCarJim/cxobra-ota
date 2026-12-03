@@ -104,6 +104,21 @@
   let guardandoSitio = false;
   const UB = () => window.UBICAR_PLANO || null;
   const puedeUbicarAqui = (p) => Boolean(datos && datos.puedeUbicar && p && p.esIfc && p.plano && String(p.plano.id || '').startsWith('ifc:'));
+  /* 30-nov-2026 (JC en N45, PM de murales Panasonic: «un botón que se llame añadir equipo, se selecciona el tipo de equipo y se
+     pone en el plano manualmente»): tipo (y sala, opcional) → toque en el plano → TAG propuesto, que se puede cambiar → alta POR
+     CONFIRMAR con su sitio a mano (electron/data/faltasPlano.js › equipoNuevoEnModelo). El borrador se autoguarda en el móvil.
+     Solo quien da de alta en commissioning (datos.altaEquipoMovil) y en el plano del modelo; en el PDF sigue «Marcar». */
+  const AG = window.AUTOGUARDADO;
+  let alta = null; /* { planta, tipos, tipo, sala, tag, x, y, en } */
+  let $alta = null;
+  let altaAbiertaEn = 0;
+  let enviandoAlta = false;
+  const claveAlta = () => `plano-anadir.${C.obraId()}`;
+  const puedeAnadirAqui = (p) => Boolean(datos && datos.altaEquipoMovil && p && p.esIfc && p.plano && String(p.plano.id || '').startsWith('ifc:'));
+  const horaDe = (iso) => { try { return new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+  const tipoAlta = () => ((alta && alta.tipos) || []).find((t) => t.id === alta.tipo) || null;
+  /* La exterior del split, como la pone el servidor (shared/commissioning/altaEquipo.js › tagExterior). */
+  const tagUE = (tag) => { const t = String(tag || '').trim().toUpperCase(); return /^U\.?I(?![A-Z])/.test(t) ? t.replace(/^U(\.?)I/, 'U$1E') : `UE-${t}`; };
   let base = 1; /* 14-nov (JC): ancho del lienzo en «Entero» (fracción del marco) para que la planta quepa entera también a lo alto */
   /* Materiales instalados (29-oct, JC): compuertas, difusores, rejillas… con nº de serie y ficha técnica. */
   let capasOff = new Set(); /* capas apagadas (equipos, compuertas, difusores…) */
@@ -237,6 +252,15 @@
   .pe-ubicando.con-propuesta{flex-wrap:wrap;justify-content:flex-end;padding:6px 6px 6px 8px}.pe-ubicando.con-propuesta .pe-ub-txt{flex:1 0 100%}
   .pe-ubicar-hoja{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
   .pe-ubicar-hoja .boton{width:auto;margin:0}
+  /* «Añadir equipo» (30-nov): el botón en la fila del zoom y su hoja (la base es la de planoFaltas.js: .fa-hoja). */
+  .cx-plano .pe-pie.con-anadir,.pe-pie.con-anadir{flex-wrap:wrap}.pe-pie.con-anadir .pe-franja-boton{flex:0 1 auto;white-space:nowrap}
+  .pe-anadir{flex:none;width:auto;min-height:34px;margin:0;padding:0 10px;font-size:13px;white-space:nowrap}
+  .pa-paso{margin:2px 0 6px;font-size:13px;color:var(--textoTenue)}
+  .pa-tipos{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}
+  .pa-tipos button{min-height:44px;margin:0;padding:6px 8px;border:1px solid var(--borde);border-radius:8px;background:var(--panel);color:var(--texto);font:inherit;font-size:14px;line-height:17px;text-align:left}
+  .pa-tipos button[aria-checked="true"]{border-color:var(--acento);background:var(--acento-suave);font-weight:600;box-shadow:inset 0 0 0 1px var(--acento)}
+  .pa-resumen{margin:6px 0;font-size:15px}
+  .pa-hoja .fa-pie b{color:var(--texto)}
   /* TAG encima o debajo del bloque cuando a los lados no cabe (vistaPlano.colocarRotulos, opción sitios). */
   #app .pe-lienzo .marca-boca.tag-arr .rotulo-boca{left:calc(50% + var(--tag-dx,0px));top:auto;bottom:calc(100% + 1px + var(--tag-dy,0px));transform:translateX(-50%);margin:0}
   #app .pe-lienzo .marca-boca.tag-abj .rotulo-boca{left:calc(50% + var(--tag-dx,0px));top:calc(100% + 1px);transform:translateX(-50%);margin:0}
@@ -1321,8 +1345,8 @@
       ${!compacto && p.esIfc && !(p.plano.salas || []).length ? '<p class="nota pe-sin-nombres" data-pe-sin-nombres>El modelo de esta planta no trae nombres de sala y no hay plano de arquitectura para situarlos.</p>' : ''}${!compacto && p.esIfc && p.plano.fuenteSalas === 'plano' ? '<p class="nota pe-sin-nombres" data-pe-nombres-pdf>Nombres de sala del plano de arquitectura, situados por los equipos: el modelo no los trae.</p>' : ''}
       <!-- 13-nov (JC en el iPhone): el −/Entero/+ en una franja bajo el plano, nunca encima; también pellizco y doble toque.
            14-nov (JC): en la misma fila, plegados, los equipos que el modelo no pone en ninguna sala («por confirmar»). -->
-      <div class="pe-pie${ubicando ? ' con-ubicando' : ''}">${ubicando ? `<div class="pe-ubicando${propuestaDe(p) && !guardandoSitio ? ' con-propuesta' : ''}" data-pe-ubicando role="status"><span class="pe-ub-txt"><span>${guardandoSitio ? 'Guardando el sitio de' : 'Toca en el plano dónde está'} <b>${esc(ubicando.tag)}</b></span>${guardandoSitio ? '' : `<small data-pe-ub-pista>${esc(dichoBuscado(bus))}</small>`}</span>${propuestaDe(p) ? `<button type="button" class="boton" data-pe-confirmar-ifc>Confirmar</button>` : ''}${guardandoSitio ? '' : `<button type="button" class="boton secundario" data-pe-ubicar-ficha>Ficha</button>`}<button type="button" class="boton secundario" data-pe-ubicar-cancelar>Cancelar</button></div>`
-        : enFranja.length ? `<button type="button" class="pe-franja-boton" data-pe-franja aria-expanded="${verFranja}" aria-controls="pe-franja-lista"><span>${cifra(enFranja.length)} equipo${enFranja.length === 1 ? '' : 's'} ${puedeUbicarAqui(p) ? 'por ubicar' : 'sin sala, por confirmar'} <span class="flecha" aria-hidden="true">›</span></span></button>` : ''}<div class="pe-zoom" role="group" aria-label="Zoom del plano"><button class="boton secundario" data-pe-zoom="-1" aria-label="Alejar">−</button><button class="boton secundario" data-pe-zoom="0">Entero</button><button class="boton secundario" data-pe-zoom="1" aria-label="Acercar">+</button></div>
+      <div class="pe-pie${ubicando ? ' con-ubicando' : puedeAnadirAqui(p) ? ' con-anadir' : ''}">${ubicando ? `<div class="pe-ubicando${propuestaDe(p) && !guardandoSitio ? ' con-propuesta' : ''}" data-pe-ubicando role="status"><span class="pe-ub-txt"><span>${guardandoSitio ? 'Guardando el sitio de' : ubicando.nuevo ? 'Toca en el plano dónde está el nuevo' : 'Toca en el plano dónde está'} <b>${esc(ubicando.tag)}</b></span>${guardandoSitio ? '' : `<small data-pe-ub-pista>${esc(dichoBuscado(bus))}</small>`}</span>${propuestaDe(p) ? `<button type="button" class="boton" data-pe-confirmar-ifc>Confirmar</button>` : ''}${guardandoSitio || ubicando.nuevo ? '' : `<button type="button" class="boton secundario" data-pe-ubicar-ficha>Ficha</button>`}<button type="button" class="boton secundario" data-pe-ubicar-cancelar>Cancelar</button></div>`
+        : enFranja.length ? `<button type="button" class="pe-franja-boton" data-pe-franja aria-expanded="${verFranja}" aria-controls="pe-franja-lista"><span>${cifra(enFranja.length)} equipo${enFranja.length === 1 ? '' : 's'} ${puedeUbicarAqui(p) ? 'por ubicar' : 'sin sala, por confirmar'} <span class="flecha" aria-hidden="true">›</span></span></button>` : ''}${!ubicando && puedeAnadirAqui(p) ? '<button type="button" class="boton secundario pe-anadir" data-pe-anadir>+ Añadir equipo</button>' : ''}<div class="pe-zoom" role="group" aria-label="Zoom del plano"><button class="boton secundario" data-pe-zoom="-1" aria-label="Alejar">−</button><button class="boton secundario" data-pe-zoom="0">Entero</button><button class="boton secundario" data-pe-zoom="1" aria-label="Acercar">+</button></div>
       ${enFranja.length && verFranja && !ubicando ? `<div class="pe-franja-lista" id="pe-franja-lista" data-pe-franja-lista role="list" aria-label="Sin sala en el modelo, por confirmar">${enFranja.length > 5 ? `<input type="search" class="pe-franja-buscar" data-pe-franja-buscar placeholder="Filtrar por TAG, sala, zona o tipo" aria-label="Filtrar los equipos por ubicar" value="${esc(franjaFiltro)}">` : ''}<ul>${enFranja.map((x) => `<li${puedeUbicarAqui(p) ? ' class="con-ubicar"' : ''} data-pe-franja-fila="${esc(x.id)}"${casaFranja(x) ? '' : ' hidden'}><button type="button" class="${enConjunto.has(x.id) ? 'elegida' : ''}" data-pe-marca="${esc(x.id)}" aria-label="${esc(`${x.tag}, ${pistaCorta(x) || 'sin sala en el modelo'}, por confirmar: ${NOMBRE[bq(x)]}`)}">${simbolo(x.icono)}<span class="pe-fr-txt"><span class="pe-fr-l1"><b>${esc(x.tag)}</b><span class="tipo">${esc([tipoDe(x), x.modelo].filter(Boolean).join(' · '))}</span></span><span class="pista${pistaCorta(x) ? '' : ' vacia'}">${esc(pistaCorta(x) || 'Sin sala, zona ni sistema en la base')}</span>${x.propuesto ? `<span class="pe-propuesto" data-pe-propuesto="${esc(x.id)}">${esc(dichoPropuesto(x.propuesto))}</span>` : ''}</span><i class="pe-punto bq-punto-${puntoInc(x)}" title="${esc(conInc(x) ? 'Con incidencia' : conTer(x) ? IP.NOMBRE_TERCEROS : conRes(x) ? IP.NOMBRE_RESUELTA : NOMBRE[bq(x)])}"></i><span class="pe-ir" aria-hidden="true">›</span></button>${puedeUbicarAqui(p) ? `<button type="button" class="pe-ubicar" data-pe-ubicar="${esc(x.id)}" aria-label="${esc(x.propuesto ? `Ver dónde lo propone el IFC para ${x.tag}` : `Ubicar ${x.tag} en el plano`)}">${x.propuesto ? 'Ver' : 'Ubicar'}</button>` : ''}</li>`).join('')}</ul><p class="pe-franja-nada" data-pe-franja-nada${enFranja.some(casaFranja) ? ' hidden' : ''}>Ninguno con «${esc(franjaFiltro)}».</p></div>` : ''}</div>${FA.marcando() ? FA.mando(p) : ''}</div>`
       : compacto ? `<div class="pe-sin-plano" data-pe-sin-ifc><b>Falta el IFC de la planta ${esc(etiqueta(p))}</b> (y tampoco tiene plano PDF). Lo prepara el delineante; mientras, sus equipos están en «Lista».</div>`
       : `<div class="pe-sin-plano"><b>La planta ${esc(etiqueta(p))} aún no tiene plano de equipos.</b><br>Lo sube la oficina desde Commissioning › Plano. Mientras, la lista dice la sala y el estado de cada equipo.</div>`;
@@ -1829,6 +1853,8 @@
   async function guardarSitio(x, y) {
     const p = plantaActual();
     const u = ubicando;
+    /* «Añadir equipo»: el toque solo dice el sitio; el alta sale de la hoja del TAG. */
+    if (u && u.nuevo && alta && puedeAnadirAqui(p)) { ubicando = null; alta.x = x; alta.y = y; guardarAlta(); repintarQuieto(); pintarPasoTag(); return; }
     if (!u || !p || !puedeUbicarAqui(p)) { ubicando = null; repintarQuieto(); return; }
     guardandoSitio = true; repintarQuieto();
     let r;
@@ -1839,6 +1865,98 @@
     try { await cargar(); } catch (e) { C.aviso(e.message); }
     elegida = u.id; mat = null;
     repintarQuieto(); marcarElegida(); mostrarHoja(); centrar(u.id);
+  }
+
+  /* ── «Añadir equipo» (30-nov): 1) tipo y sala → toque en el plano → 2) TAG → alta. */
+  function guardarAlta() {
+    if (!alta) return;
+    alta.en = new Date().toISOString();
+    try { if (AG) AG.guardar(claveAlta(), { ...alta, tipos: undefined }); } catch { /* sin almacén: sigue en memoria */ }
+    const m = $alta && $alta.querySelector('[data-pa-guardado]');
+    if (m) m.textContent = `Guardado ${horaDe(alta.en)}`;
+  }
+  function cerrarAlta() { if ($alta) { $alta.remove(); $alta = null; } }
+  function hojaAlta(html) {
+    cerrarAlta();
+    altaAbiertaEn = Date.now();
+    $alta = document.createElement('div');
+    $alta.innerHTML = `<div class="hoja-fondo abierta" data-pa-cerrar></div><div class="hoja abierta fa-hoja pa-hoja" role="dialog" aria-modal="true" aria-label="Añadir equipo">${html}</div>`;
+    $alta.addEventListener('click', alTocarAlta);
+    $alta.addEventListener('input', alEscribirAlta);
+    document.body.appendChild($alta);
+  }
+  const cabezaAlta = (paso, de) => `<div class="fa-cabeza"><h3>Añadir equipo · ${esc(alta.planta || 'sin planta')}</h3><button class="fa-cierra" data-pa-cerrar aria-label="Cerrar">×</button></div><p class="pa-paso">${paso} de 2 · ${de}</p>`;
+  const pieAlta = () => `<p class="fa-pie">Entra por confirmar · <span data-pa-guardado>${alta.en ? `Guardado ${esc(horaDe(alta.en))}` : 'Se guarda solo'}</span></p>`;
+  async function abrirAlta() {
+    const p = plantaActual();
+    if (!puedeAnadirAqui(p)) return;
+    let r;
+    try { r = await C.pedir(`api/plano-equipos/alta-tipos?obra=${encodeURIComponent(C.obraId())}&planta=${encodeURIComponent(p.planta || '')}`); } catch (e) { r = { ok: false, error: e.message }; }
+    if (!r || !r.ok) { C.aviso((r && r.error) || 'No se pueden cargar los tipos de equipo.'); return; }
+    let previo = null;
+    try { previo = AG ? AG.leer(claveAlta()) : null; } catch { previo = null; }
+    alta = previo && previo.planta === (p.planta || '') ? { ...previo, tipos: r.tipos } : { planta: p.planta || '', tipo: null, sala: '', tag: '', x: null, y: null, en: null, tipos: r.tipos };
+    pintarPasoTipo();
+  }
+  function pintarPasoTipo() {
+    const p = plantaActual();
+    const salas = [...new Set(((p && p.plano && p.plano.salas) || []).map((s) => [s.codigo, s.t].filter(Boolean).join(' · ')).filter(Boolean))];
+    hojaAlta(`${cabezaAlta(1, 'Elige el tipo')}
+      <div class="pa-tipos" role="radiogroup" aria-label="Tipo de equipo">${alta.tipos.map((t) => `<button type="button" role="radio" aria-checked="${alta.tipo === t.id}" data-pa-tipo="${esc(t.id)}">${esc(t.nombre)}</button>`).join('')}</div>
+      <label for="pa-sala">Sala (vacía: la del sitio que toques)</label><input id="pa-sala" type="text" list="pa-salas" data-pa-campo="sala" value="${esc(alta.sala || '')}" autocomplete="off"><datalist id="pa-salas">${salas.map((s) => `<option value="${esc(s)}">`).join('')}</datalist>
+      <div class="fa-acciones"><button class="boton" data-pa-colocar${alta.tipo ? '' : ' disabled'}>Colocar en el plano</button></div>
+      ${pieAlta()}`);
+  }
+  function pintarPasoTag() {
+    const t = tipoAlta();
+    if (!t) { pintarPasoTipo(); return; }
+    if (!alta.tag) alta.tag = t.tag || '';
+    hojaAlta(`${cabezaAlta(2, 'Revisa el TAG')}
+      <p class="pa-resumen"><b>${esc(t.nombre)}</b> · ${esc(alta.sala || 'en la sala del sitio tocado')}</p>
+      <label for="pa-tag">TAG propuesto (puedes cambiarlo)</label><input id="pa-tag" type="text" data-pa-campo="tag" value="${esc(alta.tag)}" autocapitalize="characters" autocomplete="off">
+      ${t.exterior ? `<p class="fa-pie" data-pa-exterior>Con su exterior <b>${esc(tagUE(alta.tag))}</b>: el conjunto cuenta como 1.</p>` : ''}
+      <div class="fa-acciones"><button class="boton secundario" data-pa-resitio>Cambiar el sitio</button><button class="boton" data-pa-anadir${enviandoAlta ? ' disabled' : ''}>${enviandoAlta ? 'Añadiendo…' : 'Añadir equipo'}</button></div>
+      ${pieAlta()}`);
+  }
+  function colocarAlta() {
+    const p = plantaActual(); const t = tipoAlta();
+    if (!t || !puedeAnadirAqui(p)) return;
+    cerrarAlta();
+    ubicando = { nuevo: true, id: null, tag: t.nombre, planta: p.planta || '' };
+    verFranja = false; elegida = null; mat = null;
+    marcarElegida(); mostrarHoja(); repintarQuieto();
+  }
+  async function enviarAlta() {
+    const p = plantaActual(); const t = tipoAlta();
+    if (!alta || !t || enviandoAlta || !puedeAnadirAqui(p)) return;
+    enviandoAlta = true; pintarPasoTag();
+    let r;
+    try { r = await C.postJson('api/plano-equipos/equipo-nuevo', { obra: C.obraId(), plano: p.plano.id, planta: p.planta || '', tipo: t.id, tag: alta.tag, sala: alta.sala, x: alta.x, y: alta.y }); } catch (e) { r = { ok: false, error: e.message }; }
+    enviandoAlta = false;
+    if (!r || !r.ok) { pintarPasoTag(); C.aviso((r && r.error) || 'No se ha podido añadir el equipo.'); return; }
+    try { if (AG) AG.borrar(claveAlta()); } catch { /* nada */ }
+    alta = null; cerrarAlta();
+    try { await cargar(); } catch (e) { C.aviso(e.message); }
+    elegida = r.id; mat = null;
+    repintarQuieto(); marcarElegida(); mostrarHoja(); centrar(r.id);
+  }
+  function alEscribirAlta(ev) {
+    const k = ev.target.dataset && ev.target.dataset.paCampo;
+    if (!k || !alta) return;
+    alta[k] = k === 'tag' ? ev.target.value.toUpperCase() : ev.target.value;
+    guardarAlta();
+    const ex = k === 'tag' && $alta && $alta.querySelector('[data-pa-exterior] b');
+    if (ex) ex.textContent = tagUE(alta.tag);
+  }
+  function alTocarAlta(ev) {
+    /* El mismo dedo que ha tocado el sitio: su click no cierra la hoja recién abierta. */
+    if (Date.now() - altaAbiertaEn < 450) return;
+    const t = ev.target;
+    if (t.closest('[data-pa-cerrar]')) { cerrarAlta(); return; }
+    const ti = t.closest('[data-pa-tipo]');
+    if (ti && alta) { alta.tipo = ti.dataset.paTipo; alta.tag = ''; guardarAlta(); pintarPasoTipo(); return; }
+    if (t.closest('[data-pa-colocar]') || t.closest('[data-pa-resitio]')) { colocarAlta(); return; }
+    if (t.closest('[data-pa-anadir]')) enviarAlta();
   }
 
   /* «Confirmar» la propuesta del IFC (17-nov): el equipo se queda con ese elemento del modelo, su GUID y su bloque. */
@@ -2029,6 +2147,7 @@
     }
     const ub = ev.target.closest('[data-pe-ubicar]');
     if (ub) { empezarAUbicar(ub.dataset.peUbicar); return; }
+    if (ev.target.closest('[data-pe-anadir]')) { abrirAlta(); return; }
     if (ev.target.closest('[data-pe-ubicar-cancelar]')) { ubicando = null; repintarQuieto(); return; }
     if (ev.target.closest('[data-pe-confirmar-ifc]')) { confirmarPropuesta(); return; }
     /* 17-nov (v2): la ficha del que se ubica, sin dejar de ubicar: el siguiente toque en el plano sigue diciendo su sitio. */

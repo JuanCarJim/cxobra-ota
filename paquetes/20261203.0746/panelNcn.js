@@ -21,7 +21,8 @@
     SP_VENTILACION: 'Ventiladores', SP_PARKING: 'Ventiladores', SP_PRESURIZACION: 'Ventiladores',
   };
   const MAX_FILAS = 40;
-  const PM_HECHA = new Set(['enMarcha', 'hecha']);
+  /* 2-dic (JC): una PM «NO APTO» (estadoPM «conReservas») cuenta como hecha: se entrega igualmente. */
+  const PM_HECHA = new Set(['enMarcha', 'hecha', 'conReservas']);
   const esc0 = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = (v, cifra) => (cifra ? cifra(v) : String(v));
   const tipoDe = (familia) => TIPOS[familia] || (familia ? String(familia).replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) : 'Sin tipología');

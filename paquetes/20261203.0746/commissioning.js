@@ -153,7 +153,8 @@
     /* 12-nov (JC): sin lo del fabricante (FT, CE, manual); la regla, control.js › faltaDocPropia. */
     ['faltaDoc', 'Falta doc.', (e) => e.envio !== 'enviada' && !(e.docPropia !== undefined ? e.docPropia : e.docCompleta)],
     ['faltaBalanceo', 'Falta balanceo', (e) => !e.completo && e.envio === 'faltaEnsayo' && (!e.ensayoFalta || e.ensayoFalta.includes('balanceo'))],
-    ['faltaEstanqueidad', 'Falta estanqueidad', (e) => !e.completo && (e.ensayoFalta || []).includes('estanqueidad')],
+    /* 2-dic: la misma cuenta que «pruebas pendientes» del Inicio (control.js › faltaEstanqueidad, por familia), no solo los de ensayo escrito. */
+    ['faltaEstanqueidad', 'Falta estanqueidad', (e) => (e.faltaEstanqueidad !== undefined ? e.faltaEstanqueidad : !e.completo && (e.ensayoFalta || []).includes('estanqueidad'))],
     /* Una sola regla: la de shared/commissioning/control.js (papeles + fichas + ensayo). */
     ['completos', 'Completos', (e) => e.completo],
     ['soloDoc', 'Papeles OK', (e) => e.docCompleta && !e.completo],
@@ -2996,7 +2997,7 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
   function puntoFicha(x) {
     const e = estadoVisible(x.estado, x.medidos, x.bocasSinMedir, x.sinFechaNiFirma);
     const [c, n] = ESTADO_FICHA[e] || ['neutra', e || ''];
-    const tono = c === 'bien' ? 'bien' : c === 'mal' ? 'mal' : c === 'aviso' ? 'aviso' : '';
+    const tono = TONO_PUNTO[e] || (c === 'bien' ? 'bien' : c === 'mal' ? 'mal' : c === 'aviso' ? 'aviso' : '');
     return `<i class="fe-punto ${tono}" role="img" aria-label="${esc(n)}" title="${esc(n)}"></i>`;
   }
   /* Nombres de ficha como los dice el técnico (13-nov): ni «CHECKLIST_UTA v1» ni «ESTANQ. AGUA». */
@@ -3015,7 +3016,9 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
         ? 'Falta el caudal medido total de la UTA. Va aparte de las bocas del plano'
         : `Falta el caudal medido de ${sin.length === 1 ? '1 boca' : `${sin.length} bocas`}`;
     }
-    return x.medidos && x.medidos.obligatorios ? `${x.medidos.rellenos} de ${x.medidos.obligatorios} datos` : null;
+    const n = x.medidos && x.medidos.obligatorios ? `${x.medidos.rellenos} de ${x.medidos.obligatorios} datos` : null;
+    /* 2-dic: con todos los datos pero sin fecha de ensayo ni firma sale en ámbar (19-nov): la fila dice por qué. */
+    return n && x.sinFechaNiFirma && x.medidos.rellenos >= x.medidos.obligatorios ? `${n} · falta la fecha de ensayo o la firma` : n;
   }
 
   /*
