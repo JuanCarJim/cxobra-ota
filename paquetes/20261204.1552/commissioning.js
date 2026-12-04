@@ -1666,6 +1666,7 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     const cuenta = (ret) => { const bs = todas.filter((b) => esRetorno(b) === ret); return `${bs.filter((b) => b.caudal !== null && b.caudal !== undefined).length}/${bs.length}`; };
     const planosVistos = f.planos.map((p) => ({ ...p, todas: p.bocas, bocas: p.bocas.filter(delCircuito) })).filter((p) => p.bocas.length);
     const balanceo = () => `
+      ${htmlPlanoArriba(f, planosVistos, circ ? delCircuito : null, f.tolerancias)}
       ${hayDos ? `<div class="segmentado circuito-bal" role="tablist" aria-label="Circuito">${[['impulsion', 'Impulsión', cuenta(false)], ['retorno', nombreRet, cuenta(true)]]
         .map(([id, n, c]) => `<button role="tab" data-cx="circuito-bal" data-circuito="${id}" aria-selected="${circ === id}" class="${circ === id ? 'activa' : ''}">${esc(n)} <small>${c}</small></button>`).join('')}</div>` : ''}
       <!-- 16-nov-2026, JC: el total medido/proyecto/bocas, encima del plano para tenerlo a mano. 24-nov-2026, JC: y con él la hoja de balanceo con lo que falta y el informe PDF, arriba del todo. -->
@@ -1676,7 +1677,6 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
             ${med.velocidad ? `<p class="nota">Una medida por boca, con el equipo a velocidad ${esc(med.velocidad)}.</p>` : ''}
       ${f.planos.length ? planosVistos.map((p) => `
         <h2>${esc(p.nombre)} <span class="cuenta">${p.bocas.length} boca${p.bocas.length === 1 ? '' : 's'}${circ ? ` de ${circ === 'retorno' ? esc(nombreRet.toLowerCase()) : 'impulsión'}` : ''}</span></h2>
-        ${htmlPlano(p, circ ? delCircuito : null, f.tolerancias)}
         <ul class="bocas">${p.bocas.map((b) => htmlBoca(p, b, puedeToma, f.tolerancias, sinTemperaturasF(f))).join('')}</ul>
         ${window.BOCA_MANUAL_MOVIL && window.BOCA_MANUAL_MOVIL.quitadas ? window.BOCA_MANUAL_MOVIL.quitadas(p, puedeToma) : ''}`).join('') : sinPlano()}
       ${window.BOCA_MANUAL_MOVIL ? window.BOCA_MANUAL_MOVIL.boton(f, circ, nombreRet, puedeToma) : ''}
@@ -1685,7 +1685,6 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
         ${circ !== 'retorno' ? htmlConducto(f, 'impulsion', 'Impulsión', puedeToma) : ''}
         ${circ !== 'impulsion' && (nRet || !todas.length) ? htmlConducto(f, 'retorno', nombreRet, puedeToma) : ''}
       </details>
-      ${htmlRedModelo(f)}
       ${bloqueosDe(f).length ? htmlIncidenciaEquipo(f) : (puede || !f.planos.length ? '' : '<p class="nota">Tu rol puede ver las medidas, pero no tomarlas.</p>')}`;
     /*
      * LA PANTALLA DEL EQUIPO (JC, 28-oct-2026): solo «Fotos del equipo» y
@@ -1777,48 +1776,44 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
   const simbolo = (b) => (window.SIMBOLOS_BOCA ? window.SIMBOLOS_BOCA.svg(b.tipoId, { titulo: b.tipo || '' }) : '');
 
   /*
-   * EL PLANO DEL MODELO IFC (16-nov-2026, JC: «Para estas cosas lo que yo quiero son los planos de IFC con sus
-   * materiales»). «Plano IFC» cambia la lámina por la red de la máquina dibujada desde el modelo (tamaños de tramo,
-   * rejas, salas, TAG; impulsión y retorno en dos colores) y pone cada boca encima de la reja del modelo con la que
-   * casa. Solo cambia lo que se ve: las bocas guardadas no se mueven.
+   * UN SOLO PLANO, ARRIBA DEL TODO (3-dic-2026, JC: «no quiero dos planos, uno arriba y otro abajo»).
+   * «IFC» es la red del equipo en el modelo (por defecto); «Proyecto» es el plano PDF de planosDifusores con
+   * sus bocas. Con varias láminas de proyecto, un selector 1, 2… cambia de una a otra dentro del mismo bloque.
    */
-  const planosIfc = new Map(); /* planoId → { cargando } | { ok, svg, pos: Map(bocaId → {x,y}), ver } | { ok: false, motivo } */
-  async function alternarPlanoIfc(b) {
-    const id = b.dataset.plano;
-    const ya = planosIfc.get(id);
-    if (ya && ya.cargando) return;
-    if (ya && ya.ok) { ya.ver = !ya.ver; repintarConScroll(); return; }
-    planosIfc.set(id, { cargando: true }); repintarConScroll();
-    let r;
-    try { r = await C.pedir(`api/equipo/plano-ifc?equipo=${encodeURIComponent(ficha.equipo.id)}&plano=${encodeURIComponent(id)}`); } catch (e) { r = { ok: false, motivo: String((e && e.message) || e) }; }
-    planosIfc.set(id, r && r.ok
-      ? { ok: true, ver: true, svg: r.svg, codigo: r.codigo, pie: r.encaje && r.encaje.casadas ? `${r.encaje.casadas} bocas casadas con las rejas del modelo` : (r.encaje && r.encaje.motivo) || '',
-        pos: new Map((r.bocas || []).filter((x) => !x.fuera && x.x != null).map((x) => [String(x.id), { x: x.x, y: x.y }])) }
-      : { ok: false, motivo: (r && (r.motivo || r.error)) || 'No se ha podido dibujar el plano del modelo.' });
-    repintarConScroll();
+  const planoPintable = (p) => Boolean(p.imagen && (p.todas || p.bocas).some((b) => b.x !== null && b.x !== undefined));
+  let vistaPlano = { id: null, modo: 'ifc', lam: 0 };
+  function htmlPlanoArriba(f, planosVistos, delCircuito, tol) {
+    if (vistaPlano.id !== f.equipo.id) vistaPlano = { id: f.equipo.id, modo: 'ifc', lam: 0 };
+    const proy = planosVistos.filter(planoPintable);
+    const ifc = htmlRedModelo(f);
+    if (!ifc && !proy.length) return '';
+    let modo = vistaPlano.modo;
+    if (modo === 'proyecto' && !proy.length) modo = 'ifc';
+    if (modo === 'ifc' && !ifc) modo = 'proyecto';
+    const lam = Math.min(vistaPlano.lam || 0, proy.length - 1);
+    const boton = (id, n, off) => `<button role="tab" data-cx="plano-modo" data-modo="${id}" aria-selected="${modo === id}" class="${modo === id ? 'activa' : ''}"${off ? ' disabled' : ''}>${n}</button>`;
+    return `<section class="plano-arriba">
+      <div class="segmentado" role="tablist" aria-label="Plano">${boton('proyecto', 'Proyecto', !proy.length)}${boton('ifc', 'IFC', !ifc)}</div>
+      ${proy.length ? '' : '<p class="nota">Este equipo no tiene plano de proyecto.</p>'}
+      ${modo === 'ifc' ? ifc : `${proy.length > 1 ? `<div class="laminas-red">${proy.map((x, i) => `<button class="chip ${i === lam ? 'info' : 'neutra'}" data-cx="plano-lam" data-i="${i}">${i + 1}</button>`).join('')}</div>` : ''}
+        <h2>${esc(proy[lam].nombre)}</h2>${htmlPlano(proy[lam], delCircuito, tol)}`}
+    </section>`;
   }
 
   function htmlPlano(p, delCircuito, tol) {
-    const ifc = planosIfc.get(p.id);
-    const conIfc = Boolean(ifc && ifc.ok && ifc.ver);
-    const sitio = (b) => (conIfc ? ifc.pos.get(String(b.id)) || null : b);
-    const conSitio = (p.todas || p.bocas).filter((b) => { const s = sitio(b); return s && s.x !== null && s.x !== undefined && s.y !== null && s.y !== undefined; })
-      .map((b) => (conIfc ? { ...b, ...sitio(b) } : b));
-    if (!p.imagen || !(p.todas || p.bocas).some((b) => b.x !== null && b.x !== undefined)) return '';
-    return `<figure class="plano-bocas${conIfc ? ' plano-ifc' : ''}" data-plano-fig="${esc(p.id)}">
+    const conSitio = (p.todas || p.bocas).filter((b) => b.x !== null && b.x !== undefined && b.y !== null && b.y !== undefined);
+    if (!planoPintable(p)) return '';
+    return `<figure class="plano-bocas" data-plano-fig="${esc(p.id)}">
       <div class="plano-marco" data-paleta="vidaire"><div class="plano-lienzo">
-        ${conIfc ? ifc.svg.replace('<svg ', '<svg class="plano-ifc-svg" ') : `<img data-src="api/equipo/plano?id=${encodeURIComponent(p.id)}" alt="Plano ${esc(p.nombre)}">`}
+        <img data-src="api/equipo/plano?id=${encodeURIComponent(p.id)}" alt="Plano ${esc(p.nombre)}">
         ${conSitio.map((b) => { const otro = delCircuito && !delCircuito(b); return `<button class="marca-boca ${claseMarca(estadoPintado(b, tol))}${esRetorno(b) ? ' ret' : ''}${otro ? ' otro-circuito' : ''}" style="left:${(b.x * 100).toFixed(2)}%;top:${(b.y * 100).toFixed(2)}%"
           data-cx="ir-boca" data-boca="${esc(claveBoca(p.id, b.id))}"${otro ? ` data-circuito="${esRetorno(b) ? 'retorno' : 'impulsion'}"` : ''} aria-label="Ir a la boca ${esc(b.nombre)}">${simbolo(b)}<span class="rotulo-boca">${esc(b.nombre)}</span></button>`; }).join('')}
-        ${(conIfc ? [] : p.ajenas || []).map((b) => `<span class="marca-boca ajena" aria-hidden="true" style="left:${(b.x * 100).toFixed(2)}%;top:${(b.y * 100).toFixed(2)}%">${simbolo({ tipoId: b.tipo })}<span class="rotulo-boca">${esc(b.nombre)}</span></span>`).join('')}
+        ${(p.ajenas || []).map((b) => `<span class="marca-boca ajena" aria-hidden="true" style="left:${(b.x * 100).toFixed(2)}%;top:${(b.y * 100).toFixed(2)}%">${simbolo({ tipoId: b.tipo })}<span class="rotulo-boca">${esc(b.nombre)}</span></span>`).join('')}
       </div></div>
       <figcaption><span class="leyenda"><i class="neutra"></i>Sin medir <i class="bien"></i>Dentro <i class="mal"></i>Por debajo <i class="alto"></i>Por encima <i class="info"></i>Sin Q proyecto</span>
         <span class="zoom-botones"><button class="enlace" data-cx="zoom-menos" aria-label="Alejar">−</button><button class="enlace" data-cx="zoom-mas" aria-label="Acercar">+</button>
-        <button class="enlace" data-cx="plano-ifc" data-plano="${esc(p.id)}" ${ifc && ifc.cargando ? 'disabled' : ''}
-          title="La red de esta máquina dibujada desde el modelo IFC">${ifc && ifc.cargando ? 'Leyendo el modelo…' : conIfc ? 'Ver lámina' : 'Plano IFC'}</button>
         <button class="enlace" data-cx="plano-grande">Ampliar</button></span>
-        ${conIfc && ifc.pie ? `<span class="plano-ifc-pie">Sistema ${esc(ifc.codigo)} · ${esc(ifc.pie)}</span>` : ''}
-        ${ifc && ifc.ok === false ? `<span class="plano-ifc-pie">${esc(ifc.motivo)}</span>` : ''}</figcaption>
+</figcaption>
     </figure>`;
   }
 
@@ -4871,7 +4866,8 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
       irABoca(b.dataset.boca);
     }
     else if (que === 'plano-grande' && ficha) planoGrande(b);
-    else if (que === 'plano-ifc' && ficha) alternarPlanoIfc(b);
+    else if (que === 'plano-modo' && ficha) { vistaPlano.modo = b.dataset.modo; repintarConScroll(); }
+    else if (que === 'plano-lam' && ficha) { vistaPlano.lam = Number(b.dataset.i) || 0; repintarConScroll(); }
     else if (que === 'lamina-red' && hoja) { hoja.lamina = Number(b.dataset.i) || 0; vistas.delete('red-modelo'); const y = window.scrollY; pintarHoja(); window.scrollTo(0, y); }
     else if (que === 'ir-bocas-red' && hoja) { const li = $app.querySelector('[data-fila-boca]:not(.medida)'); if (li) elegirBocaRed(li.dataset.filaBoca, true); }
     else if (que === 'conducto-guardar' && ficha) guardarConducto(b);

@@ -74,7 +74,7 @@ html.conVisorCorreo > body { --apartarFlotantes: var(--anchoVisorCorreo, 0px); }
 .iaEntrada { border-top: 1px solid var(--borde, #d1d5db); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .iaEntrada .iaFicheros { font-size: 11px; color: var(--textoSuave, #6b7280); }
 .iaEntrada .iaFila { display: flex; gap: 6px; align-items: flex-end; }
-.iaEntrada textarea { flex: 1; resize: none; min-height: 36px; max-height: 140px; padding: 7px 9px; border: 1px solid var(--borde, #d1d5db); border-radius: 10px; font: 13px/1.35 inherit; background: var(--panel, #fff); color: inherit; }
+.iaEntrada textarea { flex: 1; resize: none; min-height: 36px; max-height: 50vh; padding: 7px 9px; border: 1px solid var(--borde, #d1d5db); border-radius: 10px; font: 13px/1.35 inherit; background: var(--panel, #fff); color: inherit; }
 .iaEntrada button { height: 34px; min-width: 34px; border-radius: 999px; border: 1px solid var(--borde, #d1d5db); background: transparent; cursor: pointer; color: inherit; font-size: 15px; }
 .iaEntrada button.iaMandar { background: var(--acento, var(--marca-verde, #0f766e)); color: #fff; border-color: transparent; padding: 0 12px; font-size: 13px; font-weight: 600; }
 .iaEntrada button.iaClip, .iaEntrada button.iaCamara { display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--acento, var(--marca-verde, #0f766e)); }
@@ -446,3 +446,11 @@ body.teclado .iaMovil .iaEntrada, body.teclado-vv .iaMovil .iaEntrada { padding-
 .iaEntrada .iaUso { font-size: 11px; color: var(--textoSuave); text-align: right; padding: 0 2px 4px; font-variant-numeric: tabular-nums; }
 .iaEntrada .iaUso[hidden] { display: none; }
 .iaMovil .iaCabecera .iaNuevaMovil { font-size: 13px; font-weight: 600; height: 32px; padding: 0 10px; border-radius: 16px; color: var(--acento, var(--marca-verde)); border: 1px solid currentColor; background: transparent; }
+
+/* 2-dic (JC): el mensaje del usuario con listas: viñeta, sangría colgante y líneas largas partidas. */
+.iaPregunta { overflow-wrap: anywhere; }
+.iaPregunta .iaLinea { white-space: pre-wrap; }
+.iaPregunta .iaVacia { height: .6em; }
+.iaPregunta .iaItem { display: flex; gap: .5em; margin-left: calc(var(--n, 0) * .9em); }
+.iaPregunta .iaVineta { flex: none; min-width: .8em; }
+.iaPregunta .iaItemTxt { flex: 1; min-width: 0; }
