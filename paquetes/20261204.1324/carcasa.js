@@ -101,6 +101,8 @@
     reparaciones: icono(trazo(D_LLAVE), relleno(D_LLAVE)),
     albaranes: icono('<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9h8M8 12h8M8 15h5"/>',
       '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9h8M8 12h8M8 15h5" stroke-width="2.4"/>'),
+    compras: icono('<path d="M4 8.5 12 4.5l8 4v8l-8 4-8-4z"/><path d="M4 8.5l8 4 8-4M12 12.5v8"/>',
+      `<path d="M4 8.5 12 4.5l8 4v8l-8 4-8-4z" fill="currentColor"/><path d="M4 8.5l8 4 8-4M12 12.5v8" ${HUECO}/>`),
     personal: icono('<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0z"/>',
       '<circle cx="12" cy="8" r="3.5" fill="currentColor"/><path d="M5 20a7 7 0 0 1 14 0z" fill="currentColor"/>'),
     bloc: icono('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
@@ -161,12 +163,12 @@
   /* El título de cada sección, arriba: corto, que en el iPhone quepa junto a la pastilla (18-oct). */
   const TITULO = {
     inicio: 'Inicio', commissioning: 'Cx', partes: 'Avisos', ncr: 'No conformidades', reparaciones: 'Reparaciones', avance: 'Avance de obra', albaranes: 'Albaranes',
-    inventario: 'Inventario', bloc: 'Notas', personal: 'Personal', estanqueidad: 'Estanqueidad', cuenta: 'Perfil',
+    inventario: 'Inventario', almacenCentral: 'Almacén central', bloc: 'Notas', personal: 'Personal', estanqueidad: 'Estanqueidad', cuenta: 'Perfil',
     misTareas: 'Mis tareas', avisos: 'Reclamables', qhse: 'QHSE', reportesQhse: 'Reportes QHSE', recorridos: 'Recorridos', plano: 'Plano de equipos', planoMant: 'Plano de mantenimiento', jornada: 'Mi jornada',
     iarvis: 'Iarvis', mas: 'Más',
   };
   /* Las que no dependen de la obra elegida no enseñan el selector. */
-  const SIN_OBRA = new Set(['cuenta', 'albaranes', 'jornada', 'mas']);
+  const SIN_OBRA = new Set(['cuenta', 'albaranes', 'almacenCentral', 'jornada', 'mas']);
 
   const sesion = () => (window.ACCESO_MOVIL && window.ACCESO_MOVIL.sesion()) || null;
   const permitidas = () => { const s = sesion(); return s ? ['inicio', ...(s.secciones || []), 'iarvis', 'cuenta'].concat('mas') : []; }; /* 7-nov: Iarvis, todo rol (iarvisMovil.js). */
@@ -759,7 +761,9 @@
     }
     const quien = document.getElementById('quien');
     if (b.nextSibling !== quien) fila.insertBefore(b, quien);
-    b.hidden = !sesion() || s === 'iarvis';
+    /* 4-dic (JC): donde Iarvis no está (la wifi de la oficina), el botón no sale: no se anuncia lo que no hay. */
+    const hay = Boolean(window.IARVIS && window.CX_IARVIS && window.CX_IARVIS.nube);
+    b.hidden = !sesion() || s === 'iarvis' || !hay;
   }
 
   /* ═══════════════════════════════════ El «+»: la hoja de Añadir */

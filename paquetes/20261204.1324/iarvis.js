@@ -97,7 +97,7 @@
     if (c && c.verCoste) I.verCoste = true;
   }
   /** Para las pruebas: el estado de la conversación de esta vez. */
-  const _charla = { pintar: () => pintar(), filasVisibles: (f, d) => filasVisibles(f, d), pintarAnteriores: (f) => pintarAnteriores(f), pintarUso: () => pintarUso(), cambiaDeTema: (c) => cambiaDeTema(c), estado: () => I, pintarParaTi: (f) => pintarParaTi(f), leerCharla, caducar, actividad, CADUCA_MS, pintarPropuestas: (f) => pintarPropuestas(f), tarjetaArchivo: (a, id, o) => tarjetaArchivo(a, id, o), iconoDe: (a) => iconoDe(a), pintarAcciones: (f) => pintarAcciones(f), formato: (t) => formato(t), pintarRespuesta: (f) => pintarRespuesta(f) };
+  const _charla = { pintar: () => pintar(), filasVisibles: (f, d) => filasVisibles(f, d), pintarAnteriores: (f) => pintarAnteriores(f), pintarUso: () => pintarUso(), cambiaDeTema: (c) => cambiaDeTema(c), estado: () => I, pintarParaTi: (f) => pintarParaTi(f), leerCharla, caducar, actividad, CADUCA_MS, pintarPropuestas: (f) => pintarPropuestas(f), tarjetaArchivo: (a, id, o) => tarjetaArchivo(a, id, o), iconoDe: (a) => iconoDe(a), pintarAcciones: (f) => pintarAcciones(f), formato: (t) => formato(t), pintarRespuesta: (f) => pintarRespuesta(f), pintarPregunta, ajustarCaja: (t) => ajustarCaja(t) };
 
   function adaptadorDelPuente() {
     const p = window.puente;
@@ -568,11 +568,24 @@
     return `${T(h < 6 || h >= 21 ? 'ini.buenasNoches' : h < 14 ? 'ini.buenosDias' : 'ini.buenasTardes')}${nombre ? `, ${esc(nombre.split(' ')[0])}` : ''}`;
   }
 
+  /* 2-dic (JC): lo que el usuario pega («* », «- », «1. », con sangría) se ve como lista: viñeta, sangría colgante y
+     las líneas largas partidas bajo su texto. Sin saltos de línea, el mensaje sale como siempre. */
+  const ITEM = /^([ \t]*)([*\-•–]|\d+[.)])[ \t]+(.*)$/;
+  function pintarPregunta(texto) {
+    const t = String(texto == null ? '' : texto);
+    if (!t.includes('\n')) return esc(t);
+    return t.replace(/\r\n?/g, '\n').split('\n').map((l) => {
+      const m = ITEM.exec(l);
+      if (m) return `<div class="iaItem" style="--n:${Math.min(6, Math.floor(m[1].replace(/\t/g, '    ').length / 2))}"><span class="iaVineta">${/^\d/.test(m[2]) ? esc(m[2]) : '•'}</span><span class="iaItemTxt">${esc(m[3])}</span></div>`;
+      return l.trim() ? `<div class="iaLinea">${esc(l)}</div>` : '<div class="iaLinea iaVacia"></div>';
+    }).join('');
+  }
+
   function pintarFila(f) {
     if (f.proactiva) return `${pintarRespuesta(f)}${(f.enviar || []).length ? `<div class="iaSugerencias">${f.enviar.map((s) => `<button data-ia-sugerencia="${esc(s.enviar)}">${esc(s.texto)}</button>`).join('')}</div>` : ''}`;
     const adj = (f.adjuntos || []).length ? `<div class="iaAdjuntos iaArchivos">${tarjetasAdjuntos(f.adjuntos, `adj:${f.id || I.filas.indexOf(f)}`)}</div>` : '';
     if (f.pregunta == null && f.comentario) return pintarRespuesta(f);
-    return `<div class="iaPregunta">${esc(f.pregunta)}${adj}</div>${pintarRespuesta(f)}`;
+    return `<div class="iaPregunta">${pintarPregunta(f.pregunta)}${adj}</div>${pintarRespuesta(f)}`;
   }
 
   /* 23-nov (JC: «lo necesito ya»): un mensaje que Iarvis le deja a esta persona desde la nube (contexto.paraTi, lo
@@ -678,12 +691,21 @@
     return mirando || frase;
   }
 
+  /* 2-dic (JC): la caja crece con lo escrito o pegado, hasta la mitad del panel (y de la pantalla); pasado eso, scroll dentro. */
+  function ajustarCaja(t) {
+    if (!t) return;
+    t.style.height = 'auto';
+    const tope = Math.max(80, Math.floor(Math.min(window.innerHeight, (I.panel && I.panel.clientHeight) || window.innerHeight) / 2));
+    t.style.height = `${Math.min(t.scrollHeight, tope)}px`;
+    t.style.overflowY = t.scrollHeight > tope ? 'auto' : 'hidden';
+  }
+
   async function mandar(textoDado) {
     const caja = I.panel.querySelector('textarea');
     const pregunta = (typeof textoDado === 'string' ? textoDado : caja.value).trim();
     if (!pregunta || I.ocupado || !I.adaptador) return;
     const carta = tarjetaAbierta();
-    if (carta && (SI.test(pregunta) || (NO.test(pregunta) && carta.cancelar))) { caja.value = ''; accion(SI.test(pregunta) ? carta.confirmar : carta.cancelar); return; }
+    if (carta && (SI.test(pregunta) || (NO.test(pregunta) && carta.cancelar))) { caja.value = ''; ajustarCaja(caja); accion(SI.test(pregunta) ? carta.confirmar : carta.cancelar); return; }
     I.ocupado = true;
     caducar();
     let ctx = {};
@@ -698,6 +720,9 @@
     I.locales = [];
     pintarFicheros();
     caja.value = '';
+    ajustarCaja(caja);
+    /* Mandar con el botón le quitaba el foco a la caja: en el escritorio vuelve, si venía de dentro del panel. */
+    if (!I.movil && I.panel.contains(document.activeElement)) caja.focus();
     const nFotos = adjuntos.filter((a) => /^image\//.test(String(a.tipo || a.mime || '')) || /\.(jpe?g|png|heic|heif|webp)$/i.test(String(a.nombre || ''))).length;
     const provisional = { id: null, pregunta, adjuntos, estado: 'respondiendo', respuesta: null, haciendo: window.IARVIS_ESPERA ? window.IARVIS_ESPERA.adivinar(pregunta, { fotos: nFotos }) : null };
     I.filas = [provisional, ...I.filas];
@@ -1001,6 +1026,7 @@
       });
     }
     p.querySelector('.iaMandar').addEventListener('click', () => mandar());
+    p.querySelector('textarea').addEventListener('input', (e) => ajustarCaja(e.target));
     p.querySelector('textarea').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !I.movil) { e.preventDefault(); mandar(); } });
     p.querySelector('.iaClip').addEventListener('click', () => p.querySelector('.iaArchivo').click());
     const cam = p.querySelector('.iaCamara');

@@ -36,7 +36,8 @@
     /* «Reclamaciones» en el ordenador; en el móvil, los avisos del tajo que se reclaman. */
     reclamables: { nombre: 'Reclamables', secciones: [['avisos', 'Reclamables']] },
     reparaciones: { nombre: 'Reparaciones', secciones: [['reparaciones', 'Reparaciones']] },
-    albaranes: { nombre: 'Albaranes', secciones: [['albaranes', 'Albaranes']] },
+    /* 3-dic (JC): «Yo pondría uno de Compras para los albaranes, el inventario, el almacén central». */
+    compras: { nombre: 'Compras', secciones: [['albaranes', 'Albaranes'], ['inventario', 'Inventario'], ['almacenCentral', 'Almacén central']] },
     personal: { nombre: 'Personal', secciones: [['personal', 'Personal']] },
     jornada: { nombre: 'Jornada', secciones: [['jornada', 'Jornada']] },
     bloc: { nombre: 'Bloc', secciones: [['bloc', 'Bloc']] },
@@ -63,7 +64,7 @@
     jefeGrupo: ['commissioning', 'reclamables', 'ncr'],
     gerente: ['commissioning', 'ncr'],
     administrador: ['commissioning', 'qhse'],
-    contractSupport: ['albaranes', 'ncr'],
+    contractSupport: ['compras', 'ncr'],
     jefeMantenimiento: ['reparaciones', 'equipos'],
     encargadoMantenimiento: ['reparaciones', 'equipos'],
     operarioMantenimiento: ['reparaciones', 'equipos'],
@@ -103,6 +104,7 @@
     recorridos: { grupo: 'Producción', nombre: 'Recorridos de zona', icono: '◩' },
     albaranes: { grupo: 'Compras', nombre: 'Albaranes', icono: '▨' },
     inventario: { grupo: 'Compras', nombre: 'Inventario', icono: '▨' },
+    almacenCentral: { grupo: 'Compras', nombre: 'Almacén central', icono: '▨' },
     personal: { grupo: 'Personal', nombre: 'Personal en obra', icono: '♙' },
     bloc: { grupo: 'Mi espacio', nombre: 'Bloc', icono: '✎' },
     jornada: { grupo: 'Personal', nombre: 'Mi jornada', icono: '◴' },
@@ -188,7 +190,7 @@
 
   const orden = (a, b) => a.localeCompare(b, 'es');
 
-  /** Las pestañas de abajo del rol: [Inicio, X, Y, Más], cada una con solo las secciones que ve. */
+  /** Las pestañas de abajo del rol: [Inicio, X, Y, (Compras), Más], cada una con solo las secciones que ve. */
   function pestanasDe(rol, secciones = []) {
     const ve = new Set([...DE_TODOS, ...secciones]);
     const visibles = (id) => PESTANAS[id].secciones.filter(([s]) => ve.has(s));
@@ -203,6 +205,8 @@
       elegidas.push(id);
       for (const [s] of visibles(id)) usadas.add(s);
     }
+    /* 3-dic (JC): Compras, detrás de las dos del rol, si ve algo de compras que no vaya ya abajo. */
+    if (!elegidas.includes('compras') && visibles('compras').some(([s]) => !usadas.has(s))) elegidas.push('compras');
     return ['inicio', ...elegidas, 'mas'].map((id) => ({ id, nombre: PESTANAS[id].nombre, secciones: visibles(id) }));
   }
 
