@@ -6375,7 +6375,7 @@ create table if not exists ajustes (
   };
 
   // cxobra/mantenimiento/fuente/motor.ts
-  var SIN_NUBE = Boolean(false);
+  var SIN_NUBE = Boolean(true);
   var base = null;
   var CLAVE_SESION = "vidaire.mant.sesion";
   function sesionGuardada() {

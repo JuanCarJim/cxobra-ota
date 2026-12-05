@@ -1,6 +1,7 @@
 {
   "version": "20261205.1116",
   "runtime": "1",
-  "canal": "produccion",
-  "url": "https://raw.githubusercontent.com/JuanCarJim/cxobra-ota/main"
+  "canal": "demo",
+  "url": "https://raw.githubusercontent.com/JuanCarJim/cxobra-ota/main",
+  "demo": true
 }

@@ -12064,7 +12064,7 @@ globalThis.CX_VARIANTE="cxobra";
       var CONFIG = require_ota();
       var VERSION = true ? "20261205.1116" : "0";
       var URL_OTA = "" ? "" : CONFIG.url;
-      var CANAL = "produccion" ? "produccion" : CONFIG.canal;
+      var CANAL = "demo" ? "demo" : CONFIG.canal;
       var CLAVE = "cxobra.ota";
       var SNAPSHOTS = "NoCloud/ionic_built_snapshots";
       function masNueva(a, b) {
@@ -17418,24 +17418,13 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // cxobra/sync-publico.json
-  var require_sync_publico = __commonJS({
-    "cxobra/sync-publico.json"(exports, module) {
-      module.exports = {
-        url: "https://dgwqczsbzwblbhbhqkjd.supabase.co",
-        publishableKey: "sb_publishable_yi72T-CIiextCBGIEynNlQ_ChIlMNXB",
-        empresaId: "cbre"
-      };
-    }
-  });
-
   // cxobra/sync.js
   var require_sync = __commonJS({
     "cxobra/sync.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var { crearSyncTelefono, ponerMiFicha: ponerMiFicha2 } = require_telefono();
-      var PUBLICO = false ? { url: "https://nube-apagada.invalid", publishableKey: "apagada" } : require_sync_publico();
+      var PUBLICO = true ? { url: "https://nube-apagada.invalid", publishableKey: "apagada" } : null;
       var CLAVE_NUBE = "cxobra.nube";
       var CLAVE_APARATO = "cxobra.aparato";
       var leerLS2 = (k) => {
@@ -268359,7 +268348,7 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
   var { crearUltimaVista, discoIndexedDB } = require_ultimaVista();
   var incrustados = require_incrustados();
   var T = require_tiempos();
-  var DEMO = false;
+  var DEMO = true;
   var CARPETA = "/cxobra";
   var CLAVE_SESION = "cxobra.sesion";
   var CLAVE_PERSONA = "cxobra.persona";
