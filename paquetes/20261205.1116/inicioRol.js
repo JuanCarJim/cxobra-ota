@@ -43,7 +43,7 @@
   function entradasDe(s, fecha) {
     const que = tipoSesion(s);
     if (!(s.items || []).length) return [{ clave: `s:${s.id}`, tag: s.tarea || que, que, sub: s.empresa || '', franja: s.franja || '', fecha, abrir: null, hecho: false }];
-    return s.items.map((i) => ({ clave: `${s.id}:${i.id}`, tag: i.tag || i.texto, que, sub: i.sub || '', franja: s.franja || '', fecha, abrir: i.abrir || null, hecho: Boolean(i.hecho) }));
+    return s.items.map((i) => ({ clave: `${s.id}:${i.id}`, tag: i.tag || i.texto, que, sub: i.sub || '', franja: s.franja || '', fecha, abrir: i.abrir || null, hecho: Boolean(i.hecho), borrado: Boolean(i.borrado) }));
   }
 
   /** Lo de un día: sesiones, entradas (equipos y avisos) y reparto por turno. */
@@ -78,7 +78,7 @@
   function atrasadas(plan, dia, obraId) {
     const { hoy, sesiones, items } = repartir(plan, dia, obraId);
     if (!hoy) return [];
-    const deSesiones = sesiones.filter((s) => s.fecha < hoy).flatMap((s) => entradasDe(s, s.fecha)).filter((e) => !e.hecho);
+    const deSesiones = sesiones.filter((s) => s.fecha < hoy).flatMap((s) => entradasDe(s, s.fecha)).filter((e) => !e.hecho && !e.borrado);
     const vencidos = items.filter((i) => i.vencida).map((i) => ({
       clave: `${i.tipo}:${i.id}`, tag: i.texto, que: i.tipo === 'ncr' ? 'no conformidad' : 'tarea', sub: i.sub || '', franja: '', fecha: i.fecha, abrir: i.abrir || null, hecho: false, aviso: true,
     }));

@@ -193,3 +193,26 @@
 :root body .franjaPm > details.kpiMas .kpiMasLista > .cifraPm.mal > b { color: var(--kpiAlerta); }
 :root body .franjaPm > details.kpiMas .kpiMasLista > .cifraIr { cursor: pointer; }
 :root body .franjaPm > details.kpiMas .kpiMasLista > .cifraIr:hover { background: var(--vd-sel-suave); }
+
+/* T10 (3-dic, propuesta Fable «para toda la app»): la franja de cabecera, como la de Certificaciones (.cabeceraCC):
+   etiqueta pequeña en mayúsculas encima, cifra grande debajo y un renglón de contexto (el pie). Solo escritorio;
+   Commissioning e Inicio, validados, se quedan como están. */
+@media (min-width: 701px) {
+  :root body :is(.kpis:not(.kpisControl) > .kpi, .bandaCx:not(.bandaQH) > .celdaBanda, .franjaPm > .cifraPm):not(:is(#pantallaCommissioning, .panelInicio) *) {
+    flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 24px 10px 16px;
+    font-size: var(--ux-letra-micro, 11px); text-transform: uppercase; letter-spacing: .06em;
+  }
+  :root body :is(.kpis:not(.kpisControl) > .kpi .etiquetaKpi, .bandaCx:not(.bandaQH) .etBanda):not(:is(#pantallaCommissioning, .panelInicio) *) {
+    font-size: var(--ux-letra-micro, 11px) !important; text-transform: uppercase !important; letter-spacing: .06em !important;
+  }
+  :root body :is(.kpis:not(.kpisControl) > .kpi .valor, .bandaCx:not(.bandaQH) .cifraBanda, .franjaPm > .cifraPm > b):not(:is(#pantallaCommissioning, .panelInicio) *) {
+    font-size: var(--ux-letra-cifra, 26px) !important; line-height: 1.1; text-transform: none; letter-spacing: -.01em;
+  }
+  :root body :is(.kpis:not(.kpisControl) > .kpi .pie, .bandaCx:not(.bandaQH) .pieBanda, .franjaPm > .cifraPm > :is(.cpPie, small)):not(:is(#pantallaCommissioning, .panelInicio) *) {
+    display: block !important; order: 2; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--ux-letra-menor, 12px); font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--kpiRotulo);
+  }
+}
+@media (min-width: 701px) and (max-width: 1100px) {
+  :root body :is(.kpis:not(.kpisControl) > .kpi .valor, .bandaCx:not(.bandaQH) .cifraBanda, .franjaPm > .cifraPm > b):not(:is(#pantallaCommissioning, .panelInicio) *) { font-size: 20px !important; }
+}
