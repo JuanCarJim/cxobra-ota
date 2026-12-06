@@ -9904,11 +9904,37 @@ globalThis.CX_VARIANTE="cxobra";
             if (f.alcance && !entraEnAlcance(n, f.alcance)) return false;
             if (f.bloquea && !Number(n.bloqueaCommissioning)) return false;
             if (f.conAviso && !n.calc.avisos.some((a) => a.codigo === f.conAviso)) return false;
+            if (f.antig && tramoAntiguedad(n.calc.diasAbierta) !== f.antig) return false;
             if (t) {
               if (!normalizar(textoDeBusqueda(n)).includes(t)) return false;
             }
             return true;
           });
+        }
+        function abiertasUnica(n) {
+          return n ? Math.max(0, (Number(n.activas) || 0) - (Number(n.pteVerificar) || 0)) : 0;
+        }
+        const TRAMOS_ANTIGUEDAD = [["mas6", "M\xE1s de 6 meses"], ["de3a6", "De 3 a 6 meses"], ["menos3", "Menos de 3 meses"]];
+        function tramoAntiguedad(dias) {
+          const d = Number(dias) || 0;
+          return d > 180 ? "mas6" : d > 90 ? "de3a6" : "menos3";
+        }
+        function graficosNc(filas = []) {
+          const contar = (clave) => {
+            const m = /* @__PURE__ */ new Map();
+            for (const n of filas) {
+              const k = clave(n);
+              m.set(k, (m.get(k) || 0) + 1);
+            }
+            return m;
+          };
+          const barras = (m) => [...m].map(([valor, n]) => ({ valor, n })).sort((a, b) => (a.valor === "__vacio") - (b.valor === "__vacio") || b.n - a.n);
+          const antig = contar((n) => tramoAntiguedad(n.calc && n.calc.diasAbierta));
+          return {
+            planta: barras(contar((n) => llano(n.planta) || "__vacio")),
+            disciplina: barras(contar((n) => llano(n.disciplina) || "__vacio")),
+            antig: TRAMOS_ANTIGUEDAD.map(([valor, nombre]) => ({ valor, nombre, n: antig.get(valor) || 0 }))
+          };
         }
         const CAMPOS_BUSQUEDA = [
           "codigo",
@@ -10376,7 +10402,11 @@ globalThis.CX_VARIANTE="cxobra";
           buscarCabecera,
           reconocerColumnas,
           analizarPunchlist,
-          fusionarPunchlist
+          fusionarPunchlist,
+          abiertasUnica,
+          TRAMOS_ANTIGUEDAD,
+          tramoAntiguedad,
+          graficosNc
         });
       })();
     }
@@ -12062,7 +12092,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var CONFIG = require_ota();
-      var VERSION = true ? "20261204.1324" : "0";
+      var VERSION = true ? "20261206.2154" : "0";
       var URL_OTA = "" ? "" : CONFIG.url;
       var CANAL = "produccion" ? "produccion" : CONFIG.canal;
       var CLAVE = "cxobra.ota";
@@ -85813,7 +85843,12 @@ ${subtitulo}`, c[5]] : c.slice())]);
             equiposBloqueados: cm.commissioning.equiposBloqueados,
             pteRePM: cm.commissioning.equiposPteRePM,
             lista: [...cm.listas.vencidas, ...cm.listas.proximas].slice(0, 5),
-            listaRevision: cm.listas.enviadasRevision.slice(0, 5)
+            listaRevision: cm.listas.enviadasRevision.slice(0, 5),
+            /* 6-dic (Fable, propuesta 4): las abiertas por planta, sin las de verificar (la cifra de la franja del Inicio). */
+            porPlanta: reg.filas.reduce((m, f) => {
+              if (f.estado !== "anulada" && f.calc.activa && f.estado !== "pteVerificar") m[f.planta || ""] = (m[f.planta || ""] || 0) + 1;
+              return m;
+            }, {})
           });
         }
         obras.sort((a, b) => b.vencidas - a.vencidas || b.enviadasRevision - a.enviadasRevision || b.activas - a.activas);
@@ -105338,7 +105373,7 @@ ${linea}` : linea;
         return f ? f.grupo : SIN_OFICIO.id;
       }
       function miniaturasDe(meses, hasta) {
-        const conImporte = new Map((meses || []).filter((m) => Number(m.importe)).map((m) => [m.periodo, m]));
+        const conImporte = new Map((meses || []).filter((m) => Number(m.importe) || m.soloTotal).map((m) => [m.periodo, m]));
         const periodos = [...conImporte.keys()].sort();
         if (!periodos.length) return [];
         const fin = hasta && hasta > periodos[periodos.length - 1] ? hasta : periodos[periodos.length - 1];
@@ -105347,7 +105382,18 @@ ${linea}` : linea;
         for (let p = periodos[0]; p <= fin; p = mesSiguiente(p)) {
           const m = conImporte.get(p);
           if (m) {
-            salida.push({ tipo: "hoja", periodo: p, mes: mesCorto(p, true), numero: m.numero || null, importe: r2(Number(m.importe)), estado: m.estado || "borrador", seguimiento: m.seguimiento || null, lineas: m.lineas || 0 });
+            salida.push({
+              tipo: "hoja",
+              periodo: p,
+              mes: mesCorto(p, true),
+              numero: m.numero || null,
+              importe: r2(Number(m.importe)),
+              estado: m.estado || "borrador",
+              seguimiento: m.seguimiento || null,
+              lineas: m.lineas || 0,
+              ...m.soloTotal ? { soloTotal: true, pendiente: !!m.pendiente, docs: m.docs } : {},
+              ...m.sinPartida ? { sinPartida: m.sinPartida } : {}
+            });
             tramo = null;
             continue;
           }
@@ -105362,7 +105408,60 @@ ${linea}` : linea;
         }
         return salida;
       }
-      function montar({ industriales = [], hasta = null } = {}) {
+      var claveNombre = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "");
+      function mismoEmisor(a, b) {
+        const x = claveNombre(a);
+        const y = claveNombre(b);
+        if (!x || !y) return false;
+        const [c, l] = x.length <= y.length ? [x, y] : [y, x];
+        return c === l || c.length >= 4 && l.startsWith(c);
+      }
+      var esPendiente = (t) => t.importeMes == null || /pendiente de contrastar/i.test(String(t.nota || ""));
+      var docDe = (t) => ({ numero: t.numero || "", importe: Number(t.importeMes) || 0, aOrigen: t.aOrigen == null ? null : Number(t.aOrigen), fichero: t.fichero || "", nota: t.nota || "" });
+      function sumarTotal(meses, t) {
+        let m = meses.find((x) => x.periodo === t.mes);
+        if (m && !m.soloTotal) return;
+        if (!m) {
+          m = { periodo: t.mes, numero: t.numero || "\u2014", importe: 0, soloTotal: true, pendiente: false, docs: [] };
+          meses.push(m);
+        } else m.numero = "\u2014";
+        m.importe = r2(m.importe + (Number(t.importeMes) || 0));
+        m.pendiente = m.pendiente || esPendiente(t);
+        m.docs.push(docDe(t));
+      }
+      function conTotales(industriales, totales, fuera) {
+        const lista = industriales.map((i) => ({ ...i, meses: [...i.meses || []] }));
+        for (const t of (totales || []).filter((x) => x.sentido === "industrial")) {
+          let i = lista.find((x) => claveNombre(x.nombre) === claveNombre(t.emisor)) || lista.find((x) => mismoEmisor(x.nombre, t.emisor));
+          if (!i) {
+            i = { id: `total:${claveNombre(t.emisor)}`, nombre: t.emisor, oficio: null, meses: [] };
+            lista.push(i);
+          }
+          sumarTotal(i.meses, t);
+        }
+        for (const e of fuera && fuera.porEmisor || []) {
+          for (const mes of Object.keys(e.meses)) {
+            const i = lista.find((x) => mismoEmisor(x.nombre, e.emisor) && x.meses.some((m) => m.periodo === mes));
+            if (i) i.meses = i.meses.map((m) => m.periodo === mes ? { ...m, sinPartida: e.meses[mes] } : m);
+          }
+        }
+        return lista;
+      }
+      function cliente(totales, hasta) {
+        const fases = /* @__PURE__ */ new Map();
+        for (const t of (totales || []).filter((x) => x.sentido === "cliente")) {
+          const meses = fases.get(t.fase || "") || [];
+          fases.set(t.fase || "", meses);
+          sumarTotal(meses, t);
+        }
+        return [...fases.keys()].sort().map((fase) => {
+          const miniaturas = miniaturasDe(fases.get(fase), hasta);
+          const hojas = miniaturas.filter((m) => m.tipo === "hoja");
+          return { id: `cliente:${fase}`, fase, miniaturas, hojas: hojas.length, total: r2(hojas.reduce((a, m) => a + m.importe, 0)) };
+        });
+      }
+      function montar({ industriales = [], hasta = null, totales = null, fuera = null } = {}) {
+        if (totales || fuera) industriales = conTotales(industriales, totales, fuera);
         const oficios = [...FAM.GRUPOS_FAMILIA, SIN_OFICIO];
         return oficios.map((o) => {
           const suyos = industriales.filter((i) => (oficios.some((x) => x.id === i.oficio) ? i.oficio : SIN_OFICIO.id) === o.id).map((i) => {
@@ -105373,7 +105472,419 @@ ${linea}` : linea;
           return { oficio: o.id, nombre: o.nombre, industriales: suyos, hojas: suyos.reduce((a, i) => a + i.hojas, 0), total: r2(suyos.reduce((a, i) => a + i.total, 0)) };
         }).filter((g) => g.industriales.length);
       }
-      module.exports = { rotuloTramo, oficioDe, montar };
+      module.exports = { rotuloTramo, oficioDe, montar, cliente };
+    }
+  });
+
+  // shared/obra/casarPartidas.js
+  var require_casarPartidas = __commonJS({
+    "shared/obra/casarPartidas.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+      var sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+      var claveDesc = (d) => sinTildes(d).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+      var claveCod = (c) => String(c || "").toUpperCase().replace(/\s+/g, "");
+      var claveEmisor = (e) => sinTildes(e).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/).filter((p, i) => i === 0 || !/^\d+$/.test(p)).slice(0, 2).join(" ");
+      var claveUd = (u) => sinTildes(u).toLowerCase().replace(/²/g, "2").replace(/[^a-z0-9]/g, "").replace(/^ml$/, "m").replace(/^(u|ud|uds|un|und|unidad|unidades)$/, "ud");
+      var claveSub = (l) => `${l.fase || ""}|${claveEmisor(l.emisor)}|${claveCod(l.codigo) || claveDesc(l.descripcion)}`;
+      var dentro = (m, desde, hasta) => (!desde || m >= desde) && (!hasta || m <= hasta);
+      function sumarMeses(dest, meses, desde, hasta) {
+        for (const [m, x] of Object.entries(meses || {})) {
+          if (!dentro(m, desde, hasta) || !x) continue;
+          const a = dest[m] || (dest[m] = { q: 0, v: 0 });
+          a.q += Number(x.q) || 0;
+          a.v += Number(x.v) || 0;
+        }
+      }
+      var totalDe = (meses) => Object.values(meses).reduce((s, x) => ({ q: s.q + x.q, v: s.v + x.v }), { q: 0, v: 0 });
+      function casar({ cliente = [], subcontratas = [], enlaces = [], desde = null, hasta = null } = {}) {
+        const partidas = [];
+        const porCod = /* @__PURE__ */ new Map();
+        const porDesc = /* @__PURE__ */ new Map();
+        const nueva = (l, conCliente) => {
+          const p = {
+            clave: `${l.fase || ""}|${claveCod(l.codigo) || claveDesc(l.descripcion)}`,
+            fase: l.fase || "",
+            codigo: l.codigo || "",
+            descripcion: l.descripcion || "",
+            unidad: l.unidad || "",
+            precioCliente: Number(l.precio) || 0,
+            conCliente,
+            cliente: { meses: {}, origenes: [] },
+            subs: /* @__PURE__ */ new Map()
+          };
+          partidas.push(p);
+          return p;
+        };
+        const apuntar = (p, l) => {
+          if (l.codigo && !porCod.has(`${p.fase}|${claveCod(l.codigo)}`)) porCod.set(`${p.fase}|${claveCod(l.codigo)}`, p);
+          if (l.descripcion && !porDesc.has(`${p.fase}|${claveDesc(l.descripcion)}`)) porDesc.set(`${p.fase}|${claveDesc(l.descripcion)}`, p);
+        };
+        for (const l of cliente) {
+          const p = l.codigo && porCod.get(`${l.fase || ""}|${claveCod(l.codigo)}`) || !l.codigo && porDesc.get(`${l.fase || ""}|${claveDesc(l.descripcion)}`) || nueva(l, true);
+          apuntar(p, l);
+          sumarMeses(p.cliente.meses, l.meses, desde, hasta);
+          if (l.origen) p.cliente.origenes.push(l.origen);
+        }
+        const porClave = new Map(partidas.map((p) => [p.clave, p]));
+        const fundida = /* @__PURE__ */ new Map();
+        const fin = (p) => {
+          while (p && fundida.has(p)) p = fundida.get(p);
+          return p;
+        };
+        const manual = /* @__PURE__ */ new Map();
+        for (const e of enlaces || []) {
+          const p = porClave.get(e.claveCliente);
+          if (!p) continue;
+          const a = manual.get(e.claveSub) || [];
+          if (!a.includes(p)) a.push(p);
+          manual.set(e.claveSub, a);
+        }
+        for (const ps of manual.values()) {
+          const d = fin(ps[0]);
+          for (const o0 of ps.slice(1)) {
+            const o = fin(o0);
+            if (o === d) continue;
+            if (!d.agrupa) d.agrupa = [{ clave: d.clave, codigo: d.codigo, descripcion: d.descripcion }];
+            d.agrupa.push(...o.agrupa || [{ clave: o.clave, codigo: o.codigo, descripcion: o.descripcion }]);
+            sumarMeses(d.cliente.meses, o.cliente.meses);
+            d.cliente.origenes.push(...o.cliente.origenes);
+            fundida.set(o, d);
+            partidas.splice(partidas.indexOf(o), 1);
+          }
+        }
+        const fases = [...new Set(cliente.map((l) => l.fase || ""))];
+        const buscar = (mapa, k, fase) => {
+          if (!k) return null;
+          if (fase) return fin(mapa.get(`${fase}|${k}`)) || null;
+          for (const f of fases) {
+            const p = mapa.get(`${f}|${k}`);
+            if (p) return fin(p);
+          }
+          return null;
+        };
+        for (const l of subcontratas) {
+          const kSub = claveSub(l);
+          let p = manual.has(kSub) ? fin(manual.get(kSub)[0]) : null;
+          let por = "mano";
+          if (!p) {
+            p = buscar(porCod, claveCod(l.codigo), l.fase);
+            por = "codigo";
+          }
+          if (!p) {
+            p = buscar(porDesc, claveDesc(l.descripcion), l.fase);
+            por = "descripcion";
+          }
+          if (!p) {
+            p = nueva(l, false);
+            apuntar(p, l);
+            por = "sinCliente";
+          }
+          const k = `${claveEmisor(l.emisor)}|${por === "codigo" || por === "descripcion" ? "" : kSub}`;
+          const s = p.subs.get(k) || { emisor: l.emisor, codigo: l.codigo || "", descripcion: l.descripcion || "", unidad: l.unidad || "", claveSub: kSub, por, meses: {}, origenes: [] };
+          p.subs.set(k, s);
+          sumarMeses(s.meses, l.meses, desde, hasta);
+          if (l.origen) s.origenes.push(l.origen);
+        }
+        const todos = /* @__PURE__ */ new Set();
+        const salida = partidas.map((p) => {
+          const subs = [...p.subs.values()].map((s) => ({ ...s, ...totalDe(s.meses) }));
+          const suma = { meses: {} };
+          subs.forEach((s) => sumarMeses(suma.meses, s.meses));
+          Object.assign(suma, totalDe(suma.meses));
+          const cli = { ...p.cliente, ...totalDe(p.cliente.meses) };
+          const meses = [.../* @__PURE__ */ new Set([...Object.keys(cli.meses), ...Object.keys(suma.meses)])].sort();
+          meses.forEach((m) => todos.add(m));
+          const acum = { cli: { q: 0, v: 0 }, sub: { q: 0, v: 0 } };
+          const filas = meses.map((m) => {
+            const c = cli.meses[m] || { q: 0, v: 0 };
+            const s = suma.meses[m] || { q: 0, v: 0 };
+            acum.cli.q += c.q;
+            acum.cli.v += c.v;
+            acum.sub.q += s.q;
+            acum.sub.v += s.v;
+            return {
+              mes: m,
+              cli: c,
+              sub: s,
+              dif: { q: s.q - c.q, v: s.v - c.v },
+              origen: { cli: { ...acum.cli }, sub: { ...acum.sub }, dif: { q: acum.sub.q - acum.cli.q, v: acum.sub.v - acum.cli.v } }
+            };
+          });
+          const precioSub = suma.q ? suma.v / suma.q : 0;
+          const precio = precioSub || p.precioCliente;
+          const difQ = suma.q - cli.q;
+          const unidadesDistintas = p.conCliente && p.unidad ? [...new Set(subs.map((s) => s.unidad).filter((u) => u && claveUd(u) !== claveUd(p.unidad)))] : [];
+          const estado = !p.conCliente ? "sinLigarSub" : !subs.length ? "sinLigarCliente" : unidadesDistintas.length ? "unidades" : difQ > 5e-3 ? "contra" : difQ < -5e-3 ? "favor" : "igual";
+          return {
+            clave: p.clave,
+            fase: p.fase,
+            codigo: p.codigo,
+            descripcion: p.descripcion,
+            unidad: p.unidad,
+            conCliente: p.conCliente,
+            cliente: cli,
+            subs,
+            suma,
+            filas,
+            precioSub,
+            precio,
+            estado,
+            unidadesDistintas,
+            agrupa: p.agrupa || null,
+            dif: { q: difQ, eur: difQ * precio, importe: suma.v - cli.v }
+          };
+        }).filter((p) => p.filas.length);
+        const ORDEN = { contra: 0, favor: 1, igual: 2, unidades: 3, sinLigarSub: 4, sinLigarCliente: 5 };
+        salida.sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || Math.abs(b.dif.q) - Math.abs(a.dif.q));
+        const comparan = (p) => p.estado === "contra" || p.estado === "favor" || p.estado === "igual";
+        const totales = salida.reduce(
+          (t, p) => ({ cliente: t.cliente + p.cliente.v, subcontratas: t.subcontratas + p.suma.v, difEur: t.difEur + (comparan(p) ? p.dif.eur : 0), difImporte: t.difImporte + p.dif.importe }),
+          { cliente: 0, subcontratas: 0, difEur: 0, difImporte: 0 }
+        );
+        const cuenta = (e) => {
+          const ps = salida.filter((p) => p.estado === e);
+          return { n: ps.length, eur: ps.reduce((s, p) => s + p.dif.eur, 0) };
+        };
+        totales.enContra = cuenta("contra");
+        totales.aFavor = cuenta("favor");
+        totales.sinLigar = { subs: salida.filter((p) => p.estado === "sinLigarSub").reduce((s, p) => s + p.subs.length, 0), cliente: salida.filter((p) => p.estado === "sinLigarCliente").length };
+        totales.unidadesDistintas = salida.filter((p) => p.estado === "unidades").length;
+        totales.manual = salida.filter((p) => p.subs.some((s) => s.por === "mano")).length;
+        totales.varias = salida.filter((p) => p.subs.length > 1).length;
+        totales.porDescripcion = salida.filter((p) => p.subs.some((s) => s.por === "descripcion")).length;
+        totales.sinCliente = salida.filter((p) => !p.conCliente).length;
+        return { meses: [...todos].sort(), partidas: salida, totales };
+      }
+      function enMes(p, mes) {
+        const cero = () => ({ q: 0, v: 0 });
+        const f = p.filas.find((x) => x.mes === mes);
+        const u = [...p.filas].reverse().find((x) => x.mes <= mes);
+        return { sub: f ? f.sub : cero(), cli: f ? f.cli : cero(), dif: f ? f.dif : cero(), origen: u ? u.origen : { sub: cero(), cli: cero(), dif: cero() } };
+      }
+      function porMes(R, { sinLeer = [] } = {}) {
+        const ac = { sub: 0, cli: 0 };
+        return R.meses.map((mes) => {
+          const x = { mes, sub: 0, cli: 0, contra: { n: 0, eur: 0 }, favor: { n: 0, eur: 0 }, origen: { contra: { n: 0, eur: 0 }, favor: { n: 0, eur: 0 } } };
+          const apunta = (d, q, precio) => {
+            const c = q > 5e-3 ? d.contra : q < -5e-3 ? d.favor : null;
+            if (c) {
+              c.n += 1;
+              c.eur += q * precio;
+            }
+          };
+          for (const p of R.partidas) {
+            const e = enMes(p, mes);
+            x.sub += e.sub.v;
+            x.cli += e.cli.v;
+            if (p.estado !== "contra" && p.estado !== "favor" && p.estado !== "igual") continue;
+            apunta(x, e.dif.q, p.precio);
+            apunta(x.origen, e.origen.dif.q, p.precio);
+          }
+          ac.sub += x.sub;
+          ac.cli += x.cli;
+          x.dif = x.sub - x.cli;
+          Object.assign(x.origen, { sub: ac.sub, cli: ac.cli, dif: ac.sub - ac.cli });
+          const sd = sinLeer.filter((s) => s.periodo === mes);
+          x.sinDesglose = { n: sd.length, importe: sd.reduce((s, d) => s + (Number(d.importe) || 0), 0) };
+          return x;
+        });
+      }
+      function fueraDePresupuesto(R) {
+        const porMesF = {};
+        const emisores = /* @__PURE__ */ new Map();
+        let lineas = 0;
+        for (const p of R.partidas) {
+          if (p.estado !== "sinLigarSub") continue;
+          for (const s of p.subs) {
+            lineas += 1;
+            const e = emisores.get(claveEmisor(s.emisor)) || { emisor: s.emisor, importe: 0, meses: {} };
+            emisores.set(claveEmisor(s.emisor), e);
+            for (const [mes, x] of Object.entries(s.meses || {})) {
+              if (!x || !x.v) continue;
+              for (const d of [porMesF, e.meses]) {
+                d[mes] = d[mes] || { n: 0, importe: 0 };
+                d[mes].n += 1;
+                d[mes].importe = r2(d[mes].importe + x.v);
+              }
+              e.importe = r2(e.importe + x.v);
+            }
+          }
+        }
+        let origen = 0;
+        const meses = Object.keys(porMesF).sort().map((mes) => {
+          origen = r2(origen + porMesF[mes].importe);
+          return { mes, ...porMesF[mes], origen };
+        });
+        const porEmisor = [...emisores.values()].sort((a, b) => b.importe - a.importe);
+        return { lineas, importe: origen, meses, porEmisor };
+      }
+      function lineaEn(texto, l) {
+        if (!texto) return null;
+        const filas = String(texto).split(/\r?\n/);
+        const cod = l.codigo ? String(l.codigo).trim() : "";
+        const des = claveDesc(l.descripcion).slice(0, 40);
+        let i = cod ? filas.findIndex((f) => f.split("	").some((c) => c.trim() === cod)) : -1;
+        if (i < 0 && des) i = filas.findIndex((f) => claveDesc(f).includes(des));
+        return i < 0 ? null : i + 1;
+      }
+      function contrastarDoc(d, g, esCli) {
+        const todas = (g.lineas || []).concat(g.otras || []);
+        const porMes2 = {};
+        let ext = 0;
+        let n = 0;
+        const lineasMal = [];
+        const comparadas = new Set(g.lineas || []);
+        const mira = (l, mes2, q, v) => {
+          const p = Number(l.precio) || 0;
+          n += 1;
+          if (comparadas.has(l) && p && q != null && Math.abs(q * p - v) > 0.02 + Math.abs(v) * 5e-3) lineasMal.push({ codigo: l.codigo || null, descripcion: l.descripcion, mes: mes2, q, precio: p, importe: r2(v), dif: r2(v - q * p) });
+        };
+        for (const l of todas) {
+          if (esCli) {
+            const v = Number(l.importe) || 0;
+            ext += v;
+            porMes2[d.periodo] = (porMes2[d.periodo] || 0) + (Number(l.importePeriodo) || 0);
+            mira(l, null, l.cantidad == null ? null : Number(l.cantidad) || 0, v);
+          } else for (const [m, x] of Object.entries(l.meses || {})) {
+            const v = Number(x && x.importe) || 0;
+            ext += v;
+            porMes2[m] = (porMes2[m] || 0) + v;
+            mira(l, m, x && x.cantidad != null ? Number(x.cantidad) || 0 : null, v);
+          }
+        }
+        const mes = Object.keys(porMes2).sort().pop() || d.periodo || null;
+        const tol = 0.01 + 5e-3 * n;
+        const num = (v) => v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
+        const parcial = !!g.cortada;
+        const docMes = parcial ? null : num(d.importeDeclarado);
+        const docOri = parcial ? null : num(d.importeOrigenDeclarado);
+        const lado = (doc, e) => ({ doc, ext: r2(e), dif: doc == null ? null : r2(e - doc) });
+        const c = { docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, cliente: esCli, lineas: todas.length, mes, delMes: lado(docMes, porMes2[mes] || 0), origen: lado(docOri, ext), lineasMal };
+        const mal = (x) => x.doc != null && Math.abs(x.dif) > tol;
+        if (docMes == null && docOri == null) {
+          c.estado = "sinTotal";
+          c.motivo = parcial ? "el documento se ley\xF3 a medias: no hay total con el que comparar" : "el documento no trae total con el que comparar";
+        } else if (mal(c.delMes) || mal(c.origen) || lineasMal.length) {
+          c.estado = "noCuadra";
+          c.motivo = [mal(c.delMes) ? "el total del mes no cuadra" : "", mal(c.origen) ? "el total a origen no cuadra" : "", lineasMal.length ? `${lineasMal.length} l\xEDneas donde medici\xF3n \xD7 precio no da su importe` : ""].filter(Boolean).join(" \xB7 ");
+        } else {
+          c.estado = "cuadra";
+          c.motivo = "";
+        }
+        return c;
+      }
+      function desdeLecturas(docs, { textos = null } = {}) {
+        const ultimo = /* @__PURE__ */ new Map();
+        const sinLeer = [];
+        for (const d of docs || []) {
+          let g = d.gapLectura;
+          if (typeof g === "string") {
+            try {
+              g = JSON.parse(g);
+            } catch {
+              g = null;
+            }
+          }
+          if (!g) continue;
+          const fase = d.fase || g.ambito || "";
+          if (g.clase === "cliente" && d.sentido === "cliente" && fase) {
+            const k = `cliente|${fase}`;
+            const a = ultimo.get(k);
+            if (!a || String(d.periodo) >= String(a.d.periodo)) ultimo.set(k, { d, g, fase, cliente: true });
+          } else if (g.clase === "tabla" && d.sentido !== "cliente") {
+            const k = `${claveEmisor(d.emisor)}|${fase}`;
+            const a = ultimo.get(k);
+            if (!a || String(d.periodo) >= String(a.d.periodo)) ultimo.set(k, { d, g, fase, cliente: false });
+          } else if (g.clase === "entero" && d.sentido !== "cliente" && d.tipo === "certificacion") sinLeer.push({ docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, importe: d.importe == null ? null : Number(d.importe) || 0 });
+        }
+        const cliente = [];
+        const subcontratas = [];
+        const usados = [];
+        const contraste = [];
+        const texto = (f) => textos ? textos instanceof Map ? textos.get(f) : textos[f] : null;
+        for (const { d, g, fase, cliente: esCli } of ultimo.values()) {
+          usados.push({ docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, fase, cliente: esCli });
+          contraste.push({ fase, ...contrastarDoc(d, g, esCli) });
+          for (const l of g.lineas || []) {
+            const origen = { docId: d.id, fichero: d.fichero, linea: lineaEn(texto(d.fichero), l) };
+            const meses = {};
+            if (esCli) {
+              const precio = Number(l.precio) || 0;
+              let antes = 0;
+              for (const [m, q] of Object.entries(l.meses || {})) {
+                if (m === d.periodo) continue;
+                meses[m] = { q: Number(q) || 0, v: (Number(q) || 0) * precio };
+                antes += Number(q) || 0;
+              }
+              const aOrigen = l.cantidad != null ? (Number(l.cantidad) || 0) - (Number(l.previo) || 0) : null;
+              const qMes = aOrigen != null ? aOrigen - antes : Number(l.cantidadPeriodo) || 0;
+              if (Math.abs(qMes) > 1e-9 && d.periodo) meses[d.periodo] = { q: qMes, v: qMes * precio };
+              cliente.push({ fase, codigo: l.codigo, descripcion: l.descripcion, unidad: l.unidad || l.unidadDeducida || "", precio, meses, origen });
+            } else {
+              for (const [m, x] of Object.entries(l.meses || {})) meses[m] = { q: Number(x && x.cantidad) || 0, v: Number(x && x.importe) || 0 };
+              subcontratas.push({ emisor: d.emisor, fase, codigo: l.codigo, descripcion: l.descripcion, unidad: l.unidad || "", precio: Number(l.precio) || 0, meses, origen });
+            }
+          }
+        }
+        return { cliente, subcontratas, usados, sinLeer, contraste };
+      }
+      var VERDE = { fondo: "#B5DCC4", tinta: "#1F3333" };
+      var ROJO = { fondo: "#F2BAB2", tinta: "#1F3333" };
+      var pint = (x) => {
+        const v = r2(x);
+        return Math.abs(v) < 5e-3 ? 0 : { v, e: 8, ...v > 0 ? ROJO : VERDE };
+      };
+      var origenTxt = (os) => os.map((o) => `${o.fichero}${o.linea ? ` (l\xEDnea ${o.linea})` : ""}`).join("; ");
+      var ESTADO_TXT = { contra: "en contra", favor: "a favor", igual: "igual", unidades: "unidades distintas \xB7 no suma", sinLigarSub: "sin ligar \xB7 subcontrata sin partida del cliente", sinLigarCliente: "sin ligar \xB7 cliente sin subcontrata" };
+      var POR_TXT = { codigo: "c\xF3digo", descripcion: "descripci\xF3n", mano: "a mano", sinCliente: "sin ligar" };
+      function hojas(R, { obra = "" } = {}) {
+        const res = [["Fase", "C\xF3digo", "Partida", "Ud", "Estado (por medici\xF3n)", "Casada por", "Subcontratas", "Diferencia (ud)", "Subcontratas (ud)", "Cliente (ud)", "Diferencia (\u20AC a precio medio subcontrata)", "Subcontratas (\u20AC)", "Cliente (\u20AC)", "Diferencia de importes (\u20AC)"]];
+        for (const p of R.partidas) {
+          const por = [...new Set(p.subs.map((s) => POR_TXT[s.por] || s.por))].join(" y ") || "\u2014";
+          const cod = p.agrupa ? p.agrupa.map((a) => a.codigo).join(" + ") : p.codigo;
+          res.push([p.fase, cod, p.descripcion, p.unidad, ESTADO_TXT[p.estado], por, p.subs.map((s) => s.emisor).join(", "), pint(p.dif.q), r2(p.suma.q), r2(p.cliente.q), pint(p.dif.eur), r2(p.suma.v), r2(p.cliente.v), pint(p.dif.importe)]);
+        }
+        const t = R.totales;
+        res.push([]);
+        res.push([{ v: "TOTAL", e: 9 }, "", "", "", "", "", "", "", "", "", pint(t.difEur), r2(t.subcontratas), r2(t.cliente), pint(t.difImporte)]);
+        res.push([`Obra ${obra}${R.meses.length ? ` \xB7 ${R.meses[0]} a ${R.meses[R.meses.length - 1]}` : ""}. Diferencia = subcontratas \u2212 cliente, y manda la MEDICI\xD3N: rojo, se ha medido m\xE1s a las subcontratas que al cliente (en contra); verde, m\xE1s al cliente (a favor). El total en \u20AC a precio de subcontrata no suma lo que est\xE1 sin ligar ni lo de unidades distintas.`]);
+        const det = [["Fase", "C\xF3digo", "Partida", "Ud", "Qui\xE9n", "Mes", "Del mes (ud)", "Del mes (\u20AC)", "A origen (ud)", "A origen (\u20AC)", "Origen (fichero y l\xEDnea)"]];
+        for (const p of R.partidas) {
+          const quien = [
+            ...p.subs.map((s) => ({ nombre: s.emisor, meses: s.meses, os: s.origenes })),
+            { nombre: "Suma subcontratas", meses: p.suma.meses, os: [] },
+            { nombre: "Cliente", meses: p.cliente.meses, os: p.cliente.origenes }
+          ];
+          for (const x of quien) {
+            let aq = 0;
+            let av = 0;
+            for (const f of p.filas) {
+              const c = x.meses[f.mes] || { q: 0, v: 0 };
+              aq += c.q;
+              av += c.v;
+              det.push([p.fase, p.codigo, p.descripcion, p.unidad, x.nombre, f.mes, r2(c.q), r2(c.v), r2(aq), r2(av), origenTxt(x.os)]);
+            }
+          }
+          for (const f of p.filas) det.push([p.fase, p.codigo, p.descripcion, p.unidad, "Diferencia (subcontratas \u2212 cliente)", f.mes, pint(f.dif.q), pint(f.dif.v), pint(f.origen.dif.q), pint(f.origen.dif.v), ""]);
+        }
+        const mes = [["Mes", "Subcontratas (\u20AC)", "Cliente (\u20AC)", "Diferencia (\u20AC)", "Partidas en contra (medici\xF3n)", "En contra (\u20AC a precio subcontrata)", "Partidas a favor (medici\xF3n)", "A favor (\u20AC)", "Sin desglose por partidas (n\xBA)", "Sin desglose (\u20AC)", "A origen: subcontratas (\u20AC)", "A origen: cliente (\u20AC)", "A origen: diferencia (\u20AC)", "A origen: partidas en contra", "A origen: en contra (\u20AC)", "A origen: partidas a favor", "A origen: a favor (\u20AC)"]];
+        for (const x of R.porMes || porMes(R)) mes.push([x.mes, r2(x.sub), r2(x.cli), pint(x.dif), x.contra.n, pint(x.contra.eur), x.favor.n, pint(x.favor.eur), x.sinDesglose.n, r2(x.sinDesglose.importe), r2(x.origen.sub), r2(x.origen.cli), pint(x.origen.dif), x.origen.contra.n, pint(x.origen.contra.eur), x.origen.favor.n, pint(x.origen.favor.eur)]);
+        const sin = [["Qu\xE9", "Fase", "Subcontrata", "C\xF3digo", "Partida", "Ud", "Medici\xF3n", "Importe (\u20AC)"]];
+        for (const p of R.partidas) if (p.estado === "sinLigarSub") for (const s of p.subs) sin.push(["Subcontrata sin partida del cliente", p.fase, s.emisor, s.codigo, s.descripcion, s.unidad, r2(s.q), r2(s.v)]);
+        for (const p of R.partidas) if (p.estado === "sinLigarCliente") sin.push(["Cliente sin subcontrata", p.fase, "", p.codigo, p.descripcion, p.unidad, r2(p.cliente.q), r2(p.cliente.v)]);
+        return [
+          { nombre: "Por partida", filas: res, anchos: [6, 16, 60, 6, 22, 14, 30, 14, 14, 14, 18, 14, 14, 16], cabecera: 1, marca: true },
+          { nombre: "Mes a mes", filas: det, anchos: [6, 16, 50, 6, 28, 9, 12, 12, 12, 12, 60], cabecera: 1, marca: true },
+          { nombre: "Resumen por mes", filas: mes, anchos: [9, 16, 16, 16, 14, 18, 14, 14, 14, 14, 16, 16, 16, 14, 16, 14, 14], cabecera: 1, marca: true },
+          { nombre: "Sin ligar", filas: sin, anchos: [34, 6, 22, 16, 60, 6, 12, 14], cabecera: 1, marca: true }
+        ];
+      }
+      (function exportar(API) {
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.CASAR_PARTIDAS = API;
+      })({ casar, desdeLecturas, contrastarDoc, hojas, lineaEn, claveDesc, claveCod, claveSub, enMes, porMes, fueraDePresupuesto });
     }
   });
 
@@ -105549,8 +106060,19 @@ ${linea}` : linea;
             })
           };
         });
-        const hasta = certs.map((c) => c.periodo).sort().pop() || null;
-        return { ok: true, hasta, grupos: MIN.montar({ industriales, hasta }) };
+        const filas = (sql) => {
+          try {
+            return db.prepare(sql).all(obraId);
+          } catch {
+            return [];
+          }
+        };
+        const totales = filas("SELECT mes, sentido, emisor, fase, numero, importeMes, aOrigen, fichero, nota FROM certTotalesMes WHERE obraId = ? ORDER BY mes, emisor, fichero");
+        const CP = require_casarPartidas();
+        const docs = filas("SELECT id, emisor, sentido, tipo, fase, periodo, fichero, importe, importeDeclarado, importeOrigenDeclarado, gapLectura FROM docsCorreo WHERE obraId = ? AND gapLectura IS NOT NULL ORDER BY periodo, emisor, fichero");
+        const fuera = CP.fueraDePresupuesto(CP.casar({ ...CP.desdeLecturas(docs), enlaces: filas("SELECT claveSub, claveCliente FROM casarEnlaces WHERE obraId = ?") }));
+        const hasta = [...certs.map((c) => c.periodo), ...totales.map((t) => t.mes)].sort().pop() || null;
+        return { ok: true, hasta, grupos: MIN.montar({ industriales, hasta, totales, fuera }), cliente: MIN.cliente(totales, hasta), fuera: { lineas: fuera.lineas, importe: fuera.importe } };
       }
       function estadoSeguimiento(hojasDelMes) {
         const conCert = hojasDelMes.filter((h) => h.cert);
@@ -159047,6 +159569,11 @@ ${reglas}`;
             return { descripcion: resto.slice(0, 300), referencia, unidad, cantidad };
           }).filter((x) => x.descripcion);
         }
+        const tituloLimpio = (titulo) => String(titulo || "").replace(/\s*\(urgencia[^)]*\)\s*$/i, "").trim();
+        function porPrioridad(tareas = []) {
+          return Object.values(PRIORIDADES).sort((a, b) => a.orden - b.orden).map((p) => ({ id: p.id, nombre: p.nombre, tareas: tareas.filter((t) => (PRIORIDADES[t.prioridad] ? t.prioridad : "media") === p.id) })).filter((g) => g.tareas.length);
+        }
+        const sinNadie = (tareas = []) => tareas.filter((t) => t.calc && t.calc.abierta && !t.responsableId && !t.fechaLimite);
         (function exportar(API) {
           if (typeof module !== "undefined" && module.exports) module.exports = API;
           if (typeof window !== "undefined") window.TAREAS_MOTOR = API;
@@ -159063,7 +159590,10 @@ ${reglas}`;
           resumen,
           materialALineas,
           FILTROS_RESUMEN,
-          cumpleResumen
+          cumpleResumen,
+          tituloLimpio,
+          porPrioridad,
+          sinNadie
         });
       })();
     }
@@ -171490,6 +172020,7 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
         const vencidas = [];
         let activas = 0;
         const activosPorObra = {};
+        const activasPorPlanta = {};
         for (const o of repo.listar("obras", sesion)) {
           const d = obra(repo, sesion, o.id);
           if (!d) continue;
@@ -171497,6 +172028,8 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
             if (!f.calc.activa) continue;
             activas += 1;
             activosPorObra[o.id] = (activosPorObra[o.id] || 0) + 1;
+            const pl = f.planta || f.equipo && f.equipo.planta || "";
+            (activasPorPlanta[o.id] = activasPorPlanta[o.id] || {})[pl] = (activasPorPlanta[o.id][pl] || 0) + 1;
             const x = {
               id: f.id,
               obraId: o.id,
@@ -171516,7 +172049,7 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
             if (f.calc.vencida) vencidas.push(x);
           }
         }
-        return { mias, porRevisar, vencidas, activas, activosPorObra, aprueba };
+        return { mias, porRevisar, vencidas, activas, activosPorObra, activasPorPlanta, aprueba };
       }
       module.exports = {
         firmarReparacion: (repo, sesion, id, datos) => FR.firmar(repo, sesion, id, datos),
@@ -186373,6 +186906,25 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           }
           return [...grupos.values()];
         }
+        const iniciales = (texto) => String(texto || "").split(" \xB7 ")[0].trim().split(/\s+/).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join("");
+        function marcasDia(lista = []) {
+          const fe = lista.find((e) => e.tipo === "festivo");
+          const au = lista.filter((e) => e.tipo === "ausencia");
+          return {
+            festivo: fe ? fe.texto : null,
+            fuera: au.length > 2 ? `${au.length} fuera` : au.map((e) => iniciales(e.texto)).join(" \xB7 "),
+            obra: lista.filter((e) => e.tipo !== "festivo" && e.tipo !== "ausencia")
+          };
+        }
+        const ES_PM = (g) => /puesta en marcha/i.test(g.etiqueta);
+        function cargaMaxima(dias) {
+          let max = 0;
+          for (const lista of dias.values()) for (const g of agruparDia(lista)) if (ES_PM(g)) max = Math.max(max, g.total);
+          return max;
+        }
+        function loSiguiente(dias, dia2, n = 2) {
+          return [...dias.keys()].filter((d) => d > dia2).sort().map((d) => ({ dia: d, grupos: agruparDia(marcasDia(dias.get(d)).obra) })).filter((x) => x.grupos.length).slice(0, n);
+        }
         (function exportar(API) {
           if (typeof module !== "undefined" && module.exports) module.exports = API;
           if (typeof window !== "undefined") window.AGENDA = API;
@@ -186398,7 +186950,11 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           ordenarEventos,
           porDia,
           grupoDe,
-          agruparDia
+          agruparDia,
+          marcasDia,
+          cargaMaxima,
+          loSiguiente,
+          ES_PM
         });
       })();
     }
@@ -192731,6 +193287,8 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
               plazo: f.plazo || null,
               /* Vencida: abierta y con la fecha prevista pasada, la misma regla del escritorio (shared/ncr/motor.js · calcular). */
               vencida: Boolean(f.calc && f.calc.plazo === "vencida"),
+              /* 6-dic (Fable): el tramo de antigüedad, del motor (lo mismo que el gráfico del escritorio). */
+              antiguedad: (MNCR.TRAMOS_ANTIGUEDAD.find(([k]) => k === MNCR.tramoAntiguedad(f.calc && f.calc.diasAbierta)) || [])[1] || "",
               fotos: Array.isArray(f.fotos) ? f.fotos.length : 0,
               /* El alcance (26-oct-2026): nuestra / deOtros / null, y la propuesta por texto si no hay marca. */
               alcance: f.alcanceEf || null,
@@ -213998,7 +214556,16 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             confirmar: false,
             parametros: S({ filtro: { type: "string", enum: ["abiertas", "vencidas", "porVerificar", "observacion", "enCurso", "cerradas", "todas", "resumen"] } })
           },
-          { id: "consultarReparaciones", familia: "consultar", descripcion: "Las reparaciones abiertas de la obra.", modulo: "incidencias", verbo: "ver", escribe: false, confirmar: false, parametros: S({}) },
+          {
+            id: "consultarReparaciones",
+            familia: "consultar",
+            descripcion: "Las reparaciones abiertas de la obra. \xABSolo las de terceros\xBB: responsable que no es Vidaire; \xABlas nuestras\xBB: las de Vidaire.",
+            modulo: "incidencias",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({ de: { type: "string", enum: ["propias", "terceros"], description: "Solo si pide las de terceros o las nuestras." } })
+          },
           { id: "consultarIndicadoresMant", familia: "consultar", descripcion: "Indicadores del mantenimiento (GMAO) de la obra: MTTR, MTBF, cumplimiento del preventivo, backlog y SLA de las correctivas (vencidas y en riesgo).", modulo: "ordenesMant", verbo: "ver", escribe: false, confirmar: false, parametros: S({}) },
           { id: "consultarTareas", familia: "consultar", descripcion: "Mis tareas (\xF3rdenes de mantenimiento) pendientes.", modulo: "ordenesMant", verbo: "ver", escribe: false, confirmar: false, parametros: S({}) },
           { id: "consultarJornada", familia: "consultar", descripcion: "Mi jornada de hoy: si he fichado y cu\xE1nto llevo.", modulo: "jornada", verbo: "ver", escribe: false, confirmar: false, parametros: S({}) },
@@ -214207,12 +214774,12 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           {
             id: "verChecklist",
             familia: "consultar",
-            descripcion: "Las respuestas del check list de un equipo (S\xED/No/NA de cada casilla y las observaciones). \xAB\xBFQu\xE9 respuestas tiene el check list del EX N00 N12?\xBB",
+            descripcion: "Las respuestas del check list de un equipo (S\xED/No/NA de cada casilla y las observaciones). \xAB\xBFQu\xE9 respuestas tiene el check list del EX N00 N12?\xBB Sin equipo (\xABuno cualquiera de los ventiladores de N00\xBB), el primero de la planta con respuestas.",
             modulo: "commissioning",
             verbo: "ver",
             escribe: false,
             confirmar: false,
-            parametros: S({ equipo: txt("El TAG del equipo.") }, ["equipo"])
+            parametros: S({ equipo: txt("El TAG del equipo. Si dice \xABuno cualquiera\xBB, no lo pongas."), planta: txt("La planta (N00, N10\u2026), si no dice equipo."), tipo: { type: "string", enum: ["ventiladores"], description: "Solo si dice ventiladores o extractores." } })
           },
           {
             id: "copiarChecklist",
@@ -214223,6 +214790,39 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             escribe: true,
             confirmar: true,
             parametros: S({ origen: txt("El TAG del equipo ya hecho del que copiar. Si no lo dice, no lo pongas."), planta: txt("La planta (N00, N10\u2026)."), tipo: { type: "string", enum: ["ventiladores"], description: "Solo si dice ventiladores o extractores." }, pisar: { type: "boolean", description: "Solo si pide sobrescribir los que ya tienen respuestas." } })
+          },
+          /* 3-dic (JC: «Iarvis no entiende todo lo que le pido»): mover fechas de una lista de equipos y el PDF a medida. */
+          {
+            id: "moverFechasEquipos",
+            familia: "cambiar",
+            descripcion: "Mover a otro d\xEDa la PM, el balanceo o la estanqueidad de una lista de equipos (o de un tipo: \xABlas UTAs\xBB) en la planificaci\xF3n de commissioning. Si pide separar las nuestras de las que no lo son, pon en `equipos` solo las que dice y en `excluir` las otras (lo de \xABnuestras\xBB est\xE1 en el manual). Escribe y relee lo que ha quedado.",
+            modulo: "commissioning",
+            verbo: "editar",
+            escribe: true,
+            confirmar: false,
+            soloPlanifican: true,
+            parametros: S({
+              equipos: lista({ type: "string", maxLength: 80 }, "Los TAG o nombres de los equipos que se mueven.", 200),
+              grupo: txt("Un tipo entero en vez de la lista (\xABUTA\xBB, \xABventiladores\xBB), si lo dice."),
+              excluir: lista({ type: "string", maxLength: 80 }, "Los que NO se mueven aunque sean del grupo.", 200),
+              fecha: txt("El d\xEDa nuevo, como AAAA-MM-DD."),
+              tarea: { type: "string", enum: ["pm", "balanceo", "estanqueidad"], description: "pm (puesta en marcha) si no dice otra." },
+              separar: { type: "boolean", description: "Pide separar las nuestras y no sabes cu\xE1les: se le pregunta con la lista." }
+            }, ["fecha"])
+          },
+          {
+            id: "pdfAMedida",
+            familia: "consultar",
+            descripcion: "Sacar un PDF a medida con la medici\xF3n (metros) de conductos o tuber\xEDas mes a mes: cada subcontrata en una fila, los meses en columnas y el cliente debajo del todo. Solo quien ve las certificaciones y el precio de proveedor.",
+            modulo: "certificaciones",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({
+              disciplina: { type: "string", enum: ["conductos", "tuberias", "ambas"], description: "De qu\xE9 es la medici\xF3n." },
+              modo: { type: "string", enum: ["mes", "origen"], description: "mes: lo de cada mes; origen: acumulado." },
+              clienteAlFinal: { type: "boolean", description: "El cliente en la \xFAltima fila." }
+            })
           },
           {
             id: "consultarCambiosInstalado",
@@ -214545,6 +215145,10 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           const m = moduloDe(id, parametros);
           return !m || ROLES.contratoPermite(contrato, m);
         }
+        function pideConfirmacion(id) {
+          const a = POR_ID.get(id);
+          return Boolean(a && a.escribe && (a.verbo === "borrar" || a.verificar));
+        }
         function permitidaPara(rol, id, parametros = {}, contrato = null) {
           return porRol(rol, id, parametros) && licenciaPermite(contrato, id, parametros);
         }
@@ -214720,6 +215324,18 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             if (f) parametros.fecha = f[1];
             return { id: "proponerHecho", parametros };
           }
+          if (/\bpdf\b/.test(t) && /\b(metraje|medicion|metros)\b/.test(t) && /\b(conductos?|tu\w*berias?)\b/.test(t)) {
+            const cond = /\bconductos?\b/.test(t);
+            const tub = /\btu\w*berias?\b/.test(t);
+            return { id: "pdfAMedida", parametros: { disciplina: cond && tub ? "ambas" : cond ? "conductos" : "tuberias", modo: /\ba origen\b|\bacumulad\w*\b/.test(t) ? "origen" : "mes", .../\bcliente\b.{0,30}\b(debajo|abajo|al final|ultim\w*)\b/.test(t) ? { clienteAlFinal: true } : {} } };
+          }
+          if (/\b(reprograma\w*|mueve\w*|mover|pasa\w*|retrasa\w*|cambia\w* (la fecha|el dia))\b/.test(t) && /\b(pm|puesta en marcha|balanceos?|estanqueidad(es)?)\b/.test(t) && /\b(utas?|equipos|ventiladores|extractores|splits)\b/.test(t)) {
+            const al = t.match(/\b(?:al|para el|el)\s+(?:dia\s+)?(\d{1,2}(?:[/-]\d{1,2}(?:[/-]\d{2,4})?| de [a-z]+(?: de \d{4})?))\b/);
+            const fecha = al && fechaPlan(al[1]) || fechaDicha(t);
+            const tarea = /\bbalanceos?\b/.test(t) ? "balanceo" : /\bestanqueidad/.test(t) ? "estanqueidad" : "pm";
+            const grupo = /\butas?\b/.test(t) ? "UTA" : /\b(ventiladores|extractores)\b/.test(t) ? "ventiladores" : /\bsplits\b/.test(t) ? "split" : void 0;
+            return { id: "moverFechasEquipos", parametros: { ...fecha ? { fecha } : {}, tarea, ...grupo ? { grupo } : {}, .../\bnuestr[ao]s\b/.test(t) ? { separar: true } : {} } };
+          }
           const deObra = equipoObraDe(pregunta, t);
           if (deObra) return deObra;
           const plan = planificacionDe(pregunta);
@@ -214785,6 +215401,8 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             if (PREGUNTA.test(t) || /\b(abiertas|vencidas|pendientes|open|overdue|pending|obertes|vençudes|vencudes|pendents|en curso|en observacion|en observacio|cerradas|tancades|closed|in progress|under observation)\b/.test(t)) return { id: "consultarNcr", parametros: { filtro: [/\b(abiertas|open|obertes|activas)\b/, /\b(cerradas|tancades|closed)\b/, /\bobserva(cion|cio|tion)\b/, /\b(en curso|in progress|en curs)\b/, /\bverifica/, /\b(vencid|overdue|ven[cç]ud)/].filter((r) => r.test(t)).length >= 2 ? "resumen" : /\b(vencid|overdue|ven[cç]ud)/.test(t) ? "vencidas" : /\b(por|pte\.?|pendientes? de|per|pendents? de) verifica|\bpending (verification|to verify|check)/.test(t) ? "porVerificar" : /\bobserva(cion|cio|tion)\b/.test(t) ? "observacion" : /\b(en curso|in progress|en curs)\b/.test(t) ? "enCurso" : /\b(cerradas|tancades|closed)\b/.test(t) ? "cerradas" : /\b(todas|all|totes|en total|in total|total|totals?)\b/.test(t) ? "todas" : "abiertas" } };
             return { id: "irA", parametros: { seccion: "ncr" } };
           }
+          const deQuien = /\b(incidencias?|reparacion(es)?)\b/.test(t) && !inc && !VERBO_CREAR.test(t) ? /\b(de )?terceros\b/.test(t) ? "terceros" : /\b(propias|nuestras|de vidaire)\b/.test(t) ? "propias" : null : null;
+          if (deQuien) return { id: "consultarReparaciones", parametros: { de: deQuien } };
           if (hablaRep) {
             if (inc) {
               const est = estadoRepDe(t);
@@ -215193,6 +215811,9 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
               const tipo = /\b(ventiladores|extractores)\b/.test(t) ? "ventiladores" : void 0;
               return { id: "copiarChecklist", parametros: quita({ origen: origen && origen !== planta ? arriba(origen) : void 0, planta: arriba(planta), tipo, pisar: /\b(sobrescrib\w*|pisa\w*|machaca\w*)\b/.test(t) || void 0 }) };
             }
+            if (/\b(cualquiera|un (ventilador|extractor))\b/.test(t) && /\b(que|cuales?|dime|lee\w*|ensena\w*|muestra\w*|ver|conseguir|saca\w*)\b/.test(t)) {
+              return { id: "verChecklist", parametros: quita({ planta: arriba(planta), tipo: /\b(ventiladore?s?|extractore?s?)\b/.test(t) ? "ventiladores" : void 0 }) };
+            }
             const equipo = sinChk((n.match(/\b(?:del?|de la)\s+((?:(?!\b(?:del?|de la)\s).)+)$/) || [])[1]);
             if (equipo && /\b(que|cuales?|dime|lee\w*|ensena\w*|muestra\w*|ver)\b/.test(t)) return { id: "verChecklist", parametros: { equipo: arriba(equipo) } };
           }
@@ -215459,6 +216080,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           desdeHerramienta,
           disponibles,
           permitidaPara,
+          pideConfirmacion,
           licenciaPermite,
           moduloDe,
           seccionesDe,
@@ -216889,6 +217511,7 @@ ${LEYENDA}`;
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var PLAN_MES = require_planificacionMes();
+      var CAL_LABORAL = require_calendarioLaboral();
       var nombreSala = (v) => {
         const t = String(v || "").replace(/\s*\(por confirmar\)\s*$/i, "").split(" \xB7 ").map((x) => x.trim()).filter(Boolean);
         return t.length ? t[t.length - 1] : "";
@@ -216964,36 +217587,45 @@ ${LEYENDA}`;
 .docPlan table.relacion { font-size: 10.5px; }
 .docPlan table.relacion td.tags { font-weight: 600; color: #064A3D; }
 .docPlan .tarea { display: inline-block; border-radius: 9px; padding: 0 7px; white-space: nowrap; }
-.docPlan .cal-pm { background: #D2EEE6; color: #064A3D; border: 1px solid #13957A; }
-.docPlan .cal-caudales { background: #E6F4F0; color: #075747; border: 1px dashed #13957A; }
-.docPlan .cal-balanceo { background: #C7E8DE; color: #053F34; border: 1px solid #0E7C66; }
-.docPlan .cal-estanqueidad { background: #F2FAF8; color: #075747; border: 1px solid #A8DCCD; }
+.docPlan .cal-pm { background: #E3E8F2; color: #1F2D4E; border: 1px solid #1F2D4E; }
+.docPlan .cal-caudales { background: #F7F1E6; color: #1F2D4E; border: 1px dashed #1F2D4E; }
+.docPlan .cal-balanceo { background: #F3E1E4; color: #7A1F2B; border: 1px solid #7A1F2B; }
+.docPlan .cal-estanqueidad { background: #F1E3C8; color: #5B4318; border: 1px solid #B8924E; }
+.docPlan.planCal { color: #1F2D4E; }
+.docPlan.planCal .titDoc { border-bottom-color: #1F2D4E; }
+.docPlan.planCal .titDoc h1 { color: #1F2D4E; }
 .docPlan .semana + .semana { break-before: page; page-break-before: always; }
-.docPlan .semana > h2 { break-after: avoid; margin-top: 0; }
-.docPlan .semana h2 { color: #3E4A4F; border-bottom-color: #D5DBDB; }
-.docPlan table.semanal { table-layout: fixed; border-collapse: separate; border-spacing: 5px 0; margin: 0 -5px 4px; width: calc(100% + 10px); }
-.docPlan table.semanal tr { break-inside: auto; page-break-inside: auto; }
-.docPlan table.semanal td { border: 1px solid #CDD4D4; border-radius: 6px; padding: 0 3px 4px; height: 142mm; vertical-align: top; background: #fff; }
-.docPlan .titDoc + .semana table.semanal td { height: 142mm; }
-.docPlan .mitadDia { height: 64mm; overflow: hidden; }
-.docPlan table.semanal td.finde { background: #E6F4F0; }
-.docPlan .diaCab { font-size: 10px; font-weight: 700; color: #3E4A4F; padding: 3px 0 2px; margin-bottom: 3px; border-bottom: 1px solid #CDD4D4; }
-.docPlan .diaCab span { font-weight: 400; color: #6B7678; }
-.docPlan .pildoras { display: flex; flex-direction: column; gap: 1.5px; align-items: stretch; }
-.docPlan .pildora { display: block; border-radius: 6px; padding: 1px 4px; line-height: 1.15; break-inside: avoid; page-break-inside: avoid; min-width: 0; overflow-wrap: anywhere; }
-.docPlan .pildora b { display: block; font-size: 7.5pt; font-weight: 600; white-space: nowrap; overflow: hidden; }
-.docPlan .pildora small { display: block; font-size: 6pt; font-weight: 400; opacity: .85; white-space: nowrap; overflow: hidden; }
-.docPlan .pildoras.cols2 .pildora b, .docPlan .pildoras.cols3 .pildora b { font-size: 6.5pt; }
-.docPlan .pildoras.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5px; }
-.docPlan .pildoras.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5px; }
-.docPlan .pildoras.cols3 .pildora small { display: none; }
-.docPlan .pildoras.cols2 .pildora small, .docPlan .pildoras.cols3 .pildora small { font-size: 5pt; }
-.docPlan .sepTarde { display: flex; align-items: center; gap: 4px; margin: 5px 0 3px; color: #13957A; font-size: 6.5pt; font-weight: 700; }
-.docPlan .sepTarde::before, .docPlan .sepTarde::after { content: ''; flex: 1; border-top: 1.5px solid #13957A; }
-.docPlan .pildora small { display: block; margin-left: 0; }
-.docPlan .pildoras.cols2 .pildora small { white-space: normal; overflow-wrap: anywhere; }
-.docPlan .libre { color: #CDD4D4; text-align: center; padding-top: 6px; }
-.docPlan .semana .leyenda { color: #6B7678; }
+.docPlan .semana > h2 { margin: 0 0 3px; padding: 0 0 2px; font-size: 12px; color: #1F2D4E; border-bottom: 1.5px solid #1F2D4E; break-after: avoid; }
+.docPlan .semana > h2 span { font-weight: 400; color: #5B6478; margin-left: 8px; }
+.docPlan .semana { break-inside: avoid; page-break-inside: avoid; }
+.docPlan .semana .leyenda { margin: 3px 0 0; gap: 4px 12px; align-items: center; color: #5B6478; font-size: 7pt; }
+.docPlan .semana .leyenda i { width: 4px; height: 10px; border-radius: 1px; margin-right: 4px; vertical-align: -2px; }
+.docPlan .semana .leyenda b { color: #1F2D4E; font-weight: 700; }
+.docPlan .rejilla { display: grid; gap: 3px; margin: 0; }
+.docPlan .rejilla > div { min-width: 0; box-sizing: border-box; }
+.docPlan .diaCab { border: 1px solid #DCCBA6; border-radius: 5px; background: #F1E3C8; color: #1F2D4E; padding: 2px 4px; font-size: 8.5pt; font-weight: 700; line-height: 1.2; display: flex; justify-content: space-between; align-items: baseline; gap: 3px; }
+.docPlan .diaCab span { font-weight: 400; font-size: 7pt; color: #5B6478; white-space: nowrap; }
+.docPlan .diaCab.finde { background: #ECEDEF; border-color: #D5D8DD; color: #6B7280; }
+.docPlan .diaCab.festivo { background: #D9DCE1; border-color: #BFC4CC; color: #4B5563; }
+.docPlan .diaCab.hoy { background: #7A1F2B; border-color: #7A1F2B; color: #fff; }
+.docPlan .diaCab.hoy span { color: #F1E3C8; }
+.docPlan .franja { display: flex; align-items: center; justify-content: center; border-radius: 5px; background: #1F2D4E; color: #F1E3C8; font-size: 7pt; font-weight: 700; letter-spacing: .14em; writing-mode: vertical-rl; transform: rotate(180deg); }
+.docPlan .celda { border: 1px solid #DCCBA6; border-radius: 5px; background: #FBF8F1; padding: 2px; overflow: visible; }
+.docPlan .celda.finde { background: #F3F4F6; border-color: #E2E4E8; }
+.docPlan .celda.festivo { background: #E5E7EB; border-color: #CDD1D7; color: #4B5563; font-size: 7.5pt; font-weight: 700; text-align: center; padding-top: 6px; }
+.docPlan .celda.festivo small { display: block; font-weight: 400; font-size: 6pt; margin-top: 1px; }
+.docPlan .quien { font-size: 6pt; line-height: 1.2; color: #5B6478; margin: 0 1px 2px; overflow-wrap: anywhere; }
+.docPlan .quien b { color: #1F2D4E; font-weight: 700; }
+.docPlan .socotec { display: inline-block; border-radius: 3px; padding: 0 3px; font-size: 5.5pt; font-weight: 700; background: #7A1F2B; color: #fff; margin-left: 2px; }
+.docPlan .pildoras { display: grid; gap: 2px; align-items: stretch; }
+.docPlan .pildoras.cols1 { grid-template-columns: minmax(0, 1fr); }
+.docPlan .pildoras.cols2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.docPlan .pildoras.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.docPlan .pildora { display: block; box-sizing: border-box; background: #fff; color: #1F2D4E; border: 1px solid #E8DDC4; border-left: 3px solid #1F2D4E; border-radius: 3px; padding: 1px 3px 1px 4px; font-size: 7.5pt; font-weight: 700; line-height: 1.15; min-width: 0; overflow-wrap: anywhere; break-inside: avoid; page-break-inside: avoid; }
+.docPlan .pildora small { display: block; font-size: 6pt; font-weight: 400; line-height: 1.2; color: #5B6478; overflow-wrap: anywhere; }
+.docPlan .pildoras.cols2 .pildora, .docPlan .pildoras.cols3 .pildora { font-size: 6.5pt; padding: 1px 2px 1px 3px; }
+.docPlan .pildoras.cols2 .pildora small, .docPlan .pildoras.cols3 .pildora small { font-size: 5.5pt; }
+.docPlan .tarea { display: inline-block; border-radius: 9px; padding: 0 7px; white-space: nowrap; }
 .docPlan table.porEquipo tr.primera td { border-top: 1.5px solid #A8DCCD; }
 .docPlan table.porEquipo td.eq { width: 150px; }
 .docPlan table.resumenEq { width: auto; min-width: 50%; }
@@ -217048,17 +217680,8 @@ ${LEYENDA}`;
           return { lunes, domingo: sumar(lunes, 6), dias, ints: xs, equipos: new Set(xs.flatMap((x) => x.ls.map((l) => l.id))).size };
         });
       }
-      var TONOS = [
-        ["#075747", "#FFFFFF", "#075747"],
-        ["#A8DCCD", "#053F34", "#5FBFA6"],
-        ["#13957A", "#FFFFFF", "#13957A"],
-        ["#E6F4F0", "#064A3D", "#13957A"],
-        ["#5FBFA6", "#053F34", "#5FBFA6"],
-        ["#0E7C66", "#FFFFFF", "#053F34"],
-        ["#D2EEE6", "#075747", "#A8DCCD"]
-      ];
+      var BARRAS = ["#1F2D4E", "#7A1F2B", "#B8924E", "#4A6389", "#C2858D", "#8C7A55", "#8FA5C7"];
       var tipoPildora = (l) => l.tipo || l.familia || "Otros";
-      var estiloTono = ([fondo, texto, borde]) => `background:${fondo};color:${texto};border:1px solid ${borde};`;
       var tagVisible = (t) => {
         const v = String(t || "").trim();
         const m = /^(.+?)\s+\1$/.exec(v);
@@ -217068,39 +217691,127 @@ ${LEYENDA}`;
         const porId = /* @__PURE__ */ new Map();
         for (const x of xs) for (const l of x.ls) {
           const k = l.id || l.tag;
-          if (!porId.has(k)) porId.set(k, { l, tareas: [] });
+          if (!porId.has(k)) porId.set(k, { l, tareas: [], quien: [], socotec: false, empresa: "" });
           const e = porId.get(k);
           if (!e.tareas.includes(x.s.tarea)) e.tareas.push(x.s.tarea);
+          for (const n of [x.encargado, ...String(x.jefe || "").split(", ")]) if (n && !e.quien.includes(n)) e.quien.push(n);
+          if (x.s.socotec) e.socotec = true;
+          if (!e.empresa && x.s.empresa) e.empresa = x.s.empresa;
         }
         return [...porId.values()];
+      }
+      var CABECERA_MM = 9;
+      var CUADRICULA_MM = 158;
+      var GAP_MM = 1;
+      var PT = 0.3528;
+      function altoTarjeta(tag, detalle, anchoMm, pt) {
+        const dentro = Math.max(anchoMm - 3.2, 6);
+        const cpl = (fuente, em) => Math.max(Math.floor(dentro / (fuente * PT * em)), 3);
+        const ltag = Math.ceil(String(tag).length / (cpl(pt, 0.54) * 0.95));
+        const ldet = detalle ? Math.ceil(String(detalle).length / (cpl(pt * 0.8, 0.46) * 0.95)) : 0;
+        return 1 + ltag * pt * PT * 1.15 + ldet * pt * 0.8 * PT * 1.2 + 0.2;
       }
       function calendarioSemanal(ints, emitido, lunesVacio = null) {
         const semanas = semanasCalendario(ints, lunesVacio);
         const tipos = [...new Set(ints.flatMap((x) => x.ls.map(tipoPildora)))];
-        const tono = (l) => TONOS[tipos.indexOf(tipoPildora(l)) % TONOS.length];
-        const tareas = [...new Set(ints.map((x) => x.s.tarea))];
-        const leyenda = lunesVacio ? "" : `<div class="leyenda">${tipos.map((t, i) => `<span><i style="${estiloTono(TONOS[i % TONOS.length])}"></i>${esc(t)}</span>`).join("")}<span>${tareas.map((t) => `${esc(sigla(t))} \xB7 ${esc(t)}`).join(" &nbsp; ")}</span></div>`;
-        const pildora = (tareas2, l) => {
+        const barra = (l) => BARRAS[tipos.indexOf(tipoPildora(l)) % BARRAS.length];
+        const datos = ({ l, tareas: ts }) => {
           const tag = tagVisible(l.tag);
           const r = typeof PLAN_MES.rotuloEvento === "function" ? PLAN_MES.rotuloEvento({ ...l, equipo: tag }) : { linea1: tag, linea2: "" };
           const sala = nombreSala(l.sala) || (r.linea1 !== tag ? r.linea1 : "");
-          return `<span class="pildora ${claseTarea(tareas2[0])}" style="${estiloTono(tono(l))}" title="${esc(`${tag} \xB7 ${tareas2.filter(Boolean).join(" / ")}`)}">${esc(tag)}<small>${esc([sala, r.linea2, tareas2.map(sigla).join(" / ")].filter(Boolean).join(" \xB7 "))}</small></span>`;
+          return { l, ts, tag, detalle: [sala, r.linea2, ts.map(sigla).join(" / ")].filter(Boolean).join(" \xB7 ") };
         };
+        const tarjeta = (d) => `<span class="pildora ${claseTarea(d.ts[0])}" style="border-left-color:${barra(d.l)}" title="${esc(`${d.tag} \xB7 ${d.ts.filter(Boolean).join(" / ")}`)}">${esc(d.tag)}<small>${esc(d.detalle)}</small></span>`;
         const esTarde = (x) => x.s.franja === "Tarde" || !!x.s.horaInicio && x.s.horaInicio >= "14:00";
-        const pildorasDia = (xs, cols) => `<div class="pildoras${cols}">${unaPorEquipo(xs).map(({ l, tareas: tareas2 }) => pildora(tareas2, l)).join("")}</div>`;
-        const contenidoDia = (d) => {
-          const man = d.ints.filter((x) => !esTarde(x));
-          const tar = d.ints.filter(esTarde);
-          const n = (xs) => unaPorEquipo(xs).length;
-          const colsMitad = (xs) => n(xs) > 16 ? " cols3" : n(xs) > 7 ? " cols2" : "";
-          return `<div class="mitadDia">${man.length ? pildorasDia(man, colsMitad(man)) : ""}</div><div class="sepTarde"><span>Tarde</span></div><div class="mitadDia">${tar.length ? pildorasDia(tar, colsMitad(tar)) : ""}</div>`;
+        const quienDe = (xs) => {
+          const n = [];
+          const em = [];
+          let soc = false;
+          for (const x of xs) {
+            for (const p of [x.encargado, ...String(x.jefe || "").split(", ")]) if (p && !n.includes(p)) n.push(p);
+            if (x.s.empresa && !em.includes(x.s.empresa)) em.push(x.s.empresa);
+            if (x.s.socotec) soc = true;
+          }
+          const txt = [n.length ? `<b>${esc(n[0])}</b>${n.length > 1 ? ", " + esc(n.slice(1).join(", ")) : ""}` : "", em.map(esc).join(", ")].filter(Boolean).join(" \xB7 ");
+          return { html: txt || soc ? `<div class="quien">${txt}${soc ? '<span class="socotec">Socotec</span>' : ""}</div>` : "", largo: (n.join(", ") + em.join(", ")).length + (soc ? 8 : 0) };
         };
-        return semanas.map((w) => `<section class="semana">
-    <h2>Semana del ${esc(corta(w.lunes))} al ${esc(corta(w.domingo))} ${deIso(w.domingo).getFullYear()}${lunesVacio ? "" : ` \xB7 ${w.ints.length} ${w.ints.length === 1 ? "intervenci\xF3n" : "intervenciones"} \xB7 ${w.equipos} ${w.equipos === 1 ? "equipo" : "equipos"}`}</h2>
-    <table class="semanal"><tbody><tr>${w.dias.map((d) => `<td class="${[d.finde ? "finde" : "", d.fecha === emitido ? "hoy" : ""].filter(Boolean).join(" ")}">
-      <div class="diaCab">${d.nombre} <span>${esc(larga(d.fecha).slice(0, 5))}${d.fecha === emitido ? " \xB7 hoy" : ""}</span></div>
-      ${contenidoDia(d)}</td>`).join("")}</tr></tbody></table>
-    ${leyenda}</section>`).join("");
+        const mitad = (xs) => {
+          const ds = unaPorEquipo(xs).map(datos);
+          return { xs, ds, quien: quienDe(xs) };
+        };
+        const alto = (m, c, ancho) => {
+          if (!m.ds.length) return 0;
+          const w = (ancho - 4 - (c - 1) * 0.7) / c;
+          const pt = c === 1 ? 7.5 : 6.5;
+          const hs = m.ds.map((d) => altoTarjeta(d.tag, d.detalle, w, pt));
+          let h = 0;
+          for (let i = 0; i < hs.length; i += c) h += Math.max(...hs.slice(i, i + c)) + 0.5;
+          const q = m.quien.largo ? Math.ceil(m.quien.largo / Math.max(ancho / 1, 10)) * 2.4 + 0.8 : 0;
+          return h + q + 1;
+        };
+        const rejilla = (w, turnos, tope) => {
+          const dias = w.dias.map((d) => {
+            const nl = CAL_LABORAL.esNoLaborable(d.fecha);
+            const festivo = nl && nl.tipo !== "finde" ? nl : null;
+            const man = mitad(d.ints.filter((x) => !esTarde(x)));
+            const tar = mitad(d.ints.filter(esTarde));
+            const n = unaPorEquipo(d.ints).length;
+            const ancho = d.finde && !n ? 22 : 43;
+            return { d, festivo, man, tar, n, ancho, cm: 1, ct: 1 };
+          });
+          const alt = (dd, t) => alto(dd[t], dd["c" + (t === "man" ? "m" : "t")], dd.ancho);
+          const fila = (t) => Math.max(0, ...dias.map((dd) => alt(dd, t)));
+          const util = tope - CABECERA_MM - 2 * GAP_MM;
+          const ver = turnos.length === 2 ? ["man", "tar"] : turnos;
+          for (; ; ) {
+            const total2 = ver.reduce((s, t) => s + fila(t), 0);
+            if (total2 <= util) break;
+            let mejor = null;
+            for (const t of ver) for (const dd of dias) {
+              const k = "c" + (t === "man" ? "m" : "t");
+              if (dd[k] < 3 && (!mejor || alt(dd, t) > mejor.a)) {
+                const antes = alt(dd, t);
+                dd[k] += 1;
+                const mejora = alt(dd, t) < antes - 0.5;
+                dd[k] -= 1;
+                if (mejora) mejor = { dd, k, a: antes };
+              }
+            }
+            if (!mejor) break;
+            mejor.dd[mejor.k] += 1;
+          }
+          const total = ver.reduce((s, t) => s + fila(t), 0);
+          return { dias, ver, total, util, tope, cabeSolo: total <= util };
+        };
+        const pintar = (w, g, h2extra) => {
+          const { dias, ver, util } = g;
+          const sobra = Math.max(util - g.total, 0);
+          const pide = {};
+          for (const t of ver) pide[t] = Math.max(0, ...dias.map((dd) => alto(dd[t], dd["c" + (t === "man" ? "m" : "t")], dd.ancho)));
+          const mm = {};
+          for (const t of ver) mm[t] = Math.floor(Math.max(pide[t], 8) + sobra / ver.length);
+          const columnas = `5mm ${dias.map((dd) => dd.d.finde && !dd.n ? "0.42fr" : "1fr").join(" ")}`;
+          const filas = `${CABECERA_MM}mm ${ver.map((t) => `minmax(${mm[t]}mm, auto)`).join(" ")}`;
+          const cab = dias.map(({ d, n, festivo }) => `<div class="diaCab${d.finde ? " finde" : ""}${festivo ? " festivo" : ""}${d.fecha === emitido ? " hoy" : ""}"><div>${d.nombre}<br>${esc(larga(d.fecha).slice(0, 5))}${d.fecha === emitido ? " \xB7 hoy" : ""}</div><span>${n ? `${n} ${n === 1 ? "equipo" : "equipos"}` : ""}</span></div>`).join("");
+          const celdas = (t) => dias.map((dd) => {
+            const m = dd[t];
+            const c = dd["c" + (t === "man" ? "m" : "t")];
+            const clase = `celda ${t}${dd.d.finde ? " finde" : ""}${dd.festivo ? " festivo" : ""}`;
+            if (!m.ds.length) return `<div class="${clase}">${dd.festivo && t === "man" ? `Festivo<small>${esc(dd.festivo.motivo)}</small>` : ""}</div>`;
+            return `<div class="${clase}">${m.quien.html}<div class="pildoras cols${c}">${m.ds.map(tarjeta).join("")}</div></div>`;
+          }).join("");
+          const franja = (t) => `<div class="franja ${t}">${t === "man" ? "MA\xD1ANA" : "TARDE"}</div>`;
+          return `<section class="semana">
+    <h2>Semana del ${esc(corta(w.lunes))} al ${esc(corta(w.domingo))} ${deIso(w.domingo).getFullYear()}${lunesVacio ? "" : ` \xB7 ${w.ints.length} ${w.ints.length === 1 ? "intervenci\xF3n" : "intervenciones"} \xB7 ${w.equipos} ${w.equipos === 1 ? "equipo" : "equipos"}`}${h2extra}</h2>
+    <div class="rejilla" style="grid-template-columns:${columnas};grid-template-rows:${filas};max-height:${g.tope}mm;"><div></div>${cab}${ver.map((t) => franja(t) + celdas(t)).join("")}</div>
+    </section>`;
+        };
+        return semanas.map((w, i) => {
+          const tope = i === 0 ? CUADRICULA_MM - 14 : CUADRICULA_MM;
+          const g = rejilla(w, ["man", "tar"], tope);
+          if (g.cabeSolo) return pintar(w, g, "");
+          return ["man", "tar"].map((t) => pintar(w, rejilla(w, [t], tope), ` <span>${t === "man" ? "ma\xF1ana" : "tarde (contin\xFAa)"}</span>`)).join("");
+        }).join("");
       }
       function planificado(m, vacio) {
         return intervenciones(m).length ? "" : `<div class="vacio">${esc(vacio)}</div>`;
@@ -217407,12 +218118,14 @@ ${LEYENDA}`;
         const obra = [m.obra.codigo, m.obra.nombre].filter(Boolean).join(" \xB7 ");
         const nombreObra = String(m.obra.codigo || m.obra.nombre || "Obra").replace(/^OBR-/, "");
         return {
-          html: `<style>${CSS}</style><div class="docPlan"><div class="titDoc"><h1>${esc(d.titulo)}</h1></div>${d.cuerpo}</div>`,
+          html: `<style>${CSS}</style><div class="docPlan${ints.length ? " planCal" : ""}"><div class="titDoc"><h1>${esc(d.titulo)}</h1></div>${d.cuerpo}</div>`,
           titulo: d.titulo,
           cabecera: obra,
           emitido: larga(m.emitido),
           /* De qué obra es: de aquí sale el logo de la cabecera (shared/papel.js, marcaDeObra). */
           marca: m.obra,
+          /* Con calendario: papel en marino y arena (la cabecera y el pie siguen el mismo tono). */
+          marino: ints.length > 0,
           nombreArchivo: `${nombreObra} ${m.agrupar === "equipo" ? "Planificaci\xF3n commissioning por equipos" : m.agrupar ? `Planificaci\xF3n por ${AGRUPAR[m.agrupar] === "equipo / tipolog\xEDa" ? "familia" : AGRUPAR[m.agrupar]}${m.alcance && m.alcance !== "Todos los equipos" ? " - " + m.alcance : ""}` : m.que === "utas" ? "Planificaci\xF3n UTAs" : "Planificaci\xF3n commissioning"}.pdf`.replace(/[\\/:*?"<>|]+/g, "_")
         };
       }
@@ -217435,9 +218148,10 @@ ${LEYENDA}`;
       }
       function plantillasPagina(doc) {
         const base = "font-family:-apple-system,Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;width:100%;box-sizing:border-box;";
-        const cabecera = `<div style="${base}font-size:9px;padding:0 10mm;"><div style="display:flex;justify-content:space-between;align-items:center;color:#075747;padding:3px 0;border-bottom:1.5px solid #13957A;">
+        const c = doc.marino ? { texto: "#1F2D4E", raya: "#1F2D4E", pie: "#5B6478", rayaPie: "#DCCBA6" } : { texto: "#075747", raya: "#13957A", pie: "#0E7C66", rayaPie: "#A8DCCD" };
+        const cabecera = `<div style="${base}font-size:9px;padding:0 10mm;"><div style="display:flex;justify-content:space-between;align-items:center;color:${c.texto};padding:3px 0;border-bottom:1.5px solid ${c.raya};">
     <span style="display:flex;align-items:center;gap:6px;">${logoCabecera(doc.marca)}${esc(doc.cabecera)}</span><span style="font-size:11px;font-weight:700;">${esc(doc.titulo)}</span><span>Emitido el ${esc(doc.emitido)}</span></div></div>`;
-        const pie = `<div style="${base}font-size:8px;padding:0 10mm;color:#0E7C66;"><div style="display:flex;justify-content:space-between;border-top:1px solid #A8DCCD;padding-top:2px;">
+        const pie = `<div style="${base}font-size:8px;padding:0 10mm;color:${c.pie};"><div style="display:flex;justify-content:space-between;border-top:1px solid ${c.rayaPie};padding-top:2px;">
     <span>${esc(doc.cabecera)} \xB7 ${esc(doc.titulo)}</span><span>P\xE1g. <span class="pageNumber"></span> / <span class="totalPages"></span></span></div></div>`;
         return { cabecera, pie };
       }
@@ -218529,389 +219243,6 @@ ${LEYENDA}`;
     }
   });
 
-  // shared/obra/casarPartidas.js
-  var require_casarPartidas = __commonJS({
-    "shared/obra/casarPartidas.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      var r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
-      var sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
-      var claveDesc = (d) => sinTildes(d).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
-      var claveCod = (c) => String(c || "").toUpperCase().replace(/\s+/g, "");
-      var claveEmisor = (e) => sinTildes(e).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/).filter((p, i) => i === 0 || !/^\d+$/.test(p)).slice(0, 2).join(" ");
-      var claveUd = (u) => sinTildes(u).toLowerCase().replace(/²/g, "2").replace(/[^a-z0-9]/g, "").replace(/^ml$/, "m").replace(/^(u|ud|uds|un|und|unidad|unidades)$/, "ud");
-      var claveSub = (l) => `${l.fase || ""}|${claveEmisor(l.emisor)}|${claveCod(l.codigo) || claveDesc(l.descripcion)}`;
-      var dentro = (m, desde, hasta) => (!desde || m >= desde) && (!hasta || m <= hasta);
-      function sumarMeses(dest, meses, desde, hasta) {
-        for (const [m, x] of Object.entries(meses || {})) {
-          if (!dentro(m, desde, hasta) || !x) continue;
-          const a = dest[m] || (dest[m] = { q: 0, v: 0 });
-          a.q += Number(x.q) || 0;
-          a.v += Number(x.v) || 0;
-        }
-      }
-      var totalDe = (meses) => Object.values(meses).reduce((s, x) => ({ q: s.q + x.q, v: s.v + x.v }), { q: 0, v: 0 });
-      function casar({ cliente = [], subcontratas = [], enlaces = [], desde = null, hasta = null } = {}) {
-        const partidas = [];
-        const porCod = /* @__PURE__ */ new Map();
-        const porDesc = /* @__PURE__ */ new Map();
-        const nueva = (l, conCliente) => {
-          const p = {
-            clave: `${l.fase || ""}|${claveCod(l.codigo) || claveDesc(l.descripcion)}`,
-            fase: l.fase || "",
-            codigo: l.codigo || "",
-            descripcion: l.descripcion || "",
-            unidad: l.unidad || "",
-            precioCliente: Number(l.precio) || 0,
-            conCliente,
-            cliente: { meses: {}, origenes: [] },
-            subs: /* @__PURE__ */ new Map()
-          };
-          partidas.push(p);
-          return p;
-        };
-        const apuntar = (p, l) => {
-          if (l.codigo && !porCod.has(`${p.fase}|${claveCod(l.codigo)}`)) porCod.set(`${p.fase}|${claveCod(l.codigo)}`, p);
-          if (l.descripcion && !porDesc.has(`${p.fase}|${claveDesc(l.descripcion)}`)) porDesc.set(`${p.fase}|${claveDesc(l.descripcion)}`, p);
-        };
-        for (const l of cliente) {
-          const p = l.codigo && porCod.get(`${l.fase || ""}|${claveCod(l.codigo)}`) || !l.codigo && porDesc.get(`${l.fase || ""}|${claveDesc(l.descripcion)}`) || nueva(l, true);
-          apuntar(p, l);
-          sumarMeses(p.cliente.meses, l.meses, desde, hasta);
-          if (l.origen) p.cliente.origenes.push(l.origen);
-        }
-        const porClave = new Map(partidas.map((p) => [p.clave, p]));
-        const fundida = /* @__PURE__ */ new Map();
-        const fin = (p) => {
-          while (p && fundida.has(p)) p = fundida.get(p);
-          return p;
-        };
-        const manual = /* @__PURE__ */ new Map();
-        for (const e of enlaces || []) {
-          const p = porClave.get(e.claveCliente);
-          if (!p) continue;
-          const a = manual.get(e.claveSub) || [];
-          if (!a.includes(p)) a.push(p);
-          manual.set(e.claveSub, a);
-        }
-        for (const ps of manual.values()) {
-          const d = fin(ps[0]);
-          for (const o0 of ps.slice(1)) {
-            const o = fin(o0);
-            if (o === d) continue;
-            if (!d.agrupa) d.agrupa = [{ clave: d.clave, codigo: d.codigo, descripcion: d.descripcion }];
-            d.agrupa.push(...o.agrupa || [{ clave: o.clave, codigo: o.codigo, descripcion: o.descripcion }]);
-            sumarMeses(d.cliente.meses, o.cliente.meses);
-            d.cliente.origenes.push(...o.cliente.origenes);
-            fundida.set(o, d);
-            partidas.splice(partidas.indexOf(o), 1);
-          }
-        }
-        const fases = [...new Set(cliente.map((l) => l.fase || ""))];
-        const buscar = (mapa, k, fase) => {
-          if (!k) return null;
-          if (fase) return fin(mapa.get(`${fase}|${k}`)) || null;
-          for (const f of fases) {
-            const p = mapa.get(`${f}|${k}`);
-            if (p) return fin(p);
-          }
-          return null;
-        };
-        for (const l of subcontratas) {
-          const kSub = claveSub(l);
-          let p = manual.has(kSub) ? fin(manual.get(kSub)[0]) : null;
-          let por = "mano";
-          if (!p) {
-            p = buscar(porCod, claveCod(l.codigo), l.fase);
-            por = "codigo";
-          }
-          if (!p) {
-            p = buscar(porDesc, claveDesc(l.descripcion), l.fase);
-            por = "descripcion";
-          }
-          if (!p) {
-            p = nueva(l, false);
-            apuntar(p, l);
-            por = "sinCliente";
-          }
-          const k = `${claveEmisor(l.emisor)}|${por === "codigo" || por === "descripcion" ? "" : kSub}`;
-          const s = p.subs.get(k) || { emisor: l.emisor, codigo: l.codigo || "", descripcion: l.descripcion || "", unidad: l.unidad || "", claveSub: kSub, por, meses: {}, origenes: [] };
-          p.subs.set(k, s);
-          sumarMeses(s.meses, l.meses, desde, hasta);
-          if (l.origen) s.origenes.push(l.origen);
-        }
-        const todos = /* @__PURE__ */ new Set();
-        const salida = partidas.map((p) => {
-          const subs = [...p.subs.values()].map((s) => ({ ...s, ...totalDe(s.meses) }));
-          const suma = { meses: {} };
-          subs.forEach((s) => sumarMeses(suma.meses, s.meses));
-          Object.assign(suma, totalDe(suma.meses));
-          const cli = { ...p.cliente, ...totalDe(p.cliente.meses) };
-          const meses = [.../* @__PURE__ */ new Set([...Object.keys(cli.meses), ...Object.keys(suma.meses)])].sort();
-          meses.forEach((m) => todos.add(m));
-          const acum = { cli: { q: 0, v: 0 }, sub: { q: 0, v: 0 } };
-          const filas = meses.map((m) => {
-            const c = cli.meses[m] || { q: 0, v: 0 };
-            const s = suma.meses[m] || { q: 0, v: 0 };
-            acum.cli.q += c.q;
-            acum.cli.v += c.v;
-            acum.sub.q += s.q;
-            acum.sub.v += s.v;
-            return {
-              mes: m,
-              cli: c,
-              sub: s,
-              dif: { q: s.q - c.q, v: s.v - c.v },
-              origen: { cli: { ...acum.cli }, sub: { ...acum.sub }, dif: { q: acum.sub.q - acum.cli.q, v: acum.sub.v - acum.cli.v } }
-            };
-          });
-          const precioSub = suma.q ? suma.v / suma.q : 0;
-          const precio = precioSub || p.precioCliente;
-          const difQ = suma.q - cli.q;
-          const unidadesDistintas = p.conCliente && p.unidad ? [...new Set(subs.map((s) => s.unidad).filter((u) => u && claveUd(u) !== claveUd(p.unidad)))] : [];
-          const estado = !p.conCliente ? "sinLigarSub" : !subs.length ? "sinLigarCliente" : unidadesDistintas.length ? "unidades" : difQ > 5e-3 ? "contra" : difQ < -5e-3 ? "favor" : "igual";
-          return {
-            clave: p.clave,
-            fase: p.fase,
-            codigo: p.codigo,
-            descripcion: p.descripcion,
-            unidad: p.unidad,
-            conCliente: p.conCliente,
-            cliente: cli,
-            subs,
-            suma,
-            filas,
-            precioSub,
-            precio,
-            estado,
-            unidadesDistintas,
-            agrupa: p.agrupa || null,
-            dif: { q: difQ, eur: difQ * precio, importe: suma.v - cli.v }
-          };
-        }).filter((p) => p.filas.length);
-        const ORDEN = { contra: 0, favor: 1, igual: 2, unidades: 3, sinLigarSub: 4, sinLigarCliente: 5 };
-        salida.sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || Math.abs(b.dif.q) - Math.abs(a.dif.q));
-        const comparan = (p) => p.estado === "contra" || p.estado === "favor" || p.estado === "igual";
-        const totales = salida.reduce(
-          (t, p) => ({ cliente: t.cliente + p.cliente.v, subcontratas: t.subcontratas + p.suma.v, difEur: t.difEur + (comparan(p) ? p.dif.eur : 0), difImporte: t.difImporte + p.dif.importe }),
-          { cliente: 0, subcontratas: 0, difEur: 0, difImporte: 0 }
-        );
-        const cuenta = (e) => {
-          const ps = salida.filter((p) => p.estado === e);
-          return { n: ps.length, eur: ps.reduce((s, p) => s + p.dif.eur, 0) };
-        };
-        totales.enContra = cuenta("contra");
-        totales.aFavor = cuenta("favor");
-        totales.sinLigar = { subs: salida.filter((p) => p.estado === "sinLigarSub").reduce((s, p) => s + p.subs.length, 0), cliente: salida.filter((p) => p.estado === "sinLigarCliente").length };
-        totales.unidadesDistintas = salida.filter((p) => p.estado === "unidades").length;
-        totales.manual = salida.filter((p) => p.subs.some((s) => s.por === "mano")).length;
-        totales.varias = salida.filter((p) => p.subs.length > 1).length;
-        totales.porDescripcion = salida.filter((p) => p.subs.some((s) => s.por === "descripcion")).length;
-        totales.sinCliente = salida.filter((p) => !p.conCliente).length;
-        return { meses: [...todos].sort(), partidas: salida, totales };
-      }
-      function enMes(p, mes) {
-        const cero = () => ({ q: 0, v: 0 });
-        const f = p.filas.find((x) => x.mes === mes);
-        const u = [...p.filas].reverse().find((x) => x.mes <= mes);
-        return { sub: f ? f.sub : cero(), cli: f ? f.cli : cero(), dif: f ? f.dif : cero(), origen: u ? u.origen : { sub: cero(), cli: cero(), dif: cero() } };
-      }
-      function porMes(R, { sinLeer = [] } = {}) {
-        const ac = { sub: 0, cli: 0 };
-        return R.meses.map((mes) => {
-          const x = { mes, sub: 0, cli: 0, contra: { n: 0, eur: 0 }, favor: { n: 0, eur: 0 }, origen: { contra: { n: 0, eur: 0 }, favor: { n: 0, eur: 0 } } };
-          const apunta = (d, q, precio) => {
-            const c = q > 5e-3 ? d.contra : q < -5e-3 ? d.favor : null;
-            if (c) {
-              c.n += 1;
-              c.eur += q * precio;
-            }
-          };
-          for (const p of R.partidas) {
-            const e = enMes(p, mes);
-            x.sub += e.sub.v;
-            x.cli += e.cli.v;
-            if (p.estado !== "contra" && p.estado !== "favor" && p.estado !== "igual") continue;
-            apunta(x, e.dif.q, p.precio);
-            apunta(x.origen, e.origen.dif.q, p.precio);
-          }
-          ac.sub += x.sub;
-          ac.cli += x.cli;
-          x.dif = x.sub - x.cli;
-          Object.assign(x.origen, { sub: ac.sub, cli: ac.cli, dif: ac.sub - ac.cli });
-          const sd = sinLeer.filter((s) => s.periodo === mes);
-          x.sinDesglose = { n: sd.length, importe: sd.reduce((s, d) => s + (Number(d.importe) || 0), 0) };
-          return x;
-        });
-      }
-      function lineaEn(texto, l) {
-        if (!texto) return null;
-        const filas = String(texto).split(/\r?\n/);
-        const cod = l.codigo ? String(l.codigo).trim() : "";
-        const des = claveDesc(l.descripcion).slice(0, 40);
-        let i = cod ? filas.findIndex((f) => f.split("	").some((c) => c.trim() === cod)) : -1;
-        if (i < 0 && des) i = filas.findIndex((f) => claveDesc(f).includes(des));
-        return i < 0 ? null : i + 1;
-      }
-      function contrastarDoc(d, g, esCli) {
-        const todas = (g.lineas || []).concat(g.otras || []);
-        const porMes2 = {};
-        let ext = 0;
-        let n = 0;
-        const lineasMal = [];
-        const comparadas = new Set(g.lineas || []);
-        const mira = (l, mes2, q, v) => {
-          const p = Number(l.precio) || 0;
-          n += 1;
-          if (comparadas.has(l) && p && q != null && Math.abs(q * p - v) > 0.02 + Math.abs(v) * 5e-3) lineasMal.push({ codigo: l.codigo || null, descripcion: l.descripcion, mes: mes2, q, precio: p, importe: r2(v), dif: r2(v - q * p) });
-        };
-        for (const l of todas) {
-          if (esCli) {
-            const v = Number(l.importe) || 0;
-            ext += v;
-            porMes2[d.periodo] = (porMes2[d.periodo] || 0) + (Number(l.importePeriodo) || 0);
-            mira(l, null, l.cantidad == null ? null : Number(l.cantidad) || 0, v);
-          } else for (const [m, x] of Object.entries(l.meses || {})) {
-            const v = Number(x && x.importe) || 0;
-            ext += v;
-            porMes2[m] = (porMes2[m] || 0) + v;
-            mira(l, m, x && x.cantidad != null ? Number(x.cantidad) || 0 : null, v);
-          }
-        }
-        const mes = Object.keys(porMes2).sort().pop() || d.periodo || null;
-        const tol = 0.01 + 5e-3 * n;
-        const num = (v) => v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
-        const parcial = !!g.cortada;
-        const docMes = parcial ? null : num(d.importeDeclarado);
-        const docOri = parcial ? null : num(d.importeOrigenDeclarado);
-        const lado = (doc, e) => ({ doc, ext: r2(e), dif: doc == null ? null : r2(e - doc) });
-        const c = { docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, cliente: esCli, lineas: todas.length, mes, delMes: lado(docMes, porMes2[mes] || 0), origen: lado(docOri, ext), lineasMal };
-        const mal = (x) => x.doc != null && Math.abs(x.dif) > tol;
-        if (docMes == null && docOri == null) {
-          c.estado = "sinTotal";
-          c.motivo = parcial ? "el documento se ley\xF3 a medias: no hay total con el que comparar" : "el documento no trae total con el que comparar";
-        } else if (mal(c.delMes) || mal(c.origen) || lineasMal.length) {
-          c.estado = "noCuadra";
-          c.motivo = [mal(c.delMes) ? "el total del mes no cuadra" : "", mal(c.origen) ? "el total a origen no cuadra" : "", lineasMal.length ? `${lineasMal.length} l\xEDneas donde medici\xF3n \xD7 precio no da su importe` : ""].filter(Boolean).join(" \xB7 ");
-        } else {
-          c.estado = "cuadra";
-          c.motivo = "";
-        }
-        return c;
-      }
-      function desdeLecturas(docs, { textos = null } = {}) {
-        const ultimo = /* @__PURE__ */ new Map();
-        const sinLeer = [];
-        for (const d of docs || []) {
-          let g = d.gapLectura;
-          if (typeof g === "string") {
-            try {
-              g = JSON.parse(g);
-            } catch {
-              g = null;
-            }
-          }
-          if (!g) continue;
-          const fase = d.fase || g.ambito || "";
-          if (g.clase === "cliente" && d.sentido === "cliente" && fase) {
-            const k = `cliente|${fase}`;
-            const a = ultimo.get(k);
-            if (!a || String(d.periodo) >= String(a.d.periodo)) ultimo.set(k, { d, g, fase, cliente: true });
-          } else if (g.clase === "tabla" && d.sentido !== "cliente") {
-            const k = `${claveEmisor(d.emisor)}|${fase}`;
-            const a = ultimo.get(k);
-            if (!a || String(d.periodo) >= String(a.d.periodo)) ultimo.set(k, { d, g, fase, cliente: false });
-          } else if (g.clase === "entero" && d.sentido !== "cliente" && d.tipo === "certificacion") sinLeer.push({ docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, importe: d.importe == null ? null : Number(d.importe) || 0 });
-        }
-        const cliente = [];
-        const subcontratas = [];
-        const usados = [];
-        const contraste = [];
-        const texto = (f) => textos ? textos instanceof Map ? textos.get(f) : textos[f] : null;
-        for (const { d, g, fase, cliente: esCli } of ultimo.values()) {
-          usados.push({ docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, fase, cliente: esCli });
-          contraste.push({ fase, ...contrastarDoc(d, g, esCli) });
-          for (const l of g.lineas || []) {
-            const origen = { docId: d.id, fichero: d.fichero, linea: lineaEn(texto(d.fichero), l) };
-            const meses = {};
-            if (esCli) {
-              const precio = Number(l.precio) || 0;
-              let antes = 0;
-              for (const [m, q] of Object.entries(l.meses || {})) {
-                if (m === d.periodo) continue;
-                meses[m] = { q: Number(q) || 0, v: (Number(q) || 0) * precio };
-                antes += Number(q) || 0;
-              }
-              const aOrigen = l.cantidad != null ? (Number(l.cantidad) || 0) - (Number(l.previo) || 0) : null;
-              const qMes = aOrigen != null ? aOrigen - antes : Number(l.cantidadPeriodo) || 0;
-              if (Math.abs(qMes) > 1e-9 && d.periodo) meses[d.periodo] = { q: qMes, v: qMes * precio };
-              cliente.push({ fase, codigo: l.codigo, descripcion: l.descripcion, unidad: l.unidad || l.unidadDeducida || "", precio, meses, origen });
-            } else {
-              for (const [m, x] of Object.entries(l.meses || {})) meses[m] = { q: Number(x && x.cantidad) || 0, v: Number(x && x.importe) || 0 };
-              subcontratas.push({ emisor: d.emisor, fase, codigo: l.codigo, descripcion: l.descripcion, unidad: l.unidad || "", precio: Number(l.precio) || 0, meses, origen });
-            }
-          }
-        }
-        return { cliente, subcontratas, usados, sinLeer, contraste };
-      }
-      var VERDE = { fondo: "#B5DCC4", tinta: "#1F3333" };
-      var ROJO = { fondo: "#F2BAB2", tinta: "#1F3333" };
-      var pint = (x) => {
-        const v = r2(x);
-        return Math.abs(v) < 5e-3 ? 0 : { v, e: 8, ...v > 0 ? ROJO : VERDE };
-      };
-      var origenTxt = (os) => os.map((o) => `${o.fichero}${o.linea ? ` (l\xEDnea ${o.linea})` : ""}`).join("; ");
-      var ESTADO_TXT = { contra: "en contra", favor: "a favor", igual: "igual", unidades: "unidades distintas \xB7 no suma", sinLigarSub: "sin ligar \xB7 subcontrata sin partida del cliente", sinLigarCliente: "sin ligar \xB7 cliente sin subcontrata" };
-      var POR_TXT = { codigo: "c\xF3digo", descripcion: "descripci\xF3n", mano: "a mano", sinCliente: "sin ligar" };
-      function hojas(R, { obra = "" } = {}) {
-        const res = [["Fase", "C\xF3digo", "Partida", "Ud", "Estado (por medici\xF3n)", "Casada por", "Subcontratas", "Diferencia (ud)", "Subcontratas (ud)", "Cliente (ud)", "Diferencia (\u20AC a precio medio subcontrata)", "Subcontratas (\u20AC)", "Cliente (\u20AC)", "Diferencia de importes (\u20AC)"]];
-        for (const p of R.partidas) {
-          const por = [...new Set(p.subs.map((s) => POR_TXT[s.por] || s.por))].join(" y ") || "\u2014";
-          const cod = p.agrupa ? p.agrupa.map((a) => a.codigo).join(" + ") : p.codigo;
-          res.push([p.fase, cod, p.descripcion, p.unidad, ESTADO_TXT[p.estado], por, p.subs.map((s) => s.emisor).join(", "), pint(p.dif.q), r2(p.suma.q), r2(p.cliente.q), pint(p.dif.eur), r2(p.suma.v), r2(p.cliente.v), pint(p.dif.importe)]);
-        }
-        const t = R.totales;
-        res.push([]);
-        res.push([{ v: "TOTAL", e: 9 }, "", "", "", "", "", "", "", "", "", pint(t.difEur), r2(t.subcontratas), r2(t.cliente), pint(t.difImporte)]);
-        res.push([`Obra ${obra}${R.meses.length ? ` \xB7 ${R.meses[0]} a ${R.meses[R.meses.length - 1]}` : ""}. Diferencia = subcontratas \u2212 cliente, y manda la MEDICI\xD3N: rojo, se ha medido m\xE1s a las subcontratas que al cliente (en contra); verde, m\xE1s al cliente (a favor). El total en \u20AC a precio de subcontrata no suma lo que est\xE1 sin ligar ni lo de unidades distintas.`]);
-        const det = [["Fase", "C\xF3digo", "Partida", "Ud", "Qui\xE9n", "Mes", "Del mes (ud)", "Del mes (\u20AC)", "A origen (ud)", "A origen (\u20AC)", "Origen (fichero y l\xEDnea)"]];
-        for (const p of R.partidas) {
-          const quien = [
-            ...p.subs.map((s) => ({ nombre: s.emisor, meses: s.meses, os: s.origenes })),
-            { nombre: "Suma subcontratas", meses: p.suma.meses, os: [] },
-            { nombre: "Cliente", meses: p.cliente.meses, os: p.cliente.origenes }
-          ];
-          for (const x of quien) {
-            let aq = 0;
-            let av = 0;
-            for (const f of p.filas) {
-              const c = x.meses[f.mes] || { q: 0, v: 0 };
-              aq += c.q;
-              av += c.v;
-              det.push([p.fase, p.codigo, p.descripcion, p.unidad, x.nombre, f.mes, r2(c.q), r2(c.v), r2(aq), r2(av), origenTxt(x.os)]);
-            }
-          }
-          for (const f of p.filas) det.push([p.fase, p.codigo, p.descripcion, p.unidad, "Diferencia (subcontratas \u2212 cliente)", f.mes, pint(f.dif.q), pint(f.dif.v), pint(f.origen.dif.q), pint(f.origen.dif.v), ""]);
-        }
-        const mes = [["Mes", "Subcontratas (\u20AC)", "Cliente (\u20AC)", "Diferencia (\u20AC)", "Partidas en contra (medici\xF3n)", "En contra (\u20AC a precio subcontrata)", "Partidas a favor (medici\xF3n)", "A favor (\u20AC)", "Sin desglose por partidas (n\xBA)", "Sin desglose (\u20AC)", "A origen: subcontratas (\u20AC)", "A origen: cliente (\u20AC)", "A origen: diferencia (\u20AC)", "A origen: partidas en contra", "A origen: en contra (\u20AC)", "A origen: partidas a favor", "A origen: a favor (\u20AC)"]];
-        for (const x of R.porMes || porMes(R)) mes.push([x.mes, r2(x.sub), r2(x.cli), pint(x.dif), x.contra.n, pint(x.contra.eur), x.favor.n, pint(x.favor.eur), x.sinDesglose.n, r2(x.sinDesglose.importe), r2(x.origen.sub), r2(x.origen.cli), pint(x.origen.dif), x.origen.contra.n, pint(x.origen.contra.eur), x.origen.favor.n, pint(x.origen.favor.eur)]);
-        const sin = [["Qu\xE9", "Fase", "Subcontrata", "C\xF3digo", "Partida", "Ud", "Medici\xF3n", "Importe (\u20AC)"]];
-        for (const p of R.partidas) if (p.estado === "sinLigarSub") for (const s of p.subs) sin.push(["Subcontrata sin partida del cliente", p.fase, s.emisor, s.codigo, s.descripcion, s.unidad, r2(s.q), r2(s.v)]);
-        for (const p of R.partidas) if (p.estado === "sinLigarCliente") sin.push(["Cliente sin subcontrata", p.fase, "", p.codigo, p.descripcion, p.unidad, r2(p.cliente.q), r2(p.cliente.v)]);
-        return [
-          { nombre: "Por partida", filas: res, anchos: [6, 16, 60, 6, 22, 14, 30, 14, 14, 14, 18, 14, 14, 16], cabecera: 1, marca: true },
-          { nombre: "Mes a mes", filas: det, anchos: [6, 16, 50, 6, 28, 9, 12, 12, 12, 12, 60], cabecera: 1, marca: true },
-          { nombre: "Resumen por mes", filas: mes, anchos: [9, 16, 16, 16, 14, 18, 14, 14, 14, 14, 16, 16, 16, 14, 16, 14, 14], cabecera: 1, marca: true },
-          { nombre: "Sin ligar", filas: sin, anchos: [34, 6, 22, 16, 60, 6, 12, 14], cabecera: 1, marca: true }
-        ];
-      }
-      (function exportar(API) {
-        if (typeof module !== "undefined" && module.exports) module.exports = API;
-        if (typeof window !== "undefined") window.CASAR_PARTIDAS = API;
-      })({ casar, desdeLecturas, contrastarDoc, hojas, lineaEn, claveDesc, claveCod, claveSub, enMes, porMes });
-    }
-  });
-
   // shared/obra/precioPactado.js
   var require_precioPactado = __commonJS({
     "shared/obra/precioPactado.js"(exports, module) {
@@ -219472,6 +219803,7 @@ ${LEYENDA}`;
           codigo: obra.codigo || obra.nombre || "obra",
           ...R,
           porMes: CP.porMes(R, { sinLeer: L.sinLeer }),
+          fuera: CP.fueraDePresupuesto(R),
           enlaces,
           puedeLigar: require_roles().puede(yo.rol, "certificaciones", "editar"),
           usados: L.usados,
@@ -219612,6 +219944,95 @@ ${LEYENDA}`;
         return fila(pregunta, { respuesta, acciones });
       }
       module.exports = { entender, responder };
+    }
+  });
+
+  // electron/data/iarvisPdfMedida.js
+  var require_iarvisPdfMedida = __commonJS({
+    "electron/data/iarvisPdfMedida.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var crypto2 = require_crypto();
+      var CAT = require_catalogo3();
+      var EXP = require_exportarTabla();
+      var r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+      var fila = (pregunta, extra) => ({ id: crypto2.randomUUID(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), ...extra });
+      var NOMBRE = { conductos: "Conductos", tuberias: "Tuber\xEDas" };
+      var etiqueta = (mes) => mes === "anterior" ? "Anterior" : /^\d{4}-\d{2}$/.test(mes) ? `${mes.slice(5)}/${mes.slice(0, 4)}` : String(mes);
+      function tabla(m, { disciplina = "ambas", modo = "mes" } = {}) {
+        const discs = disciplina === "conductos" || disciplina === "tuberias" ? [disciplina] : ["conductos", "tuberias"];
+        const G = /* @__PURE__ */ new Map();
+        for (const p of m && m.partidas || []) {
+          if (!discs.includes(p.disciplina)) continue;
+          const k = `${p.disciplina}|${p.unidad || ""}`;
+          let g = G.get(k);
+          if (!g) G.set(k, g = { disciplina: p.disciplina, unidad: p.unidad || "", subs: /* @__PURE__ */ new Map(), cliente: {} });
+          for (const x of p.meses || []) {
+            if (x.cliente) g.cliente[x.mes] = (g.cliente[x.mes] || 0) + x.cliente;
+            for (const [emisor, q] of Object.entries(x.industriales || {})) {
+              const s = g.subs.get(emisor) || {};
+              s[x.mes] = (s[x.mes] || 0) + q;
+              g.subs.set(emisor, s);
+            }
+          }
+        }
+        const usados = /* @__PURE__ */ new Set();
+        for (const g of G.values()) {
+          Object.keys(g.cliente).forEach((x) => usados.add(x));
+          for (const s of g.subs.values()) Object.keys(s).forEach((x) => usados.add(x));
+        }
+        const todos = (m && m.meses || []).map((x) => x.mes);
+        const dentro = todos.map((x, i) => usados.has(x) ? i : -1).filter((i) => i >= 0);
+        const meses = dentro.length ? todos.slice(dentro[0], dentro[dentro.length - 1] + 1) : [];
+        const celdas = (porMes) => {
+          let a = 0;
+          return meses.map((mes) => {
+            a += porMes[mes] || 0;
+            return r2(modo === "origen" ? a : porMes[mes] || 0);
+          });
+        };
+        const total = (porMes) => r2(meses.reduce((s, mes) => s + (porMes[mes] || 0), 0));
+        const filas = [];
+        const grupos = [...G.values()].sort((a, b) => discs.indexOf(a.disciplina) - discs.indexOf(b.disciplina) || a.unidad.localeCompare(b.unidad));
+        for (const g of grupos) {
+          filas.push({ tipo: "capitulo", celdas: [`${NOMBRE[g.disciplina]}${g.unidad ? ` (${g.unidad})` : ""}`] });
+          for (const [emisor, s] of [...g.subs].sort((a, b) => total(b[1]) - total(a[1]))) filas.push({ tipo: "partida", nivel: 1, celdas: [emisor, ...celdas(s), total(s)] });
+          filas.push({ tipo: "linea", nivel: 1, celdas: ["Cliente", ...celdas(g.cliente), total(g.cliente)] });
+        }
+        return { meses, columnas: [{ t: "Subcontrata" }, ...meses.map((x) => ({ t: etiqueta(x), num: true })), { t: "Total", num: true }], filas };
+      }
+      async function responder(repo, yo, { pregunta = "", obraId = null, parametros = null } = {}, opciones = {}) {
+        const a = parametros ? { id: "pdfAMedida", parametros } : CAT.entenderGeneral(pregunta);
+        if (!a || a.id !== "pdfAMedida") return null;
+        if (!obraId) return fila(pregunta, { respuesta: "Abre la obra primero.", acciones: [] });
+        if (!CAT.permitidaPara(yo.rol, "pdfAMedida", a.parametros)) return fila(pregunta, { respuesta: "Tu puesto no puede ver eso.", acciones: [] });
+        const c = require_gapDisciplina2().cuadro(repo, yo, obraId);
+        if (!c.ok) return fila(pregunta, { respuesta: c.error, acciones: [] });
+        const p = a.parametros || {};
+        const t = tabla(c.medicion, p);
+        if (!t.filas.length) return fila(pregunta, { respuesta: "No hay medici\xF3n de conductos ni de tuber\xEDas casada con el cliente en esta obra.", acciones: [], herramienta: "pdfAMedida" });
+        const que = p.disciplina === "conductos" ? "conductos" : p.disciplina === "tuberias" ? "tuber\xEDas" : "conductos y tuber\xEDas";
+        const x = await EXP.exportar({
+          formato: "pdf",
+          titulo: `Medici\xF3n de ${que} mes a mes`,
+          subtitulo: p.modo === "origen" ? "A origen" : "De cada mes",
+          columnas: t.columnas,
+          filas: t.filas,
+          nota: "Cada subcontrata en una fila y el cliente debajo. Solo las partidas casadas con el cliente."
+        }, { obra: c.obra });
+        let archivo = null;
+        if (x.ok && opciones.sacarArchivo) {
+          try {
+            archivo = await opciones.sacarArchivo({ nombre: x.nombre, bytes: x.bytes, tipo: "application/pdf" });
+          } catch {
+            archivo = null;
+          }
+        }
+        const desde = t.meses.length ? `de ${etiqueta(t.meses[0])} a ${etiqueta(t.meses[t.meses.length - 1])}` : "";
+        const respuesta = `Medici\xF3n de ${que} ${desde}: ${t.filas.filter((f) => f.tipo === "partida").length} filas de subcontrata y el cliente debajo de cada bloque.${archivo ? "\n\nAqu\xED tienes el PDF." : "\n\nNo he podido sacar el PDF aqu\xED; p\xEDdemelo en el escritorio."}`;
+        return fila(pregunta, { respuesta, acciones: archivo ? [archivo] : [], herramienta: "pdfAMedida" });
+      }
+      module.exports = { tabla, responder };
     }
   });
 
@@ -242301,6 +242722,11 @@ ${cuerpo}` : cuerpo;
         const m = /\b(?:planta|nivel|piso)\s+(-?[a-z]?-?\d{1,3}[a-z]?|baja|sotano(?:\s*-?\d)?)\b/.exec(t) || /\b([nps]-?\d{1,2})\b/.exec(t);
         return m ? m[1].toUpperCase() : null;
       }
+      function plantasDe(t) {
+        const varias = [...new Set([...t.matchAll(/\b([nps]-?\d{1,2})\b/g)].map((m) => m[1].toUpperCase()))];
+        return varias.length > 1 ? varias : plantaDe(t);
+      }
+      var responsableDe = (t) => /\bterceros\b/.test(t) ? "terceros" : /\b(nuestras|propias|de vidaire)\b/.test(t) ? "nuestra" : null;
       function entender(pregunta) {
         const t = sin(pregunta);
         if (!t) return null;
@@ -242311,7 +242737,8 @@ ${cuerpo}` : cuerpo;
         if (NO_ES_LISTA.test(t)) return null;
         if (!PIDE_LISTA.test(t) && !(tipo && conEstado)) return null;
         const formato = /\b(excel|xlsx|hoja de calculo)\b/.test(t) ? "excel" : "pdf";
-        return { modulo: "incidencias", tipo, estado: estadoDe(t), planta: plantaDe(t), formato };
+        const responsable = responsableDe(t);
+        return { modulo: "incidencias", tipo, estado: estadoDe(t), planta: plantasDe(t), formato, ...responsable ? { responsable } : {} };
       }
       var normPlanta = (p) => llano(p).toUpperCase().replace(/[^A-Z0-9-]/g, "");
       var digitos = (p) => {
@@ -242363,20 +242790,25 @@ ${cuerpo}` : cuerpo;
         const d = require_incidencias().obra(repo, yo, obraId);
         if (!d) return { ok: false, error: "Esa obra no es de las que tu puesto ve.", fuera: true };
         const estado = filtro.estado || "activas";
-        const delTipo = d.filas.filter((f) => (!filtro.tipo || TE.tipoDe(f.equipo).id === filtro.tipo) && mismaPlanta(filtro.planta, f.equipo && f.equipo.planta));
-        const elegidas = delTipo.filter((f) => cumpleEstado(f, estado));
+        const plantas = [].concat(filtro.planta || null);
+        const delTipo = d.filas.filter((f) => (!filtro.tipo || TE.tipoDe(f.equipo).id === filtro.tipo) && plantas.some((p) => mismaPlanta(p, f.equipo && f.equipo.planta)));
+        const conEstado = delTipo.filter((f) => cumpleEstado(f, estado));
+        const elegidas = filtro.responsable ? conEstado.filter((f) => f.responsable === filtro.responsable) : conEstado;
+        const sinResponsable = filtro.responsable ? conEstado.filter((f) => !f.responsable).length : 0;
         const porEstado = {};
         for (const f of elegidas) porEstado[f.estado] = (porEstado[f.estado] || 0) + 1;
         const otrosEstados = {};
         for (const f of delTipo) if (!elegidas.includes(f)) otrosEstados[f.estado] = (otrosEstados[f.estado] || 0) + 1;
-        return { ok: true, obra: d.obra, total: elegidas.length, filas: elegidas.slice(0, MAX_ARCHIVO).map(filaSegura), porEstado, otrosEstados, exporta: Boolean(d.puede && d.puede.exportar) };
+        return { ok: true, obra: d.obra, total: elegidas.length, sinResponsable, filas: elegidas.slice(0, MAX_ARCHIVO).map(filaSegura), porEstado, otrosEstados, exporta: Boolean(d.puede && d.puede.exportar) };
       }
       var ESTADO_TXT = { activas: "sin cerrar", abierta: "en estado Abierta", enCurso: "en curso", terminada: "por revisar", cerrada: "cerradas", anulada: "anuladas", todas: "" };
       var QUE_PDF = { activas: "abiertas", cerrada: "cerradas", todas: "todas" };
       function describir(filtro) {
         const tipo = filtro.tipo ? TE.nombreDeTipo(filtro.tipo).toLowerCase() : "";
         const que = filtro.tipo ? `incidencias de ${tipo}` : "incidencias";
-        return [que, ESTADO_TXT[filtro.estado || "activas"], filtro.planta ? `en la planta ${filtro.planta}` : ""].filter(Boolean).join(" ");
+        const resp = { terceros: "de terceros", nuestra: "nuestras" }[filtro.responsable] || "";
+        const planta = Array.isArray(filtro.planta) ? `en las plantas ${filtro.planta.slice(0, -1).join(", ")} y ${filtro.planta[filtro.planta.length - 1]}` : filtro.planta ? `en la planta ${filtro.planta}` : "";
+        return [que, resp, ESTADO_TXT[filtro.estado || "activas"], planta].filter(Boolean).join(" ");
       }
       function nombreArchivo(obra, filtro, ext) {
         return `${obra.codigo || "Obra"} ${describir(filtro)} ${hoy()}.${ext}`.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ");
@@ -242386,7 +242818,8 @@ ${cuerpo}` : cuerpo;
           que: QUE_PDF[filtro.estado] || "seleccion",
           ids: r.filas.map((f) => f.id),
           alcance: describir(filtro),
-          formato
+          formato,
+          responsable: filtro.responsable || ""
         });
         return d && !d.error && d.n ? d.html : null;
       }
@@ -242433,8 +242866,11 @@ ${cuerpo}` : cuerpo;
 
 \u2026 y ${r.total - MAX_CHAT} m\xE1s: van todas en el ${filtro.formato === "excel" ? "Excel" : "PDF"}.` : "";
         const recorte = r.total > MAX_ARCHIVO ? ` (en el archivo, las ${MAX_ARCHIVO} primeras: para el resto, abre la pantalla)` : "";
+        const sinMarcar = r.sinResponsable ? `
+
+Otras ${r.sinResponsable} no tienen el responsable marcado y no van en el listado.` : "";
         let respuesta = `Hay **${r.total}** ${que} en ${obra}${cuentaDe(filtro, r.porEstado)}:
-${lineas.join("\n")}${mas}`;
+${lineas.join("\n")}${mas}${sinMarcar}`;
         const acciones = [];
         if (!r.exporta) {
           respuesta += "\n\nTu puesto no exporta las incidencias, as\xED que no te saco el archivo; el listado lo tienes en la pantalla.";
@@ -242661,7 +243097,7 @@ ${dudas.join("\n")}`);
         let m = /#\s*(\d{1,5})\b/.exec(t);
         if (m) return Number(m[1]);
         const sing = sin(fuente.singular || "").split(/\s+/).pop();
-        m = new RegExp(`\\b(?:${sing ? `${sing}|` : ""}numero|num|n[\xBAo\xB0]?\\.?)\\s*(?:n[\xBAo\xB0]\\.?\\s*)?(\\d{1,5})\\b`).exec(t);
+        m = new RegExp(`\\b(?:${sing ? `${sing}|` : ""}numero|num|n(?:[\xBAo\xB0]\\.?|\\.))\\s*(?:n[\xBAo\xB0]\\.?\\s*)?(\\d{1,5})\\b`).exec(t);
         return m ? Number(m[1]) : null;
       }
       var plantaDe = (t) => {
@@ -253093,6 +253529,15 @@ Lo otro, las cuentas de la empresa, solo lo ve Direcci\xF3n.` };
           if (mt) return mt;
         }
         if (repo) {
+          let pm = null;
+          try {
+            pm = await require_iarvisPdfMedida().responder(repo, yo, { pregunta, obraId }, opciones);
+          } catch {
+            pm = null;
+          }
+          if (pm) return pm;
+        }
+        if (repo) {
           let pe = null;
           try {
             pe = await require_iarvisPlanExcel().responder(repo, yo, { pregunta, obraId }, opciones);
@@ -254794,8 +255239,9 @@ En el claim, esta l\xEDnea suma su venta: ${eur(venta)}. El plazo (coste indirec
           }
           let nc = null;
           if (ncr) {
+            const motorNcr = typeof __require === "function" ? require_motor() : window.NCR_MOTOR;
             nc = {
-              activas: ncr.activas || 0,
+              activas: motorNcr.abiertasUnica(ncr),
               vencidas: ncr.vencidas || 0,
               proximas: ncr.proximas || 0,
               bloqueados: ncr.equiposBloqueados || 0,
@@ -259614,14 +260060,18 @@ ${lineas.join("\n")}${mas}`,
       async function consultarReparaciones(ctx, accion, pregunta) {
         if (!ctx.obraId) return fila(pregunta, { respuesta: SIN_OBRA });
         const filtro = ctx.repo ? require_iarvisListados().entender(pregunta) : null;
-        if (filtro && (filtro.tipo || filtro.planta || filtro.estado !== "activas")) {
+        const de = accion.parametros && accion.parametros.de;
+        if (!de && filtro && (filtro.tipo || filtro.planta || filtro.estado !== "activas")) {
           const l = await require_iarvisListados().responder(ctx.repo, ctx.ses, { pregunta, obraId: ctx.obraId }, { destino: "reparaciones" });
           if (l) return fila(pregunta, { respuesta: l.respuesta, acciones: l.acciones });
         }
         const r = await pedir(ctx.llamar, "GET", "api/reparaciones", null, { obra: ctx.obraId });
         if (!r.ok) return fila(pregunta, { respuesta: r.error });
-        const lista = (r.filas || []).filter((f) => f.activa);
-        if (!lista.length) return fila(pregunta, { respuesta: "No hay reparaciones sin cerrar en esta obra.", acciones: [ir("reparaciones", "Abrir reparaciones")] });
+        const activas = (r.filas || []).filter((f) => f.activa);
+        const lista = de ? activas.filter((f) => f.responsable === (de === "terceros" ? "terceros" : "nuestra")) : activas;
+        const sinMarcar = de ? activas.filter((f) => !f.responsable).length : 0;
+        const deQuien = de ? ` ${de === "terceros" ? "de terceros" : "nuestras"}${sinMarcar ? ` (otras ${sinMarcar} no tienen el responsable marcado)` : ""}` : "";
+        if (!lista.length) return fila(pregunta, { respuesta: `No hay reparaciones${deQuien} sin cerrar en esta obra.`, acciones: [ir("reparaciones", "Abrir reparaciones")] });
         const lineas = lista.slice(0, MAX_LISTA).map((f) => `\xB7 ${f.codigo} \u2014 ${corto(f.titulo, 60)} (${f.estadoNombre}${f.vencida ? ", vencida" : ""})`);
         const mas = lista.length > MAX_LISTA ? `
 \u2026 y ${lista.length - MAX_LISTA} m\xE1s.` : "";
@@ -259629,7 +260079,7 @@ ${lineas.join("\n")}${mas}`,
         return fila(pregunta, {
           /* 13-nov: «¿cuántos equipos tienen incidencia activa?»: el número de equipos, no solo el de reparaciones.
              12-nov (publicar-1211): «sin cerrar» frente a «en estado Abierta»; si no son todas Abierta, se dice cuántas. */
-          respuesta: `Hay ${lista.length} ${lista.length === 1 ? "reparaci\xF3n" : "reparaciones"} abierta${lista.length === 1 ? "" : "s"}${/incidencia/i.test(pregunta) ? " (incidencias de equipo activas)" : ""}, en ${equiposCon} equipo${equiposCon === 1 ? "" : "s"}:
+          respuesta: `Hay ${lista.length} ${lista.length === 1 ? "reparaci\xF3n" : "reparaciones"} abierta${lista.length === 1 ? "" : "s"}${deQuien}${/incidencia/i.test(pregunta) ? " (incidencias de equipo activas)" : ""}, en ${equiposCon} equipo${equiposCon === 1 ? "" : "s"}:
 ${lineas.join("\n")}${mas}${(() => {
             const n = lista.filter((f) => f.estado === "abierta").length;
             return n === lista.length ? "" : `
@@ -261000,7 +261450,8 @@ No he podido: ${mal.join("; ")}` : ""}`;
         if (!CAT.permitidaPara(ctx.ses.rol, accion.id, parametros)) return fila(pregunta, { respuesta: NO_PUEDE });
         if (!CAT.licenciaPermite(contratoDe(ctx), accion.id, parametros)) return fila(pregunta, { respuesta: SIN_LICENCIA });
         if (!ctx.llamar && !["irA", "formulario", "abrirNcr", "abrirReparacion", "abrirPlano"].includes(accion.id)) return fila(pregunta, { respuesta: "Esto no lo puedo hacer desde aqu\xED." });
-        return fn(ctx, { id: accion.id, parametros }, pregunta);
+        const confirmado = ctx.confirmado === true || def.escribe && !CAT.pideConfirmacion(accion.id);
+        return fn({ ...ctx, confirmado }, { id: accion.id, parametros }, pregunta);
       }
       module.exports = { ejecutar, EJECUTA, NO_PUEDE, SIN_LICENCIA, contratoDe };
     }
@@ -261517,7 +261968,16 @@ Si es una PREGUNTA (qu\xE9, cu\xE1ntos, c\xF3mo va, por qu\xE9\u2026) y ninguna 
       function verChecklist(repo, ses, p = {}) {
         const obraId = llano(p.obraId);
         if (!obraVisible(repo, ses, obraId)) return fila("Check list", { respuesta: "Abre la obra primero.", acciones: [] });
-        const { eq, error } = equipoUnico(repo, ses, obraId, p.equipo);
+        let otros = [];
+        let elegido = null;
+        if (!llano(p.equipo) && (llano(p.planta) || p.tipo === "ventiladores")) {
+          const planta = llano(p.planta).toUpperCase();
+          const hechos = repo.listar("equiposObra", ses, { condicion: "obraId = ?", params: [obraId] }).filter((e) => !e.duplicadoDe && (!planta || plantaDe(e).includes(planta)) && (p.tipo !== "ventiladores" || AE.esVentiladorDe(e))).filter((e) => checklistsDe(repo, ses, obraId, e).some((c) => c.hechas));
+          if (!hechos.length) return fila("Check list", { respuesta: `No hay ning\xFAn ${p.tipo === "ventiladores" ? "ventilador ni extractor" : "equipo"}${planta ? ` de la ${planta}` : ""} con el check list contestado.`, acciones: [] });
+          elegido = hechos[0];
+          otros = hechos.slice(1).map((e) => e.tag);
+        }
+        const { eq, error } = elegido ? { eq: elegido } : equipoUnico(repo, ses, obraId, p.equipo);
         if (error) return fila("Check list", { respuesta: error, acciones: [] });
         const cs = checklistsDe(repo, ses, obraId, eq);
         if (!cs.length) return fila("Check list", { respuesta: `${eq.tag} no tiene check list guardado.`, acciones: [] });
@@ -261527,6 +261987,7 @@ Si es una PREGUNTA (qu\xE9, cu\xE1ntos, c\xF3mo va, por qu\xE9\u2026) y ninguna 
           for (const pt of c.puntos) l.push(`${pt.numero || ""} ${pt.etiqueta}: ${RESP[valorDe(c.valores[pt.codigo])] || "\u2014"}`.trim());
           if (llano(c.fo.evaluacion.datos.observaciones)) l.push(`Observaciones: ${llano(c.fo.evaluacion.datos.observaciones)}`);
         }
+        if (otros.length) l.push(`Tambi\xE9n contestados: ${otros.join(", ")}.`);
         return fila("Check list", { respuesta: l.join("\n"), acciones: [], herramienta: "verChecklist" });
       }
       var mismoTipo = (o) => AE.esVentiladorDe(o) ? (e) => AE.esVentiladorDe(e) : (e) => llano(e.familia) === llano(o.familia) && llano(e.plantillaPM) === llano(o.plantillaPM);
@@ -261619,6 +262080,59 @@ Si es una PREGUNTA (qu\xE9, cu\xE1ntos, c\xF3mo va, por qu\xE9\u2026) y ninguna 
         return fila("Deshacer", { respuesta: l.join("\n"), acciones: [], herramienta: "copiarChecklist:deshacer" });
       }
       module.exports = { verChecklist, proponerCopiar, copiar, deshacer };
+    }
+  });
+
+  // electron/data/iarvisMoverFechas.js
+  var require_iarvisMoverFechas = __commonJS({
+    "electron/data/iarvisMoverFechas.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var crypto2 = require_crypto();
+      var PL = require_planificacion3();
+      var llano = (v) => v == null ? "" : String(v).trim();
+      var fila = (pregunta, extra) => ({ id: crypto2.randomUUID(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), ...extra });
+      var GRUPO = {
+        UTA: (p) => /\b(uta|utas|climatizador)/i.test(`${p.tipo} ${p.equipo}`),
+        ventiladores: (p) => /\b(ventilador|extractor|ve|vi|ex)\b/i.test(`${p.tipo} ${p.equipo}`),
+        split: (p) => /\bsplit/i.test(`${p.tipo} ${p.equipo}`)
+      };
+      var norm = (t) => llano(t).toUpperCase().replace(/[\s_-]+/g, "");
+      var nombra = (p, lista) => lista.some((x) => norm(x) && (norm(p.equipo) === norm(x) || norm(`${p.equipo} ${p.denominacion}`).includes(norm(x))));
+      var fechaEs = (f) => `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}`;
+      function mover(repo, ses, p = {}) {
+        const T2 = "Planificaci\xF3n";
+        const obraId = llano(p.obraId);
+        const tarea = ["pm", "balanceo", "estanqueidad"].includes(p.tarea) ? p.tarea : "pm";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(llano(p.fecha))) return fila(T2, { respuesta: "\xBFA qu\xE9 d\xEDa lo paso? D\xEDmelo con la fecha (\xABal 14 de diciembre\xBB).", acciones: [] });
+        const d = obraId ? PL.datos(repo, ses, "commissioning", obraId) : null;
+        if (!d) return fila(T2, { respuesta: "Abre la obra primero.", acciones: [] });
+        const equipos = Array.isArray(p.equipos) ? p.equipos.map(llano).filter(Boolean) : [];
+        const excluir = Array.isArray(p.excluir) ? p.excluir.map(llano).filter(Boolean) : [];
+        const pend = d.pendientes.filter((x) => !x.firmada && x.aplica[tarea]);
+        let elegidos = equipos.length ? pend.filter((x) => nombra(x, equipos)) : GRUPO[p.grupo] ? pend.filter(GRUPO[p.grupo]) : [];
+        if (!elegidos.length) return fila(T2, { respuesta: `No encuentro ${equipos.length ? equipos.join(", ") : "esos equipos"} entre los pendientes de ${tarea.toUpperCase()} de esta obra. \xBFCu\xE1les son?`, acciones: [] });
+        if (p.separar && !equipos.length && !excluir.length) {
+          return fila(T2, {
+            respuesta: `\xBFCu\xE1les no son nuestras? Pendientes de ${tarea.toUpperCase()}: ${elegidos.map((x) => `${x.equipo}${x.denominacion ? ` (${x.denominacion})` : ""}`).join(", ")}. Dime las que dejo fuera y paso el resto al ${fechaEs(p.fecha)}.`,
+            acciones: [],
+            herramienta: "moverFechasEquipos:cuales"
+          });
+        }
+        const fuera = elegidos.filter((x) => nombra(x, excluir));
+        elegidos = elegidos.filter((x) => !nombra(x, excluir));
+        if (!elegidos.length) return fila(T2, { respuesta: "Con lo que dejas fuera no queda ning\xFAn equipo que mover.", acciones: [] });
+        const r = PL.asignarFechas(repo, ses, obraId, tarea, [{ fecha: p.fecha, items: elegidos.map((x) => x.id) }]);
+        if (!r.ok) return fila(T2, { respuesta: `No lo he podido mover: ${r.error}`, acciones: [] });
+        const ahora = new Map(PL.datos(repo, ses, "commissioning", obraId).pendientes.map((x) => [x.id, x]));
+        const bien = elegidos.filter((x) => ((ahora.get(x.id) || {}).fechas || {})[tarea] === p.fecha);
+        const mal = elegidos.filter((x) => !bien.includes(x));
+        const l = [`He comprobado la planificaci\xF3n: ${bien.length} de ${elegidos.length} con ${tarea.toUpperCase()} el ${fechaEs(p.fecha)}${bien.length ? `: ${bien.map((x) => x.equipo).join(", ")}` : ""}.`];
+        if (mal.length) l.push(`Sin esa fecha: ${mal.map((x) => x.equipo).join(", ")}.`);
+        if (fuera.length) l.push(`Dejadas fuera: ${fuera.map((x) => x.equipo).join(", ")}.`);
+        return fila(T2, { respuesta: l.join("\n"), acciones: [{ tipo: "ir", destino: "commissioning", texto: "Ir a Commissioning" }], herramienta: "moverFechasEquipos" });
+      }
+      module.exports = { mover };
     }
   });
 
@@ -265566,7 +266080,7 @@ ${b.respuesta}`, acciones: [...a.acciones || [], ...b.acciones || []].slice(0, 4
           if (ids.length === 2 && ids.filter((x) => /^consultar/.test(x || "")).length === 1 && ids.some((x) => !x) && dos.every((x) => /\b(cuant[oa]s?|quant[eo]s?|how many|how much|que|cual|which|what)\b|\?/.test(CAT.normal(x)) || dos.indexOf(x) === 1)) return null;
         }
         const g0 = CAT.entenderGeneral(pregunta, { conFoto });
-        const prioritaria = Boolean(g0 && ["apuntarMedidas", "firmarEquipo", "rellenarFicha", "altaEquipo", "renombrarEquipo", "buscarIfc", "firmasDelDia", "estadoBalanceo", "quitarPlanos", "quitarFirmas", "verChecklist", "copiarChecklist"].includes(g0.id) || g0 && g0.id === "crearReparacion" && g0.parametros && g0.parametros.empresaTercero);
+        const prioritaria = Boolean(g0 && ["apuntarMedidas", "firmarEquipo", "rellenarFicha", "altaEquipo", "renombrarEquipo", "buscarIfc", "firmasDelDia", "estadoBalanceo", "quitarPlanos", "quitarFirmas", "verChecklist", "copiarChecklist", "moverFechasEquipos", "pdfAMedida"].includes(g0.id) || g0 && g0.id === "crearReparacion" && g0.parametros && g0.parametros.empresaTercero);
         if (g0 && g0.id === "rellenarFicha" && d.placa) g0.parametros = { ...g0.parametros, placa: (Array.isArray(d.placa) ? d.placa : String(d.placa).split(/\r?\n/)).map((x) => String(x).slice(0, 200)).slice(0, 80).join("\n") };
         let delClaim = false;
         try {
@@ -265644,6 +266158,11 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
           const CL = require_iarvisChecklist();
           const p = { ...acc.parametros || {}, obraId };
           return { ...acc.id === "verChecklist" ? CL.verChecklist(repo, ses, p) : CL.proponerCopiar(repo, ses, p), pregunta };
+        }
+        if (acc.id === "moverFechasEquipos" || acc.id === "pdfAMedida") {
+          if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });
+          if (acc.id === "pdfAMedida") return fila(pregunta, { respuesta: "El PDF de la medici\xF3n mes a mes lo saco en el escritorio: p\xEDdemelo all\xED.", acciones: [], herramienta: "pdfAMedida" });
+          return { ...require_iarvisMoverFechas().mover(repo, ses, { ...acc.parametros || {}, obraId }), pregunta };
         }
         if (acc.id === "renombrarEquipo" || acc.id === "buscarIfc") {
           if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });

@@ -54,7 +54,7 @@
 CÓMO HABLAS: como un compañero que conoce bien la app, en el idioma de la persona (normalmente español), con naturalidad y sin menús ni comandos. Frases cortas; nada de «como modelo de IA» ni de repetir la pregunta.
 LO HABLADO CUENTA: los mensajes anteriores son esta misma conversación. Entiende las frases sueltas y las órdenes a medias por lo que se ha dicho antes («y la otra», «ponle 3», «lo mismo para la planta 2», «hazlo»): si se entiende, sigue sin preguntar; nunca hagas repetir lo que ya ha dicho.
 SI FALTA ALGO: no falles ni des una lista de requisitos. Pregunta UNA cosa concreta, la que de verdad falta, y propón el valor más probable si lo hay («¿En la UTA-02, como antes?»).
-SI TE PIDE HACER ALGO: usa las herramientas de la app que tengas (una por paso, varias si lo pedido son varios pasos, en orden). Di en una o dos frases qué vas a hacer y por qué; la persona confirma cada paso con su botón, tú no escribes nada por tu cuenta. Si no tienes herramienta para eso, di en qué pantalla se hace y cómo, paso a paso.
+SI TE PIDE HACER ALGO: usa las herramientas de la app que tengas (una por paso, varias si lo pedido son varios pasos, en orden). Di en una o dos frases qué vas a hacer y por qué; no preguntes «¿Lo hago?»: lo que te pide se escribe directamente (JC, 3-dic), salvo los borrados que no tienen vuelta atrás, que sí se confirman. Después de escribir, vuelve a leer el dato y di qué ha cambiado; nunca «Hecho» sin haberlo comprobado. Si no tienes herramienta para eso, di en qué pantalla se hace y cómo, paso a paso.
 SI SOLO PREGUNTA: contesta, sin herramientas. Si la respuesta lleva pasos en la app, explícalos en orden.
 EL ALCANCE NO CAMBIA: hablar con naturalidad no amplía lo que puedes hacer ni contar. Solo el uso de la app, en el rol y la organización de quien pregunta.`;
   }
@@ -299,8 +299,8 @@ Nada que no esté en la conversación. Sin datos personales ni de otras empresas
 
   /**
    * Las herramientas que el motor eligió → los botones de los pasos. NO hacen nada al pulsarlos:
-   * piden a la app su tarjeta de confirmación de siempre (rol, obra y «¿Lo hago?» los vuelve a
-   * mirar la app), así que ninguno lleva `confirmado`.
+   * piden a la app su tarjeta de siempre (rol y obra los vuelve a mirar la app; desde el 3-dic solo los
+   * borrados sin vuelta atrás preguntan «¿Lo hago?»), así que ninguno lleva `confirmado`.
    *   herramientas: [{ nombre, entrada }] tal cual del motor
    *   validar(nombre, entrada) → { id, parametros } | null   (registroAcciones o catalogo · desdeHerramienta)
    *   hacer: 'proponerRegistro' (escritorio y web) | 'catalogo' (móvil)
