@@ -1,0 +1,13 @@
+# Excepción estrecha (8-dic-2026, JC): en los manifiestos de la OTA del Cx, «vidaire-tokens.css»
+# lleva un sha256 (huella de un fichero) y la regla generic-api-key lo toma por clave.
+# Solo se deja pasar esa regla, en esos ficheros y con la forma «"nombre": "64 hex"».
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Huellas sha256 de ficheros en manifiesto.json de la OTA"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^\d+/[a-z]+/manifiesto\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"[A-Za-z0-9._-]+": "[a-f0-9]{64}",?$''']
