@@ -9904,11 +9904,37 @@ globalThis.CX_VARIANTE="cxobra";
             if (f.alcance && !entraEnAlcance(n, f.alcance)) return false;
             if (f.bloquea && !Number(n.bloqueaCommissioning)) return false;
             if (f.conAviso && !n.calc.avisos.some((a) => a.codigo === f.conAviso)) return false;
+            if (f.antig && tramoAntiguedad(n.calc.diasAbierta) !== f.antig) return false;
             if (t) {
               if (!normalizar(textoDeBusqueda(n)).includes(t)) return false;
             }
             return true;
           });
+        }
+        function abiertasUnica(n) {
+          return n ? Math.max(0, (Number(n.activas) || 0) - (Number(n.pteVerificar) || 0)) : 0;
+        }
+        const TRAMOS_ANTIGUEDAD = [["mas6", "M\xE1s de 6 meses"], ["de3a6", "De 3 a 6 meses"], ["menos3", "Menos de 3 meses"]];
+        function tramoAntiguedad(dias) {
+          const d = Number(dias) || 0;
+          return d > 180 ? "mas6" : d > 90 ? "de3a6" : "menos3";
+        }
+        function graficosNc(filas = []) {
+          const contar = (clave) => {
+            const m = /* @__PURE__ */ new Map();
+            for (const n of filas) {
+              const k = clave(n);
+              m.set(k, (m.get(k) || 0) + 1);
+            }
+            return m;
+          };
+          const barras = (m) => [...m].map(([valor, n]) => ({ valor, n })).sort((a, b) => (a.valor === "__vacio") - (b.valor === "__vacio") || b.n - a.n);
+          const antig = contar((n) => tramoAntiguedad(n.calc && n.calc.diasAbierta));
+          return {
+            planta: barras(contar((n) => llano(n.planta) || "__vacio")),
+            disciplina: barras(contar((n) => llano(n.disciplina) || "__vacio")),
+            antig: TRAMOS_ANTIGUEDAD.map(([valor, nombre]) => ({ valor, nombre, n: antig.get(valor) || 0 }))
+          };
         }
         const CAMPOS_BUSQUEDA = [
           "codigo",
@@ -10376,7 +10402,11 @@ globalThis.CX_VARIANTE="cxobra";
           buscarCabecera,
           reconocerColumnas,
           analizarPunchlist,
-          fusionarPunchlist
+          fusionarPunchlist,
+          abiertasUnica,
+          TRAMOS_ANTIGUEDAD,
+          tramoAntiguedad,
+          graficosNc
         });
       })();
     }
@@ -12062,7 +12092,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var CONFIG = require_ota();
-      var VERSION = true ? "20261204.1552" : "0";
+      var VERSION = true ? "20261208.1857" : "0";
       var URL_OTA = "" ? "" : CONFIG.url;
       var CANAL = "produccion" ? "produccion" : CONFIG.canal;
       var CLAVE = "cxobra.ota";
@@ -12835,7 +12865,9 @@ globalThis.CX_VARIANTE="cxobra";
           return { estado, fecha: null, fechaTexto: null, etiqueta: "Sin toma de datos", tono: "gris", deToma: false };
         }
         const fechaDe = (u) => puestaEnMarcha(u).fecha;
-        return { tomaDeFichas, diaDeToma, puestaEnMarcha, fechaDe, texto, FECHAS_SOLO_GARANTIA, soloGarantia };
+        const BALANCEO_HECHO = /* @__PURE__ */ new Set(["firmada", "apto", "apta", "aptoSinBocas"]);
+        const tieneTomaDatos = (fichas, { fotos = 0, balanceo = null } = {}) => BALANCEO_HECHO.has(balanceo) || Number(fotos) > 0 && (fichas || []).some((f) => f && f.clase === "fichaPM" && Number(f.medidosRellenos) >= 2);
+        return { tomaDeFichas, diaDeToma, puestaEnMarcha, fechaDe, tieneTomaDatos, texto, FECHAS_SOLO_GARANTIA, soloGarantia };
       });
     }
   });
@@ -14969,6 +15001,9 @@ globalThis.CX_VARIANTE="cxobra";
         certPortalEnvios: { porObra: "obraId" },
         planPersonalEnvios: { porObra: "obraId" },
         facturasPortalEnvios: { porObra: "obraId" },
+        /* El control de accesos de una subcontrata (7-dic): de la obra y solo para la casa (no están en DE_EMPRESA). */
+        accesosSubcontrata: { porObra: "obraId" },
+        horasCertificadasSubcontrata: { porObra: "obraId" },
         induccionesQhse: { porObra: "obraId" },
         induccionFirmas: { porObra: "obraId" },
         /* Los partes de incidencia (robos, avance, daños…), de la obra donde pasó. */
@@ -29135,21 +29170,21 @@ ${obsO}` : obsO).slice(0, 4e3);
         return true;
       }
       var CASI_DF = 2;
-      function casiListosDe(grupos = [], max = CASI_DF) {
+      function casiListosDe(grupos = [], max = CASI_DF, conToma = null) {
         const r = [];
         for (const g of grupos || []) {
           for (const l of g.pendientes || []) {
             const falta = faltaParaEntrega(l);
-            if (falta.length && falta.length <= max) r.push({ ...l, tipoEntrega: g.tipo, entrega: "casi", falta });
+            if (falta.length && falta.length <= max || conToma && conToma.has(l.id)) r.push({ ...l, tipoEntrega: g.tipo, entrega: "casi", falta });
           }
         }
         return r;
       }
-      function entregasPlantaTipo(grupos = [], filtro = {}, info = null, { casi = 0 } = {}) {
+      function entregasPlantaTipo(grupos = [], filtro = {}, info = null, { casi = 0, conToma = null } = {}) {
         const porTag = (a, b) => String(a.tag || "").localeCompare(String(b.tag || ""), "es", { numeric: true });
         const plantas = /* @__PURE__ */ new Map();
         const ordenEntrega = { listo: 0, casi: 1, entregado: 2 };
-        for (const l of [...completosDe(grupos), ...casi ? casiListosDe(grupos, casi) : []]) {
+        for (const l of [...completosDe(grupos), ...casi ? casiListosDe(grupos, casi, conToma) : []]) {
           if (!pasaFiltroEntrega(l, filtro, info)) continue;
           const pl = plantaEntrega(l).trim() || "Sin planta";
           if (!plantas.has(pl)) plantas.set(pl, /* @__PURE__ */ new Map());
@@ -29163,7 +29198,7 @@ ${obsO}` : obsO).slice(0, 4e3);
           return { planta, tipos: ts, total: ts.reduce((n, t) => n + t.filas.length, 0) };
         });
         const nCasi = lista.reduce((n, p) => n + p.tipos.reduce((m, t) => m + t.filas.filter((f) => f.entrega === "casi").length, 0), 0);
-        return { plantas: lista, total: lista.reduce((n, p) => n + p.total, 0) - nCasi, casi: nCasi, retenidos: (grupos || []).reduce((n, g) => n + g.pendientes.length, 0) - (casi ? casiListosDe(grupos, casi).length : 0) };
+        return { plantas: lista, total: lista.reduce((n, p) => n + p.total, 0) - nCasi, casi: nCasi, retenidos: (grupos || []).reduce((n, g) => n + g.pendientes.length, 0) - (casi ? casiListosDe(grupos, casi, conToma).length : 0) };
       }
       function opcionesEntregasCompletas(grupos = [], info = null) {
         const cuenta = (campo) => {
@@ -31937,6 +31972,57 @@ ${obsO}` : obsO).slice(0, 4e3);
      cargadoEn     TEXT NOT NULL
    )`,
         `CREATE INDEX IF NOT EXISTS idx_certtotalesmes_obra ON certTotalesMes (obraId, mes)`,
+        /*
+         * LAS CERTIFICACIONES MENSUALES DE CADA SUBCONTRATA, EN EL MODELO DE LA DEL
+         * CLIENTE (7-dic, JC: «a mi modelo de certificación y una por mes»): cabecera
+         * por subcontrata, contrato (lote) y mes, y sus líneas con anterior, mes y a
+         * origen. Tablas propias para no mezclarlas con lo certificado al cliente.
+         * Las carga electron/data/certSubcontratas.js, que solo deja entrar lo que
+         * cuadra al céntimo con su documento.
+         */
+        `CREATE TABLE IF NOT EXISTS certSubcontratas (
+     id              TEXT PRIMARY KEY,
+     obraId          TEXT NOT NULL REFERENCES obras(id) ON DELETE CASCADE,
+     proveedorId     TEXT NOT NULL REFERENCES proveedores(id),
+     lote            TEXT NOT NULL DEFAULT '',
+     numero          INTEGER,
+     periodo         TEXT NOT NULL,
+     fecha           TEXT,
+     estado          TEXT NOT NULL DEFAULT 'emitida',
+     retencion       REAL,
+     iva             REAL,
+     descuento       REAL,
+     importeMes      REAL NOT NULL DEFAULT 0,
+     importeOrigen   REAL,
+     importeAnterior REAL,
+     documento       TEXT NOT NULL DEFAULT '',
+     origenDoc       TEXT,
+     notas           TEXT,
+     creadoPor       TEXT,
+     creadoEn        TEXT NOT NULL,
+     modificadoEn    TEXT NOT NULL,
+     UNIQUE (obraId, proveedorId, lote, periodo)
+   )`,
+        `CREATE TABLE IF NOT EXISTS lineasCertSubcontrata (
+     id                TEXT PRIMARY KEY,
+     certSubcontrataId TEXT NOT NULL REFERENCES certSubcontratas(id) ON DELETE CASCADE,
+     fueraPedido       INTEGER NOT NULL DEFAULT 0,
+     obraId            TEXT NOT NULL REFERENCES obras(id) ON DELETE CASCADE,
+     orden             INTEGER NOT NULL DEFAULT 0,
+     capitulo          TEXT,
+     codigo            TEXT,
+     resumen           TEXT,
+     unidad            TEXT,
+     precio            REAL,
+     cantidadPresupuesto REAL,
+     cantidadAnterior  REAL,
+     cantidadMes       REAL,
+     aOrigen           REAL,
+     importeAnterior   REAL,
+     importeMes        REAL NOT NULL DEFAULT 0,
+     importeOrigen     REAL
+   )`,
+        `CREATE INDEX IF NOT EXISTS idx_lineascertsub_cert ON lineasCertSubcontrata (certSubcontrataId, orden)`,
         `CREATE TABLE IF NOT EXISTS pedidoDocumentos (
      id              TEXT PRIMARY KEY,
      obraId          TEXT NOT NULL REFERENCES obras(id) ON DELETE CASCADE,
@@ -34516,6 +34602,38 @@ ${obsO}` : obsO).slice(0, 4e3);
      modificadoEn       TEXT NOT NULL
    )`,
         /*
+         * EL CONTROL DE ACCESOS DE UNA SUBCONTRATA (7-dic, JC, Firaxa en el NCN): los
+         * pasos por el torno de la obra tal como los da el Excel de Qsafety, y las
+         * horas que la subcontrata certifica por trabajador y día (su Excel). Se
+         * cargan desde electron/data/controlAccesos.js y se comparan al leer
+         * (shared/obra/controlAccesos.js). Suben a la web (JC, 7-dic: «también en la
+         * web»), por obra y solo para la casa: shared/alcance.js y
+         * electron/sync/espejoPersona.js › MODULO_FUERA_DEL_REPO. Al móvil no van.
+         */
+        `CREATE TABLE IF NOT EXISTS accesosSubcontrata (
+     obraId        TEXT NOT NULL REFERENCES obras(id) ON DELETE CASCADE,
+     proveedorId   TEXT NOT NULL REFERENCES proveedores(id),
+     codigo        TEXT NOT NULL,
+     nombre        TEXT NOT NULL,
+     fechaHora     TEXT NOT NULL,
+     sentido       TEXT NOT NULL CHECK (sentido IN ('entrada','salida')),
+     dispositivoId TEXT NOT NULL DEFAULT '',
+     archivo       TEXT,
+     creadoEn      TEXT NOT NULL,
+     PRIMARY KEY (obraId, proveedorId, codigo, fechaHora, dispositivoId)
+   )`,
+        `CREATE TABLE IF NOT EXISTS horasCertificadasSubcontrata (
+     obraId       TEXT NOT NULL REFERENCES obras(id) ON DELETE CASCADE,
+     proveedorId  TEXT NOT NULL REFERENCES proveedores(id),
+     trabajador   TEXT NOT NULL,
+     fecha        TEXT NOT NULL,
+     horas        REAL NOT NULL,
+     archivo      TEXT,
+     creadoEn     TEXT NOT NULL,
+     modificadoEn TEXT NOT NULL,
+     PRIMARY KEY (obraId, proveedorId, trabajador, fecha)
+   )`,
+        /*
          * LAS INDUCCIONES DE QHSE (5-nov): la sesión (obra, día, tema, si es un
          * documento o una charla) y la firma de cada asistente, con el dedo en el
          * mismo aparato, uno detrás de otro. La firma guarda nombre, DNI, empresa y
@@ -35049,6 +35167,9 @@ ${obsO}` : obsO).slice(0, 4e3);
            lleva el de por defecto; cada certificación, el suyo. Lo guardado es
            siempre la cantidad del mes: cambiar de modo no pierde nada. */
         ["obras", "modoCertificacion", "TEXT"],
+        /* Con qué se casan las partidas del cliente y las de las subcontratas en «venta y coste por partida» (8-dic, JC):
+           'codigo' (NULL, lo de siempre) o 'nombre' (NCN: los códigos no coinciden; la descripción, sí). */
+        ["obras", "casarPartidasPor", "TEXT"],
         ["certificaciones", "modo", "TEXT"],
         /* La certificación que es el ACUMULADO de todo lo anterior y no lo de su mes
            (JC, D11, 2-nov: la nº 1 de NCN, 14,39 M€ a origen, cuenta como «anterior a
@@ -80920,7 +81041,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           ["dfc.h.precioUd", "\u20AC/ud", "\u20AC/unit", "\u20AC/u", "\u20AC/un.", "\u20AC/Einh.", "\u20AC/u"],
           ["dfc.h.justif", "Justificaci\xF3n", "Supporting evidence", "Justificaci\xF3", "Justifica\xE7\xE3o", "Nachweis", "Justificatif"],
           ["dfc.cliente", "Certificado al cliente", "Certified to the client", "Certificat al client", "Certificado ao cliente", "An den Kunden abgerechnet", "Certifi\xE9 au client"],
-          ["dfc.diferencia", "Diferencia", "Difference", "Difer\xE8ncia", "Diferen\xE7a", "Differenz", "Diff\xE9rence"],
+          ["dfc.diferencia", "Cliente \u2212 subcontratas", "Client \u2212 subcontractors", "Client \u2212 subcontractistes", "Cliente \u2212 subempreiteiros", "Kunde \u2212 Subunternehmer", "Client \u2212 sous-traitants"],
           ["dfc.enCausa", "En esta causa: {eur} \u20AC", "In this cause: \u20AC{eur}", "En aquesta causa: {eur} \u20AC", "Nesta causa: {eur} \u20AC", "In dieser Ursache: {eur} \u20AC", "Dans cette cause : {eur} \u20AC"],
           ["dfc.sinHoja", "sin hoja del cliente", "no client sheet", "sense full del client", "sem folha do cliente", "kein Kundenblatt", "sans feuille du client"],
           ["dfc.sinDocInd", "sin documento", "no document", "sense document", "sem documento", "kein Dokument", "sans document"],
@@ -85813,7 +85934,12 @@ ${subtitulo}`, c[5]] : c.slice())]);
             equiposBloqueados: cm.commissioning.equiposBloqueados,
             pteRePM: cm.commissioning.equiposPteRePM,
             lista: [...cm.listas.vencidas, ...cm.listas.proximas].slice(0, 5),
-            listaRevision: cm.listas.enviadasRevision.slice(0, 5)
+            listaRevision: cm.listas.enviadasRevision.slice(0, 5),
+            /* 6-dic (Fable, propuesta 4): las abiertas por planta, sin las de verificar (la cifra de la franja del Inicio). */
+            porPlanta: reg.filas.reduce((m, f) => {
+              if (f.estado !== "anulada" && f.calc.activa && f.estado !== "pteVerificar") m[f.planta || ""] = (m[f.planta || ""] || 0) + 1;
+              return m;
+            }, {})
           });
         }
         obras.sort((a, b) => b.vencidas - a.vencidas || b.enviadasRevision - a.enviadasRevision || b.activas - a.activas);
@@ -86074,8 +86200,8 @@ ${subtitulo}`, c[5]] : c.slice())]);
             const ses = suyas.filter((s) => CLAVES_INTERVENCION.includes(a.clave) ? esTareaIntervencion(s.tarea) : s.tarea === a.tarea).sort((x, y) => String(x.fecha).localeCompare(String(y.fecha)));
             const toca = a.clave === "pm" || a.clave !== "caudales" && Boolean(p.aplica && p.aplica[a.clave]);
             if (!toca && !ses.length) return null;
-            const estado = a.clave === "pm" ? p.firmada || PM_HECHA.has(p.estadoPM) ? "firmada" : p.estado || "pendiente" : a.clave === "caudales" ? "pendiente" : (p.ensayos || {})[a.clave] || "pendiente";
-            const hecho = HECHO.has(estado);
+            const estado = a.clave === "pm" ? p.firmada || p.tomaDatos || PM_HECHA.has(p.estadoPM) ? "firmada" : p.estado || "pendiente" : a.clave === "caudales" ? "pendiente" : (p.ensayos || {})[a.clave] || "pendiente";
+            const hecho = HECHO.has(estado) || Boolean(p.tomaDatos) && a.clave !== "caudales";
             return { ...a, toca, sesiones: ses, hecho, pendiente: !hecho && !ses.length, falta: toca && !hecho && a.clave !== "caudales" };
           }).filter(Boolean);
         }
@@ -86205,7 +86331,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           if (marcados.has(id)) return lista.filter((p) => marcados.has(p.id)).map((p) => p.id);
           return [id];
         }
-        function mesCalendario(pendientes, sesiones, mes) {
+        function mesCalendario(pendientes, sesiones, mes, hoy = hoyIso()) {
           const porId = new Map((pendientes || []).map((p) => [p.id, p]));
           const porDia = /* @__PURE__ */ new Map();
           for (const s of sesiones || []) {
@@ -86215,6 +86341,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
             for (const id of s.items || []) {
               const p = porId.get(id);
               if (!p) continue;
+              if (p.tomaDatos && String(s.fecha || "").slice(0, 10) > hoy) continue;
               if (!porDia.has(s.fecha)) porDia.set(s.fecha, []);
               if (interv && porDia.get(s.fecha).some((e) => e.itemId === id && e.interv)) continue;
               porDia.get(s.fecha).push({
@@ -86450,7 +86577,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
             if (d >= 1 && d <= 4 && manana && s.items.some((i) => porId.get(i) && esUTA(porId.get(i)))) calificados.add(f);
           }
           const conSesion = new Set(manual.flatMap((s) => s.items));
-          const candidato = (p) => esN00(p) && !esUTA(p) && !p.firmada && !p.entregada && !PM_HECHA.has(p.estadoPM) && !conSesion.has(p.id);
+          const candidato = (p) => esN00(p) && !esUTA(p) && !p.firmada && !p.tomaDatos && !p.entregada && !PM_HECHA.has(p.estadoPM) && !conSesion.has(p.id);
           const cands = (pendientes || []).filter(candidato);
           const valido = new Set(cands.map((p) => p.id));
           const usados = /* @__PURE__ */ new Set();
@@ -86540,7 +86667,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           const ses = (sesiones || []).map((s) => ({ ...s, items: Array.isArray(s.items) ? s.items : [] }));
           const conSesion = new Set(ses.flatMap((s) => s.items));
           const rank = (p) => PLANTAS_RELLENO.indexOf(String(p.planta || "").trim().toUpperCase());
-          const libres = (pendientes || []).filter((p) => !conSesion.has(p.id) && !p.firmada && !p.entregada && !PM_HECHA.has(p.estadoPM));
+          const libres = (pendientes || []).filter((p) => !conSesion.has(p.id) && !p.firmada && !p.tomaDatos && !p.entregada && !PM_HECHA.has(p.estadoPM));
           const porCodigo = (a, b) => String(a.equipo).localeCompare(String(b.equipo), "es", { numeric: true });
           const plantaDe = (p) => {
             const i = rank(p);
@@ -105338,7 +105465,7 @@ ${linea}` : linea;
         return f ? f.grupo : SIN_OFICIO.id;
       }
       function miniaturasDe(meses, hasta) {
-        const conImporte = new Map((meses || []).filter((m) => Number(m.importe)).map((m) => [m.periodo, m]));
+        const conImporte = new Map((meses || []).filter((m) => Number(m.importe) || m.soloTotal).map((m) => [m.periodo, m]));
         const periodos = [...conImporte.keys()].sort();
         if (!periodos.length) return [];
         const fin = hasta && hasta > periodos[periodos.length - 1] ? hasta : periodos[periodos.length - 1];
@@ -105347,7 +105474,18 @@ ${linea}` : linea;
         for (let p = periodos[0]; p <= fin; p = mesSiguiente(p)) {
           const m = conImporte.get(p);
           if (m) {
-            salida.push({ tipo: "hoja", periodo: p, mes: mesCorto(p, true), numero: m.numero || null, importe: r2(Number(m.importe)), estado: m.estado || "borrador", seguimiento: m.seguimiento || null, lineas: m.lineas || 0 });
+            salida.push({
+              tipo: "hoja",
+              periodo: p,
+              mes: mesCorto(p, true),
+              numero: m.numero || null,
+              importe: r2(Number(m.importe)),
+              estado: m.estado || "borrador",
+              seguimiento: m.seguimiento || null,
+              lineas: m.lineas || 0,
+              ...m.soloTotal ? { soloTotal: true, pendiente: !!m.pendiente, docs: m.docs } : {},
+              ...m.sinPartida ? { sinPartida: m.sinPartida } : {}
+            });
             tramo = null;
             continue;
           }
@@ -105362,7 +105500,60 @@ ${linea}` : linea;
         }
         return salida;
       }
-      function montar({ industriales = [], hasta = null } = {}) {
+      var claveNombre = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "");
+      function mismoEmisor(a, b) {
+        const x = claveNombre(a);
+        const y = claveNombre(b);
+        if (!x || !y) return false;
+        const [c, l] = x.length <= y.length ? [x, y] : [y, x];
+        return c === l || c.length >= 4 && l.startsWith(c);
+      }
+      var esPendiente = (t) => t.importeMes == null || /pendiente de contrastar/i.test(String(t.nota || ""));
+      var docDe = (t) => ({ numero: t.numero || "", importe: Number(t.importeMes) || 0, aOrigen: t.aOrigen == null ? null : Number(t.aOrigen), fichero: t.fichero || "", nota: t.nota || "" });
+      function sumarTotal(meses, t) {
+        let m = meses.find((x) => x.periodo === t.mes);
+        if (m && !m.soloTotal) return;
+        if (!m) {
+          m = { periodo: t.mes, numero: t.numero || "\u2014", importe: 0, soloTotal: true, pendiente: false, docs: [] };
+          meses.push(m);
+        } else m.numero = "\u2014";
+        m.importe = r2(m.importe + (Number(t.importeMes) || 0));
+        m.pendiente = m.pendiente || esPendiente(t);
+        m.docs.push(docDe(t));
+      }
+      function conTotales(industriales, totales, fuera) {
+        const lista = industriales.map((i) => ({ ...i, meses: [...i.meses || []] }));
+        for (const t of (totales || []).filter((x) => x.sentido === "industrial")) {
+          let i = lista.find((x) => claveNombre(x.nombre) === claveNombre(t.emisor)) || lista.find((x) => mismoEmisor(x.nombre, t.emisor));
+          if (!i) {
+            i = { id: `total:${claveNombre(t.emisor)}`, nombre: t.emisor, oficio: null, meses: [] };
+            lista.push(i);
+          }
+          sumarTotal(i.meses, t);
+        }
+        for (const e of fuera && fuera.porEmisor || []) {
+          for (const mes of Object.keys(e.meses)) {
+            const i = lista.find((x) => mismoEmisor(x.nombre, e.emisor) && x.meses.some((m) => m.periodo === mes));
+            if (i) i.meses = i.meses.map((m) => m.periodo === mes ? { ...m, sinPartida: e.meses[mes] } : m);
+          }
+        }
+        return lista;
+      }
+      function cliente(totales, hasta) {
+        const fases = /* @__PURE__ */ new Map();
+        for (const t of (totales || []).filter((x) => x.sentido === "cliente")) {
+          const meses = fases.get(t.fase || "") || [];
+          fases.set(t.fase || "", meses);
+          sumarTotal(meses, t);
+        }
+        return [...fases.keys()].sort().map((fase) => {
+          const miniaturas = miniaturasDe(fases.get(fase), hasta);
+          const hojas = miniaturas.filter((m) => m.tipo === "hoja");
+          return { id: `cliente:${fase}`, fase, miniaturas, hojas: hojas.length, total: r2(hojas.reduce((a, m) => a + m.importe, 0)) };
+        });
+      }
+      function montar({ industriales = [], hasta = null, totales = null, fuera = null } = {}) {
+        if (totales || fuera) industriales = conTotales(industriales, totales, fuera);
         const oficios = [...FAM.GRUPOS_FAMILIA, SIN_OFICIO];
         return oficios.map((o) => {
           const suyos = industriales.filter((i) => (oficios.some((x) => x.id === i.oficio) ? i.oficio : SIN_OFICIO.id) === o.id).map((i) => {
@@ -105373,1084 +105564,419 @@ ${linea}` : linea;
           return { oficio: o.id, nombre: o.nombre, industriales: suyos, hojas: suyos.reduce((a, i) => a + i.hojas, 0), total: r2(suyos.reduce((a, i) => a + i.total, 0)) };
         }).filter((g) => g.industriales.length);
       }
-      module.exports = { rotuloTramo, oficioDe, montar };
+      module.exports = { rotuloTramo, oficioDe, montar, cliente };
     }
   });
 
-  // electron/data/certIndustriales.js
-  var require_certIndustriales2 = __commonJS({
-    "electron/data/certIndustriales.js"(exports, module) {
+  // shared/obra/casarPartidas.js
+  var require_casarPartidas = __commonJS({
+    "shared/obra/casarPartidas.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
-      var CI = require_certIndustriales();
-      var { puede, campoVetado } = require_roles();
-      var { leerImporte } = require_importe();
-      var obraVisible = (repo, sesion, obraId) => obraId ? repo.leer("obras", sesion, obraId) : null;
-      var leerJson = (t) => {
-        try {
-          const v = JSON.parse(t || "{}");
-          return v && typeof v === "object" && !Array.isArray(v) ? v : {};
-        } catch {
-          return {};
+      var r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+      var sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+      var claveDesc = (d) => sinTildes(d).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+      var claveCod = (c) => String(c || "").toUpperCase().replace(/\s+/g, "");
+      var claveEmisor = (e) => sinTildes(e).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/).filter((p, i) => i === 0 || !/^\d+$/.test(p)).slice(0, 2).join(" ");
+      var claveUd = (u) => sinTildes(u).toLowerCase().replace(/²/g, "2").replace(/[^a-z0-9]/g, "").replace(/^ml$/, "m").replace(/^(u|ud|uds|un|und|unidad|unidades)$/, "ud");
+      var claveSub = (l) => `${l.fase || ""}|${claveEmisor(l.emisor)}|${claveCod(l.codigo) || claveDesc(l.descripcion)}`;
+      var dentro = (m, desde, hasta) => (!desde || m >= desde) && (!hasta || m <= hasta);
+      function sumarMeses(dest, meses, desde, hasta) {
+        for (const [m, x] of Object.entries(meses || {})) {
+          if (!dentro(m, desde, hasta) || !x) continue;
+          const a = dest[m] || (dest[m] = { q: 0, v: 0 });
+          a.q += Number(x.q) || 0;
+          a.v += Number(x.v) || 0;
         }
-      };
-      var mesDeHoy = () => require_fecha().hoyLocal().slice(0, 7);
-      var esMes = (p) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(p || ""));
-      var puedeEditar = (sesion) => puede(sesion.rol, "certificaciones", "editar");
-      var puedeEmitir = (sesion, obra) => puedeEditar(sesion) && (require_jefesObra().esJefeDeObra(obra, sesion.personaId) || sesion.rol === "administrador");
-      var puedeAprobar = (sesion, obra) => !campoVetado(sesion.rol, "precioProveedor") && (puedeEditar(sesion) && require_jefesObra().esJefeDeObra(obra, sesion.personaId) || puede(sesion.rol, "certificaciones", "aprobar") || sesion.rol === "administrador");
-      var verboAprobar = (sesion) => puede(sesion.rol, "certificaciones", "aprobar") ? "aprobar" : "editar";
-      var hoyCi = () => require_fecha().hoyLocal();
-      var SIN_PRECIOS = "Tu rol no ve los precios de proveedor: las certificaciones de los industriales no son para ti.";
-      function nombrePersona(db, id) {
-        if (!id) return null;
-        const p = db.prepare("SELECT id, nombre FROM personas WHERE id = ?").get(id);
-        return p || null;
       }
-      function pedidosDe(db, obraId) {
-        return db.prepare(`SELECT id, codigo, titulo, lineas, proveedorId, numPedidoProveedor, importe FROM pedidosCompra
-    WHERE obraId = ? AND proveedorId IS NOT NULL AND fechaAnulacion IS NULL ORDER BY codigo`).all(obraId);
-      }
-      function hojaDelMes(pedido, certs, periodo) {
-        const suyas = certs.filter((c) => c.pedidoId === pedido.id).sort((a, b) => a.periodo.localeCompare(b.periodo));
-        const delMes = suyas.find((c) => c.periodo === periodo) || null;
-        const antes = suyas.filter((c) => c.periodo < periodo);
-        const previa = antes.filter((c) => c.estado === "emitida").pop() || null;
-        const sinEmitir = antes.filter((c) => c.estado !== "emitida");
-        const precios = { ...leerJson(previa && previa.precios), ...leerJson(delMes && delMes.precios) };
-        const conAlcance = antes.filter((c) => c.alcances).pop() || null;
-        const alcances = { ...leerJson(conAlcance && conAlcance.alcances), ...leerJson(delMes && delMes.alcances) };
-        const extrasAnterior = antes.filter((c) => c.estado === "emitida").reduce((a, c) => a + CI.extras(c.extras).filter((e) => e.aceptada).reduce((b, e) => b + e.importe, 0), 0);
-        const horasDe = (f) => antes.filter((c) => c.estado === "emitida").reduce((a, c) => a + CI.extras(c.extras).filter((e) => e.aceptada && e.horas !== null).reduce((b, e) => b + f(e), 0), 0);
-        const horasAnterior = horasDe((e) => e.horas);
-        const horasImporteAnterior = horasDe((e) => e.importe);
-        const anterior = previa ? leerJson(previa.origen) : leerJson(delMes && delMes.anteriorInicial);
-        const hoja = CI.calcularHoja({
-          pedido,
-          origen: leerJson(delMes && delMes.origen),
-          anterior,
-          precios,
-          alcances,
-          extras: delMes && delMes.extras,
-          extrasAnterior,
-          horasAnterior,
-          horasImporteAnterior
-        });
-        hoja.cert = delMes;
-        hoja.numeroPedido = delMes ? delMes.numero : antes.filter((c) => c.estado === "emitida").length + 1;
-        if (sinEmitir.length) hoja.avisos.unshift({ texto: `El pedido tiene sin emitir la de ${sinEmitir.map((c) => CI.nombreMes(c.periodo).toLowerCase()).join(", ")}: no cuenta como anterior.` });
-        return hoja;
-      }
-      function panel(repo, sesion, obraId, periodo = null) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return null;
-        if (campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: SIN_PRECIOS };
-        const mes = esMes(periodo) ? periodo : mesDeHoy();
-        const db = repo.db;
-        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId], orden: "periodo" });
-        const pedidos = pedidosDe(db, obraId);
-        const provs = new Map(db.prepare("SELECT id, nombre, razonSocial, cif FROM proveedores").all().map((p) => [p.id, p]));
-        const contra = contradictoriosDe(repo, sesion, obraId);
-        const eqs = repo.listar("certSubEquivalencias", sesion, { condicion: "obraId = ?", params: [obraId], orden: "codigoSub" });
-        const clases = require_claseEmpresa2().clasesDeObra(db, obraId);
-        const porProv = /* @__PURE__ */ new Map();
-        for (const p of pedidos) {
-          if (!porProv.has(p.proveedorId)) porProv.set(p.proveedorId, []);
-          const h = hojaDelMes(p, certs, mes);
-          marcarContradictorios(h, contra);
-          porProv.get(p.proveedorId).push(h);
-        }
-        const industriales = [...porProv.entries()].map(([proveedorId, hojas]) => {
-          const deEl = certs.filter((c) => c.proveedorId === proveedorId);
-          const delMes = hojas.filter((h) => h.cert);
-          const meses2 = new Set(deEl.filter((c) => c.periodo < mes && c.estado === "emitida").map((c) => c.periodo));
-          const ultima = deEl.slice().sort((a, b) => b.periodo.localeCompare(a.periodo))[0] || null;
-          const ref = delMes[0] && delMes[0].cert || ultima;
-          const firmada = delMes.find((h) => h.cert.estado === "emitida");
-          const cl = clases.get(proveedorId) || { clase: "porConfirmar", texto: "Por confirmar", motivos: [] };
-          return {
-            proveedor: provs.get(proveedorId) || { id: proveedorId, nombre: "\xBF?" },
-            clase: cl.clase,
-            claseTexto: cl.texto,
-            claseMotivos: cl.motivos,
-            numero: meses2.size + 1,
-            hojas,
-            resumen: CI.resumen(hojas),
-            resumenMes: CI.resumen(delMes),
-            estado: !delMes.length ? "sin" : delMes.every((h) => h.cert.estado === "emitida") ? "emitida" : "borrador",
-            retencion: ref ? Number(ref.retencion) || 0 : 0,
-            iva: ref ? ref.iva || "isp" : "isp",
-            descuentos: CI.descuentos(ref && ref.descuentos),
-            seguimiento: estadoSeguimiento(delMes),
-            equivalencias: eqs.filter((e) => e.proveedorId === proveedorId),
-            contradictorios: contra.filter((x) => x.proveedorId === proveedorId),
-            firma: firmada ? { ...nombrePersona(db, firmada.cert.firmadaPor) || {}, fecha: firmada.cert.firmadaEn } : null,
-            avisos: hojas.flatMap((h) => h.avisos.map((a) => ({ ...a, pedido: h.pedido.codigo })))
+      var totalDe = (meses) => Object.values(meses).reduce((s, x) => ({ q: s.q + x.q, v: s.v + x.v }), { q: 0, v: 0 });
+      function casar({ cliente = [], subcontratas = [], enlaces = [], desde = null, hasta = null } = {}) {
+        const partidas = [];
+        const porCod = /* @__PURE__ */ new Map();
+        const porDesc = /* @__PURE__ */ new Map();
+        const nueva = (l, conCliente) => {
+          const p = {
+            clave: `${l.fase || ""}|${claveCod(l.codigo) || claveDesc(l.descripcion)}`,
+            fase: l.fase || "",
+            codigo: l.codigo || "",
+            descripcion: l.descripcion || "",
+            unidad: l.unidad || "",
+            precioCliente: Number(l.precio) || 0,
+            conCliente,
+            cliente: { meses: {}, origenes: [] },
+            subs: /* @__PURE__ */ new Map()
           };
-        }).sort((a, b) => String(a.proveedor.nombre).localeCompare(String(b.proveedor.nombre), "es"));
-        const meses = [.../* @__PURE__ */ new Set([mesDeHoy(), mes, ...certs.map((c) => c.periodo)])].sort().reverse();
-        const sinAprobar = CI.sinAprobar(certs, hoyCi()).map(({ cert, dias, desde }) => ({
-          certId: cert.id,
-          proveedorId: cert.proveedorId,
-          proveedor: (provs.get(cert.proveedorId) || {}).nombre || "\xBF?",
-          periodo: cert.periodo,
-          numero: cert.numero,
-          pedido: (pedidos.find((p) => p.id === cert.pedidoId) || {}).codigo || "",
-          seguimiento: cert.seguimiento || null,
-          dias,
-          desde
-        }));
-        return {
-          ok: true,
-          obra: { id: obra.id, codigo: obra.codigo, nombre: obra.nombre, estado: obra.estado },
-          periodo: mes,
-          meses,
-          industriales,
-          nCertificaciones: certs.length,
-          jefeObra: nombrePersona(db, obra.jefeObraId),
-          puedeEditar: puedeEditar(sesion) && obra.estado !== "cerrada",
-          puedeEmitir: puedeEmitir(sesion, obra) && obra.estado !== "cerrada",
-          puedeAprobar: puedeAprobar(sesion, obra),
-          sinAprobar,
-          contradictoriosPendientes: contra.filter((x) => x.estado === "pendiente").length
+          partidas.push(p);
+          return p;
         };
-      }
-      function miniaturas(repo, sesion, obraId) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return null;
-        if (campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: SIN_PRECIOS };
-        const MIN = require_miniaturasCert();
-        const db = repo.db;
-        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId], orden: "periodo" });
-        const pedidos = pedidosDe(db, obraId);
-        const provs = new Map(db.prepare("SELECT id, nombre, familias FROM proveedores").all().map((p) => [p.id, p]));
-        const catalogo = require_familias().catalogoFamilias(repo.listar("familiasCompra", sesion));
-        const clases = require_claseEmpresa2().clasesDeObra(db, obraId);
-        const industriales = [...new Set(pedidos.map((p) => p.proveedorId))].map((proveedorId) => {
-          const suyos = pedidos.filter((p) => p.proveedorId === proveedorId);
-          const deEl = certs.filter((c) => suyos.some((p) => p.id === c.pedidoId));
-          const periodos = [...new Set(deEl.map((c) => c.periodo))].sort();
-          const prov = provs.get(proveedorId) || { nombre: "\xBF?" };
-          return {
-            id: proveedorId,
-            nombre: prov.nombre,
-            oficio: MIN.oficioDe(prov.familias, catalogo),
-            claseTexto: (clases.get(proveedorId) || {}).texto || "",
-            meses: periodos.map((periodo, i) => {
-              const hojas = suyos.map((p) => hojaDelMes(p, certs, periodo)).filter((h) => h.cert);
-              return {
-                periodo,
-                numero: i + 1,
-                importe: CI.resumen(hojas).total.mes,
-                estado: hojas.every((h) => h.cert.estado === "emitida") ? "emitida" : "borrador",
-                seguimiento: estadoSeguimiento(hojas),
-                lineas: hojas.reduce((a, h) => a + h.filas.filter((f) => f.mes).length, 0)
-              };
-            })
-          };
-        });
-        const hasta = certs.map((c) => c.periodo).sort().pop() || null;
-        return { ok: true, hasta, grupos: MIN.montar({ industriales, hasta }) };
-      }
-      function estadoSeguimiento(hojasDelMes) {
-        const conCert = hojasDelMes.filter((h) => h.cert);
-        if (!conCert.length) return null;
-        const S = CI.SEGUIMIENTOS;
-        if (conCert.some((h) => h.cert.seguimiento === "rechazada")) return "rechazada";
-        if (!conCert.every((h) => S[h.cert.seguimiento])) return null;
-        return conCert.map((h) => h.cert.seguimiento).sort((a, b) => S[a].orden - S[b].orden)[0];
-      }
-      function pedidoDeLaObra(repo, obraId, pedidoId) {
-        return pedidosDe(repo.db, obraId).find((p) => p.id === pedidoId) || null;
-      }
-      function guardar(repo, sesion, obraId, pedidoId, periodo, cambios = []) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return { ok: false, error: "No se encuentra la obra." };
-        if (!puedeEditar(sesion) || campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los industriales." };
-        if (obra.estado === "cerrada") return { ok: false, error: "La obra est\xE1 cerrada: ya no se certifica." };
-        if (!esMes(periodo)) return { ok: false, error: "El mes va como AAAA-MM." };
-        const pedido = pedidoDeLaObra(repo, obraId, pedidoId);
-        if (!pedido) return { ok: false, error: "El pedido no es de esta obra, est\xE1 anulado o no tiene industrial." };
-        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId] });
-        const hoja = hojaDelMes(pedido, certs, periodo);
-        if (hoja.cert && hoja.cert.estado === "emitida") return { ok: false, error: `La del pedido ${pedido.codigo} de ${CI.nombreMes(periodo).toLowerCase()} ya est\xE1 emitida y firmada.` };
-        if (certs.some((c) => c.pedidoId === pedidoId && c.periodo > periodo && c.estado === "emitida")) {
-          return { ok: false, error: "Ese pedido ya tiene emitida una certificaci\xF3n de un mes posterior." };
-        }
-        const origen = leerJson(hoja.cert && hoja.cert.origen);
-        const precios = leerJson(hoja.cert && hoja.cert.precios);
-        const alcances = leerJson(hoja.cert && hoja.cert.alcances);
-        const claves = new Set(hoja.filas.map((f) => f.clave));
-        const anterior = new Map(hoja.filas.map((f) => [f.clave, f.anterior]));
-        const num = (v) => {
-          const n = leerImporte(v);
-          return n === null ? NaN : n;
+        const apuntar = (p, l) => {
+          if (l.codigo && !porCod.has(`${p.fase}|${claveCod(l.codigo)}`)) porCod.set(`${p.fase}|${claveCod(l.codigo)}`, p);
+          if (l.descripcion && !porDesc.has(`${p.fase}|${claveDesc(l.descripcion)}`)) porDesc.set(`${p.fase}|${claveDesc(l.descripcion)}`, p);
         };
-        for (const c of Array.isArray(cambios) ? cambios : []) {
-          if (!c || !claves.has(c.clave)) return { ok: false, error: "Una l\xEDnea no es del pedido." };
-          if ("alcance" in c) {
-            const a = c.alcance === null || c.alcance === "" ? null : CI.alcance(c.alcance);
-            if (c.alcance && !a) return { ok: false, error: "El alcance es suministro, montaje o ambos." };
-            if (a) alcances[c.clave] = a;
-            else delete alcances[c.clave];
-          }
-          for (const k of ["origen", "mes", "precio"]) {
-            if (!(k in c)) continue;
-            const vacio = c[k] === null || c[k] === void 0 || String(c[k]).trim() === "";
-            const n = vacio ? null : num(c[k]);
-            if (!vacio && Number.isNaN(n)) return { ok: false, error: `No se entiende \xAB${c[k]}\xBB.` };
-            if (k === "precio") {
-              if (vacio) delete precios[c.clave];
-              else if (n < 0) return { ok: false, error: "El precio no puede ser negativo." };
-              else precios[c.clave] = n;
-            } else if (vacio) delete origen[c.clave];
-            else origen[c.clave] = k === "mes" ? Math.round((anterior.get(c.clave) + n) * 1e6) / 1e6 : n;
-          }
+        for (const l of cliente) {
+          const p = l.codigo && porCod.get(`${l.fase || ""}|${claveCod(l.codigo)}`) || !l.codigo && porDesc.get(`${l.fase || ""}|${claveDesc(l.descripcion)}`) || nueva(l, true);
+          apuntar(p, l);
+          sumarMeses(p.cliente.meses, l.meses, desde, hasta);
+          if (l.origen) p.cliente.origenes.push(l.origen);
         }
-        const datos = { origen: JSON.stringify(origen), precios: JSON.stringify(precios), alcances: Object.keys(alcances).length ? JSON.stringify(alcances) : null };
-        if (hoja.cert) {
-          repo.modificar("certIndustriales", sesion, hoja.cert.id, datos);
-          sincronizarContradictorios(repo, sesion, obraId, pedido, periodo);
-          return { ok: true, id: hoja.cert.id };
-        }
-        const suyas = certs.filter((c) => c.proveedorId === pedido.proveedorId).sort((a, b) => (a.periodo === periodo ? -1 : 0) - (b.periodo === periodo ? -1 : 0) || b.periodo.localeCompare(a.periodo));
-        const ref = suyas[0];
-        const id = repo.crear("certIndustriales", sesion, {
-          obraId,
-          pedidoId,
-          proveedorId: pedido.proveedorId,
-          periodo,
-          numero: hoja.numeroPedido,
-          estado: "borrador",
-          ...datos,
-          retencion: ref ? Number(ref.retencion) || 0 : 0,
-          iva: ref ? ref.iva || "isp" : "isp",
-          creadoPor: sesion.personaId
-        }, { verbo: "editar" });
-        sincronizarContradictorios(repo, sesion, obraId, pedido, periodo);
-        return { ok: true, id };
-      }
-      function guardarExtras(repo, sesion, obraId, pedidoId, periodo, extras = []) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return { ok: false, error: "No se encuentra la obra." };
-        if (!puedeEditar(sesion) || campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los subcontratistas." };
-        if (obra.estado === "cerrada") return { ok: false, error: "La obra est\xE1 cerrada: ya no se certifica." };
-        if (!esMes(periodo)) return { ok: false, error: "El mes va como AAAA-MM." };
-        const pedido = pedidoDeLaObra(repo, obraId, pedidoId);
-        if (!pedido) return { ok: false, error: "El pedido no es de esta obra, est\xE1 anulado o no tiene subcontrata." };
-        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId] });
-        const hoja = hojaDelMes(pedido, certs, periodo);
-        if (hoja.cert && hoja.cert.estado === "emitida") return { ok: false, error: "Esa certificaci\xF3n ya est\xE1 emitida y firmada." };
-        const num = (v) => v === null || v === void 0 || String(v).trim() === "" ? null : leerImporte(v) ?? NaN;
-        const limpias = [];
-        for (const e of Array.isArray(extras) ? extras : []) {
-          const campos = { horas: num(e.horas), precioHora: num(e.precioHora), cantidad: num(e.cantidad), precio: num(e.precio), importe: num(e.importe) };
-          if (Object.values(campos).some((v) => v !== null && !Number.isFinite(v))) return { ok: false, error: "Una l\xEDnea de extras tiene un n\xFAmero que no se entiende." };
-          limpias.push({ tipo: e.tipo === "extra" ? "extra" : "horas", concepto: String(e.concepto || "").trim(), parte: e.parte ? String(e.parte) : "", ...campos, aceptada: e.aceptada !== false });
-        }
-        const datos = { extras: JSON.stringify(limpias) };
-        if (hoja.cert) {
-          repo.modificar("certIndustriales", sesion, hoja.cert.id, datos);
-          return { ok: true, id: hoja.cert.id };
-        }
-        const ref = certs.filter((c) => c.proveedorId === pedido.proveedorId).sort((a, b) => b.periodo.localeCompare(a.periodo))[0];
-        const id = repo.crear("certIndustriales", sesion, {
-          obraId,
-          pedidoId,
-          proveedorId: pedido.proveedorId,
-          periodo,
-          numero: hoja.numeroPedido,
-          estado: "borrador",
-          origen: "{}",
-          precios: "{}",
-          ...datos,
-          retencion: ref ? Number(ref.retencion) || 0 : 0,
-          iva: ref ? ref.iva || "isp" : "isp",
-          creadoPor: sesion.personaId
-        }, { verbo: "editar" });
-        return { ok: true, id };
-      }
-      function condiciones(repo, sesion, obraId, proveedorId, periodo, { retencion = void 0, iva = void 0, descuentos = void 0 } = {}) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return { ok: false, error: "No se encuentra la obra." };
-        if (!puedeEditar(sesion)) return { ok: false, error: "Tu rol no puede certificar a los industriales." };
-        const cambios = {};
-        if (retencion !== void 0) {
-          const r = Number(String(retencion).replace(",", "."));
-          if (!Number.isFinite(r) || r < 0 || r > 20) return { ok: false, error: "La retenci\xF3n va de 0 a 20 %." };
-          cambios.retencion = r;
-        }
-        if (iva !== void 0) {
-          if (!CI.IVAS[String(iva)]) return { ok: false, error: "IVA: inversi\xF3n del sujeto pasivo, 21, 10 o exenta." };
-          cambios.iva = String(iva);
-        }
-        if (descuentos !== void 0) {
-          const lista = (Array.isArray(descuentos) ? descuentos : []).map((d) => ({
-            concepto: String(d && d.concepto || "").trim(),
-            importe: typeof (d && d.importe) === "number" ? d.importe : Number(String((d && d.importe) ?? "").replace(/\./g, "").replace(",", "."))
-          }));
-          if (lista.some((d) => !Number.isFinite(d.importe) || d.importe < 0)) return { ok: false, error: "Un descuento no tiene un importe v\xE1lido." };
-          cambios.descuentos = JSON.stringify(CI.descuentos(lista));
-        }
-        const abiertas = repo.listar("certIndustriales", sesion, { condicion: "obraId = ? AND proveedorId = ? AND periodo = ? AND estado = ?", params: [obraId, proveedorId, periodo, "borrador"] });
-        if (!abiertas.length) return { ok: false, error: "Mide algo de alg\xFAn pedido este mes antes de poner la retenci\xF3n o el IVA." };
-        for (const c of abiertas) repo.modificar("certIndustriales", sesion, c.id, cambios);
-        return { ok: true };
-      }
-      function emitir(repo, sesion, obraId, proveedorId, periodo) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return { ok: false, error: "No se encuentra la obra." };
-        if (!puedeEmitir(sesion, obra)) return { ok: false, error: "La emite y la firma el jefe de obra de esta obra." };
-        const p = panel(repo, sesion, obraId, periodo);
-        const ind = p && p.industriales && p.industriales.find((i) => i.proveedor.id === proveedorId);
-        if (!ind) return { ok: false, error: "No se encuentra el industrial en esta obra." };
-        const abiertas = ind.hojas.filter((h) => h.cert && h.cert.estado === "borrador");
-        if (!abiertas.length) return { ok: false, error: "No hay nada en borrador de este industrial este mes." };
-        for (const h of abiertas) {
-          if (h.avisos.some((a) => /sin emitir/.test(a.texto))) return { ok: false, error: `El pedido ${h.pedido.codigo} tiene un mes anterior sin emitir: em\xEDtelo antes.` };
-          const sinPrecio = h.filas.find((f) => f.precio === null && f.origen);
-          if (sinPrecio) return { ok: false, error: `Pedido ${h.pedido.codigo}, l\xEDnea ${sinPrecio.pos}: certificada y sin precio.` };
-          const contra = h.filas.find((f) => f.contradictorio && f.contradictorio.estado === "pendiente");
-          if (contra) return { ok: false, error: `Pedido ${h.pedido.codigo}, l\xEDnea ${contra.pos}: precio contradictorio (${contra.precio} frente a ${contra.precioContrato} del contrato) pendiente de aprobar o rechazar.` };
-        }
-        const firmante = require_jefesObra().esJefeDeObra(obra, sesion.personaId) ? sesion.personaId : obra.jefeObraId || sesion.personaId;
-        const ahora = (/* @__PURE__ */ new Date()).toISOString();
-        for (const h of abiertas) repo.modificar("certIndustriales", sesion, h.cert.id, { estado: "emitida", firmadaPor: firmante, firmadaEn: ahora });
-        return { ok: true, hojas: abiertas.length };
-      }
-      function reabrir(repo, sesion, obraId, proveedorId, periodo) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return { ok: false, error: "No se encuentra la obra." };
-        if (!puedeEmitir(sesion, obra)) return { ok: false, error: "La reabre el jefe de obra de esta obra." };
-        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ? AND proveedorId = ?", params: [obraId, proveedorId] });
-        const delMes = certs.filter((c) => c.periodo === periodo && c.estado === "emitida");
-        if (!delMes.length) return { ok: false, error: "No hay nada emitido de ese mes." };
-        if (certs.some((c) => c.periodo > periodo && delMes.some((d) => d.pedidoId === c.pedidoId))) return { ok: false, error: "Hay meses posteriores certificados: no se puede reabrir." };
-        for (const c of delMes) repo.modificar("certIndustriales", sesion, c.id, { estado: "borrador", firmadaPor: null, firmadaEn: null, seguimiento: null, seguimientoEn: null });
-        return { ok: true };
-      }
-      function documento(repo, sesion, obraId, proveedorId, periodo) {
-        const p = panel(repo, sesion, obraId, periodo);
-        if (!p || p.ok === false) return null;
-        const ind = p.industriales.find((i) => i.proveedor.id === proveedorId);
-        if (!ind) return null;
-        const hojas = ind.hojas.filter((h) => h.cert);
-        if (!hojas.length) return null;
-        const obra = repo.db.prepare("SELECT id, codigo, nombre, proyectoId FROM obras WHERE id = ?").get(obraId);
-        const proyecto = obra.proyectoId ? (repo.db.prepare("SELECT nombre FROM proyectos WHERE id = ?").get(obra.proyectoId) || {}).nombre : "";
-        const prov = repo.db.prepare("SELECT id, nombre, razonSocial, cif FROM proveedores WHERE id = ?").get(proveedorId) || ind.proveedor;
-        return {
-          obra,
-          proyecto: proyecto || "",
-          proveedor: prov,
-          periodo: p.periodo,
-          numero: ind.numero,
-          hojas,
-          retencion: ind.retencion,
-          iva: ind.iva,
-          descuentos: ind.descuentos,
-          borrador: ind.estado !== "emitida",
-          firmante: ind.firma
+        const porClave = new Map(partidas.map((p) => [p.clave, p]));
+        const fundida = /* @__PURE__ */ new Map();
+        const fin = (p) => {
+          while (p && fundida.has(p)) p = fundida.get(p);
+          return p;
         };
-      }
-      function documentosDelMes(repo, sesion, obraId, periodo) {
-        const p = panel(repo, sesion, obraId, periodo);
-        if (!p || p.ok === false) return [];
-        return p.industriales.map((i) => documento(repo, sesion, obraId, i.proveedor.id, p.periodo)).filter(Boolean);
-      }
-      function seguimiento(repo, sesion, obraId, proveedorId, periodo, valor) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return { ok: false, error: "No se encuentra la obra." };
-        if (campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los subcontratistas." };
-        const S = CI.SEGUIMIENTOS;
-        if (valor !== null && !S[valor]) return { ok: false, error: `El seguimiento es uno de: ${Object.values(S).map((x) => x.texto.toLowerCase()).join(", ")}.` };
-        const def = valor ? S[valor] : null;
-        if (def && def.aprueba ? !puedeAprobar(sesion, obra) : !puedeEditar(sesion)) {
-          return { ok: false, error: def && def.aprueba ? `\xAB${def.texto}\xBB lo decide el jefe de obra o quien aprueba certificaciones.` : "Tu rol no puede certificar a los subcontratistas." };
+        const manual = /* @__PURE__ */ new Map();
+        for (const e of enlaces || []) {
+          const p = porClave.get(e.claveCliente);
+          if (!p) continue;
+          const a = manual.get(e.claveSub) || [];
+          if (!a.includes(p)) a.push(p);
+          manual.set(e.claveSub, a);
         }
-        const delMes = repo.listar("certIndustriales", sesion, { condicion: "obraId = ? AND proveedorId = ? AND periodo = ?", params: [obraId, proveedorId, periodo] });
-        if (!delMes.length) return { ok: false, error: "Esa subcontrata no tiene certificaci\xF3n ese mes." };
-        const objetivo = def && def.soloEmitida ? delMes.filter((c) => c.estado === "emitida") : delMes;
-        if (def && def.soloEmitida && (!objetivo.length || objetivo.length < delMes.length)) {
-          return { ok: false, error: `Solo se marca \xAB${def.texto.toLowerCase()}\xBB una certificaci\xF3n emitida y firmada.` };
-        }
-        if (valor === "coupa" && objetivo.some((c) => !CI.aprobada(c.seguimiento))) return { ok: false, error: "A Coupa se sube una certificaci\xF3n ya aprobada." };
-        if (valor === "aprobada") {
-          const ids = new Set(objetivo.map((c) => c.pedidoId));
-          const pend = contradictoriosDe(repo, sesion, obraId).filter((x) => x.estado === "pendiente" && ids.has(x.pedidoId));
-          if (pend.length) return { ok: false, error: `Hay ${pend.length === 1 ? "un precio contradictorio pendiente" : `${pend.length} precios contradictorios pendientes`}: apru\xE9balos o rech\xE1zalos antes.` };
-        }
-        const ahora = (/* @__PURE__ */ new Date()).toISOString();
-        const verbo = def && def.aprueba ? verboAprobar(sesion) : "editar";
-        for (const c of objetivo) {
-          let hist = [];
-          try {
-            hist = JSON.parse(c.historialSeguimiento || "[]");
-          } catch {
-            hist = [];
-          }
-          if (!Array.isArray(hist)) hist = [];
-          hist.push({ estado: valor, en: ahora, por: sesion.personaId || null });
-          repo.modificar("certIndustriales", sesion, c.id, { seguimiento: valor, seguimientoEn: valor ? ahora : null, historialSeguimiento: JSON.stringify(hist) }, { verbo });
-        }
-        return { ok: true };
-      }
-      var mismoPrecio = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-6;
-      function contradictoriosDe(repo, sesion, obraId) {
-        return repo.listar("certSubContradictorios", sesion, { condicion: "obraId = ?", params: [obraId], orden: "creadoEn" }).sort((a, b) => (a.estado === "pendiente" ? 0 : 1) - (b.estado === "pendiente" ? 0 : 1));
-      }
-      function marcarContradictorios(hoja, contra) {
-        for (const f of hoja.filas) {
-          if (f.precioContrato === null || f.precio === null || mismoPrecio(f.precio, f.precioContrato)) {
-            f.contradictorio = null;
-            continue;
-          }
-          const suyos = contra.filter((x) => x.pedidoId === hoja.pedido.id && x.clave === f.clave && mismoPrecio(x.precioCertificado, f.precio));
-          f.contradictorio = suyos.find((x) => x.estado === "pendiente") || suyos.find((x) => x.estado === "aprobado") || suyos.pop() || null;
-        }
-        return hoja;
-      }
-      function sincronizarContradictorios(repo, sesion, obraId, pedido, periodo) {
-        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId] });
-        const hoja = hojaDelMes(pedido, certs, periodo);
-        if (!hoja.cert) return [];
-        const todos = contradictoriosDe(repo, sesion, obraId).filter((x) => x.pedidoId === pedido.id);
-        const nuevos = [];
-        for (const f of hoja.filas) {
-          const deLinea = todos.filter((x) => x.clave === f.clave);
-          const contradice = f.precioContrato !== null && f.precio !== null && !mismoPrecio(f.precio, f.precioContrato);
-          for (const x of deLinea.filter((y) => y.estado === "pendiente" && y.certId === hoja.cert.id && (!contradice || !mismoPrecio(y.precioCertificado, f.precio)))) {
-            repo.borrar("certSubContradictorios", sesion, x.id, { verbo: "editar" });
-          }
-          if (!contradice) continue;
-          if (deLinea.some((y) => (y.estado === "aprobado" || y.estado === "pendiente") && mismoPrecio(y.precioCertificado, f.precio))) continue;
-          nuevos.push(repo.crear("certSubContradictorios", sesion, {
-            obraId,
-            certId: hoja.cert.id,
-            pedidoId: pedido.id,
-            proveedorId: pedido.proveedorId,
-            periodo,
-            clave: f.clave,
-            codigo: f.codigo || null,
-            descripcion: f.descripcion || null,
-            precioContrato: f.precioContrato,
-            precioCertificado: f.precio,
-            estado: "pendiente",
-            creadoPor: sesion.personaId || null
-          }, { verbo: "editar" }));
-        }
-        return nuevos;
-      }
-      function resolverContradictorio(repo, sesion, id, decision, motivo = "") {
-        const x = repo.leer("certSubContradictorios", sesion, id);
-        if (!x) return { ok: false, error: "No se encuentra el precio contradictorio." };
-        const obra = obraVisible(repo, sesion, x.obraId);
-        if (!obra) return { ok: false, error: "No se encuentra la obra." };
-        if (!puedeAprobar(sesion, obra)) return { ok: false, error: "Un precio contradictorio lo aprueba o lo rechaza el jefe de obra o quien aprueba certificaciones." };
-        if (decision !== "aprobado" && decision !== "rechazado") return { ok: false, error: "Se aprueba o se rechaza." };
-        if (x.estado !== "pendiente") return { ok: false, error: `Ya est\xE1 ${x.estado}.` };
-        const verbo = verboAprobar(sesion);
-        if (decision === "rechazado") {
-          const cert = x.certId ? repo.leer("certIndustriales", sesion, x.certId) : null;
-          if (cert && cert.estado === "emitida") return { ok: false, error: "La certificaci\xF3n ya est\xE1 emitida: re\xE1brela para rechazar el precio." };
-          if (cert) {
-            const precios = leerJson(cert.precios);
-            precios[x.clave] = x.precioContrato;
-            repo.modificar("certIndustriales", sesion, cert.id, { precios: JSON.stringify(precios) }, { verbo });
+        for (const ps of manual.values()) {
+          const d = fin(ps[0]);
+          for (const o0 of ps.slice(1)) {
+            const o = fin(o0);
+            if (o === d) continue;
+            if (!d.agrupa) d.agrupa = [{ clave: d.clave, codigo: d.codigo, descripcion: d.descripcion }];
+            d.agrupa.push(...o.agrupa || [{ clave: o.clave, codigo: o.codigo, descripcion: o.descripcion }]);
+            sumarMeses(d.cliente.meses, o.cliente.meses);
+            d.cliente.origenes.push(...o.cliente.origenes);
+            fundida.set(o, d);
+            partidas.splice(partidas.indexOf(o), 1);
           }
         }
-        repo.modificar("certSubContradictorios", sesion, id, {
-          estado: decision,
-          motivo: String(motivo || "").trim() || null,
-          resueltoPor: sesion.personaId || null,
-          resueltoEn: (/* @__PURE__ */ new Date()).toISOString()
-        }, { verbo });
-        return { ok: true };
-      }
-      var normCodigo = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-      function equivalencias(repo, sesion, obraId, proveedorId = null) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return [];
-        return repo.listar("certSubEquivalencias", sesion, {
-          condicion: proveedorId ? "obraId = ? AND proveedorId = ?" : "obraId = ?",
-          params: proveedorId ? [obraId, proveedorId] : [obraId],
-          orden: "codigoSub"
-        });
-      }
-      function guardarEquivalencia(repo, sesion, obraId, { proveedorId, codigoSub, partida, descripcion = null } = {}) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return { ok: false, error: "No se encuentra la obra." };
-        if (!puedeEditar(sesion) || campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los subcontratistas." };
-        const cs = String(codigoSub || "").trim();
-        const pa = String(partida || "").trim();
-        if (!proveedorId || !cs || !pa) return { ok: false, error: "Falta la subcontrata, su c\xF3digo o nuestra partida." };
-        const ya = equivalencias(repo, sesion, obraId, proveedorId).find((e) => normCodigo(e.codigoSub) === normCodigo(cs));
-        const datos = { codigoSub: cs, partida: pa, descripcion: descripcion ? String(descripcion).trim() : null };
-        if (ya) {
-          repo.modificar("certSubEquivalencias", sesion, ya.id, datos);
-          return { ok: true, id: ya.id };
+        const fases = [...new Set(cliente.map((l) => l.fase || ""))];
+        const buscar = (mapa, k, fase) => {
+          if (!k) return null;
+          if (fase) return fin(mapa.get(`${fase}|${k}`)) || null;
+          for (const f of fases) {
+            const p = mapa.get(`${f}|${k}`);
+            if (p) return fin(p);
+          }
+          return null;
+        };
+        for (const l of subcontratas) {
+          const kSub = claveSub(l);
+          let p = manual.has(kSub) ? fin(manual.get(kSub)[0]) : null;
+          let por = "mano";
+          if (!p) {
+            p = buscar(porCod, claveCod(l.codigo), l.fase);
+            por = "codigo";
+          }
+          if (!p) {
+            p = buscar(porDesc, claveDesc(l.descripcion), l.fase);
+            por = "descripcion";
+          }
+          if (!p) {
+            p = nueva(l, false);
+            apuntar(p, l);
+            por = "sinCliente";
+          }
+          const k = `${claveEmisor(l.emisor)}|${por === "codigo" || por === "descripcion" ? "" : kSub}`;
+          const s = p.subs.get(k) || { emisor: l.emisor, codigo: l.codigo || "", descripcion: l.descripcion || "", unidad: l.unidad || "", claveSub: kSub, por, meses: {}, origenes: [] };
+          p.subs.set(k, s);
+          sumarMeses(s.meses, l.meses, desde, hasta);
+          if (l.origen) s.origenes.push(l.origen);
         }
-        const id = repo.crear("certSubEquivalencias", sesion, { obraId, proveedorId, ...datos, creadoPor: sesion.personaId || null }, { verbo: "editar" });
-        return { ok: true, id };
-      }
-      function borrarEquivalencia(repo, sesion, id) {
-        const e = repo.leer("certSubEquivalencias", sesion, id);
-        if (!e) return { ok: false, error: "No se encuentra la equivalencia." };
-        if (!puedeEditar(sesion) || campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los subcontratistas." };
-        repo.borrar("certSubEquivalencias", sesion, id, { verbo: "editar" });
-        return { ok: true };
-      }
-      function mapaEquivalencias(repo, sesion, obraId, proveedorId) {
-        return new Map(repo.listar("certSubEquivalencias", sesion, { condicion: "obraId = ? AND proveedorId = ?", params: [obraId, proveedorId] }).map((e) => [normCodigo(e.codigoSub), e.partida]));
-      }
-      function filaDeLinea(hoja, l, eq) {
-        if (l.pos) return hoja.filas.find((x) => x.pos === Number(l.pos)) || null;
-        const suyo = l.codigoSub ?? l.codigo;
-        if (!suyo) return null;
-        const partida = eq.get(normCodigo(suyo));
-        if (partida) {
-          const f = hoja.filas.find((x) => normCodigo(x.codigo) === normCodigo(partida));
-          if (f) return f;
-        }
-        return hoja.filas.find((x) => normCodigo(x.codigo) === normCodigo(suyo)) || null;
-      }
-      function margen(repo, sesion, obraId, periodo = null) {
-        const p = panel(repo, sesion, obraId, periodo);
-        if (!p || p.ok === false) return p;
-        const db = repo.db;
-        const cliente = db.prepare(`SELECT id, numero, periodo FROM certificaciones WHERE obraId = ? AND estado != 'descartada'
-    AND (periodo IS NULL OR periodo <= ?) ORDER BY numero DESC LIMIT 1`).get(obraId, p.periodo);
-        const venta = /* @__PURE__ */ new Map();
-        if (cliente) {
-          for (const l of db.prepare("SELECT codigo, resumen, aOrigen, precio FROM lineasCertificacion WHERE certificacionId = ?").all(cliente.id)) {
-            const k = String(l.codigo || "").trim();
-            if (!k) continue;
-            const v = venta.get(k) || { codigo: k, resumen: l.resumen || "", venta: 0, coste: 0, subcontratas: /* @__PURE__ */ new Set() };
-            v.venta = require_modelo().euros(v.venta + (Number(l.aOrigen) || 0) * (Number(l.precio) || 0));
-            venta.set(k, v);
-          }
-        }
-        const M = require_modelo();
-        const filas = new Map(venta);
-        for (const ind of p.industriales) {
-          for (const h of ind.hojas) {
-            for (const f of h.filas) {
-              const k = String(f.codigo || "").trim();
-              if (!k || !f.importeOrigen) continue;
-              const v = filas.get(k) || { codigo: k, resumen: f.descripcion || "", venta: 0, coste: 0, subcontratas: /* @__PURE__ */ new Set() };
-              v.coste = M.euros(v.coste + f.importeOrigen);
-              v.subcontratas.add(ind.proveedor.nombre);
-              filas.set(k, v);
-            }
-          }
-        }
-        let costeExtras = 0;
-        for (const ind of p.industriales) for (const h of ind.hojas) costeExtras = M.euros(costeExtras + (h.totales.extras ? h.totales.extras.origen : 0));
-        if (costeExtras) filas.set("ADM/EXT", { codigo: "ADM/EXT", resumen: "Administraci\xF3n por horas y extras fuera de contrato", venta: 0, coste: costeExtras, subcontratas: /* @__PURE__ */ new Set() });
-        const partidas = [...filas.values()].filter((v) => v.venta || v.coste).map((v) => {
-          const enlazada = v.venta > 0;
-          return {
-            codigo: v.codigo,
-            resumen: v.resumen,
-            venta: enlazada ? v.venta : null,
-            coste: v.coste,
-            sinVenta: !enlazada,
-            margen: enlazada ? M.euros(v.venta - v.coste) : null,
-            pctMargen: enlazada ? Math.round((v.venta - v.coste) / v.venta * 1e3) / 10 : null,
-            subcontratas: [...v.subcontratas]
-          };
-        }).sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
-        const sum = (k) => M.euros(partidas.reduce((a, x) => a + (x[k] || 0), 0));
-        const enlazadas = partidas.filter((x) => !x.sinVenta);
-        const total = { venta: sum("venta"), coste: sum("coste"), costeSinVenta: M.euros(partidas.filter((x) => x.sinVenta).reduce((a, x) => a + x.coste, 0)) };
-        total.margen = enlazadas.length ? M.euros(total.venta - enlazadas.reduce((a, x) => a + x.coste, 0)) : null;
-        total.pctMargen = enlazadas.length && total.venta > 0 ? Math.round(total.margen / total.venta * 1e3) / 10 : null;
-        return { ok: true, periodo: p.periodo, certCliente: cliente ? { numero: cliente.numero, periodo: cliente.periodo } : null, partidas, total };
-      }
-      function columnasSubcontrata(db) {
-        const cols = new Set(db.prepare("PRAGMA table_info(pedidosCompra)").all().map((c) => c.name));
-        const r = {};
-        if (cols.has("categoria")) r.categoria = "subcontrata";
-        if (cols.has("tipoProveedor")) r.tipoProveedor = "subcontrata";
-        return r;
-      }
-      function importar(repo, sesion, obraId, datos) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return { ok: false, error: "No se encuentra la obra." };
-        if (!puedeEditar(sesion) || campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los subcontratistas." };
-        if (obra.estado === "cerrada") return { ok: false, error: "La obra est\xE1 cerrada." };
-        const lista = Array.isArray(datos) ? datos : datos && (datos.certificaciones || datos.subcontratas) || null;
-        if (!Array.isArray(lista)) return { ok: false, error: "El JSON no trae \xABcertificaciones\xBB." };
-        const db = repo.db;
-        const norm = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const provs = db.prepare("SELECT id, nombre, razonSocial, cif FROM proveedores").all();
-        const num = leerImporte;
-        const res = { ok: true, creadas: 0, existentes: 0, proveedoresCreados: 0, pedidosMarco: 0, sinCasar: [], avisos: [] };
-        const ordenadas = lista.map((c, i) => ({ c: c || {}, i })).sort((a, b) => String(a.c.periodo || a.c.mes || "").localeCompare(String(b.c.periodo || b.c.mes || "")) || a.i - b.i);
-        for (const { c } of ordenadas) {
-          const quien = c.subcontrata || c.industrial || c.proveedor || "";
-          const F = c.formatoCertIndustriales || null;
-          const periodo = String(c.periodo || c.mes || "");
-          const numero = parseInt(c.numero ?? c.n, 10);
-          const clave = String(c.clave || `${norm(quien)}#${Number.isFinite(numero) ? numero : periodo}`);
-          const etiqueta = `${quien || "\xBF?"} ${Number.isFinite(numero) ? `n\xBA ${numero}` : periodo}`;
-          const administracion = c.administracion && Array.isArray(c.administracion.lineas) ? c.administracion : null;
-          const hayLineas = F && Array.isArray(F.lineasPedido) && F.lineasPedido.length || Array.isArray(c.lineas) && c.lineas.length || administracion || Array.isArray(c.extras) && c.extras.length;
-          if (c.leido === false || !hayLineas) {
-            res.sinCasar.push({ cert: etiqueta, motivo: c.motivoNoLeido || "sin l\xEDneas que importar" });
-            continue;
-          }
-          if (!esMes(periodo)) {
-            res.sinCasar.push({ cert: etiqueta, motivo: "falta el mes" });
-            continue;
-          }
-          if (norm(quien).length < 2 || /^\(/.test(String(quien))) {
-            res.sinCasar.push({ cert: etiqueta, motivo: "subcontrata sin identificar" });
-            continue;
-          }
-          let prov = c.proveedorIdApp && provs.find((p) => p.id === c.proveedorIdApp) || provs.find((p) => p.cif && c.cif && norm(p.cif) === norm(c.cif) || p.cif && norm(p.cif) === norm(quien) || norm(p.nombre) === norm(quien) || norm(p.razonSocial) === norm(quien)) || provs.find((p) => norm(quien).length > 3 && norm(p.nombre).length > 3 && (norm(p.nombre).includes(norm(quien)) || norm(quien).includes(norm(p.nombre))));
-          if (!prov) {
-            let id;
-            try {
-              id = repo.crear("proveedores", sesion, { nombre: String(quien).trim(), cif: c.cif || null }, { verbo: "crear" });
-            } catch (e) {
-              res.sinCasar.push({ cert: etiqueta, motivo: "la subcontrata no existe y tu rol no puede darla de alta" });
-              continue;
-            }
-            prov = { id, nombre: quien, cif: c.cif || null };
-            provs.push(prov);
-            res.proveedoresCreados += 1;
-          }
-          const eq = mapaEquivalencias(repo, sesion, obraId, prov.id);
-          const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId] });
-          let pedido = c.pedido ? pedidosDe(db, obraId).find((p) => p.proveedorId === prov.id && (norm(p.codigo) === norm(c.pedido) || norm(p.numPedidoProveedor) === norm(c.pedido))) : null;
-          if (!pedido && !c.pedido && !hayLineasPedido(c, F)) {
-            const suyos = pedidosDe(db, obraId).filter((p) => p.proveedorId === prov.id);
-            if (suyos.length === 1) pedido = suyos[0];
-          }
-          if (!pedido) {
-            pedido = db.prepare("SELECT id, codigo, titulo, lineas, proveedorId, numPedidoProveedor, importe FROM pedidosCompra WHERE obraId = ? AND numPedidoProveedor = ? AND fechaAnulacion IS NULL").get(obraId, `IMP:${clave}`);
-            if (!pedido && c.pedido && !hayLineasPedido(c, F)) {
-              res.sinCasar.push({ cert: etiqueta, motivo: `pedido ${c.pedido} no encontrado` });
-              continue;
-            }
-          }
-          if (pedido && certs.some((x) => x.pedidoId === pedido.id && (x.periodo === periodo || Number.isFinite(numero) && x.numero === numero && x.claveImport === clave))) {
-            res.existentes += 1;
-            continue;
-          }
-          if (!pedido) {
-            const lineasP = (F && F.lineasPedido ? F.lineasPedido : c.lineasPedido || []).map((l, k) => {
-              const par = (c.partidas || [])[k];
-              const est = par && par.lineaApp ? num(par.lineaApp.medicionEstudios) : null;
-              const nuestra = eq.get(normCodigo(l.codigo)) || eq.get(normCodigo(l.boq));
-              return {
-                descripcion: l.descripcion,
-                unidad: l.unidad,
-                cantidad: l.cantidad,
-                precio: l.precio,
-                boq: nuestra || l.boq || l.codigo,
-                referencia: l.codigo,
-                ...CI.alcance(l.alcance) ? { alcance: CI.alcance(l.alcance) } : {},
-                ...est !== null ? { medicionEstudios: est } : {}
-              };
-            });
-            const n = (db.prepare("SELECT COALESCE(MAX(numero),0) n FROM pedidosCompra WHERE obraId = ?").get(obraId).n || 0) + 1;
-            const importe = lineasP.reduce((a, l) => a + (Number(l.cantidad) || 0) * (Number(l.precio) || 0), 0);
-            const id = repo.crear("pedidosCompra", sesion, {
-              obraId,
-              codigo: `CTR-${String(n).padStart(4, "0")}`,
-              numero: n,
-              proveedorId: prov.id,
-              titulo: String(c.titulo || `Contrato ${quien}${c.disciplina ? ` \xB7 ${c.disciplina}` : ""}`).slice(0, 200),
-              lineas: JSON.stringify(lineasP),
-              numPedidoProveedor: `IMP:${clave}`,
-              importe: Math.round(importe * 100) / 100,
-              observaciones: "Contrato de subcontrata cargado con la certificaci\xF3n (sin pedido de compra).",
-              creadoPor: sesion.personaId,
-              /* Un contrato de subcontrata es gasto de subcontrata (si no, el gasto por categoría lo deja sin clasificar).
-                 Las columnas las pone el módulo de pedidos categorizados: solo se rellenan si ya existen en la base. */
-              ...columnasSubcontrata(db)
-            }, { verbo: "editar" });
-            pedido = { id, codigo: `CTR-${String(n).padStart(4, "0")}`, titulo: "", lineas: JSON.stringify(lineasP), proveedorId: prov.id };
-            res.pedidosMarco += 1;
-          }
-          const hoja = hojaDelMes(pedido, certs, periodo);
-          const origen = {};
-          const precios = {};
-          const alcances = {};
-          if (F && F.origen) {
-            for (const [k, v] of Object.entries(F.origen)) if (hoja.filas.some((f) => f.clave === k) && num(v) !== null) origen[k] = num(v);
-            for (const [k, v] of Object.entries(F.precios || {})) {
-              const f = hoja.filas.find((x) => x.clave === k);
-              if (f && num(v) !== null && num(v) !== f.precio) precios[k] = num(v);
-            }
-          }
-          for (const l of Array.isArray(c.lineas) ? c.lineas : []) {
-            const f = filaDeLinea(hoja, l, eq);
-            if (!f) {
-              res.avisos.push(`${etiqueta}: una l\xEDnea no casa con el pedido (${l.pos || l.codigoSub || l.codigo || "\xBF?"}); si es un c\xF3digo suyo, a\xF1ade su equivalencia.`);
-              continue;
-            }
-            if (CI.alcance(l.alcance)) alcances[f.clave] = CI.alcance(l.alcance);
-            const a = num(l.aOrigen ?? l.origen);
-            const m = num(l.mes);
-            if (a !== null) origen[f.clave] = a;
-            else if (m !== null) origen[f.clave] = Math.round((f.anterior + m) * 1e6) / 1e6;
-            const pr = num(l.precio);
-            if (pr !== null && pr >= 0 && pr !== f.precio) precios[f.clave] = pr;
-          }
-          const anteriorInicial = {};
-          const yaEmitida = certs.some((x) => x.pedidoId === pedido.id && x.periodo < periodo && x.estado === "emitida");
-          if (!yaEmitida) {
-            (Array.isArray(c.partidas) ? c.partidas : []).forEach((par, k) => {
-              if (!par) return;
-              const partida = par.codigoSub ? eq.get(normCodigo(par.codigoSub)) : null;
-              const f = partida && hoja.filas.find((x) => normCodigo(x.codigo) === normCodigo(partida)) || hoja.filas[k];
-              if (!f) return;
-              const a = num(par.origen);
-              const m = num(par.mes);
-              if (a === null) return;
-              const ant = Math.round((a - (m === null ? 0 : m)) * 1e6) / 1e6;
-              if (ant > 0) anteriorInicial[f.clave] = ant;
-            });
-            for (const l of Array.isArray(c.lineas) ? c.lineas : []) {
-              const f = filaDeLinea(hoja, l, eq);
-              const an = f ? num(l.anterior) : null;
-              if (an !== null && an > 0) anteriorInicial[f.clave] = an;
-            }
-          }
-          const extras = (Array.isArray(c.extras) ? c.extras : []).slice();
-          if (administracion) {
-            for (const l of administracion.lineas) {
-              extras.push({
-                tipo: "horas",
-                concepto: l.operario || l.motivo || administracion.referencia || "Administraci\xF3n",
-                horas: l.horas,
-                precioHora: l.precioHora ?? administracion.precioHora,
-                parte: l.parte,
-                importe: l.importe
-              });
-            }
-          }
-          const crudo = String(c.estado || F && F.estado || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "");
-          const SEG = { recibida: "recibida", enrevision: "enRevision", revision: "enRevision", enviada: "enviada", aprobada: "aprobada", rechazada: "rechazada", coupa: "coupa", subidaacoupa: "coupa", encoupa: "coupa" };
-          const seg = SEG[crudo] || (crudo ? null : "recibida");
-          const emitida = crudo === "emitida" || seg && CI.SEGUIMIENTOS[seg].soloEmitida || false;
-          const ret = num(c.retencion ?? (F && F.retencion));
-          const iva = String(c.iva ?? (F && F.iva));
-          repo.crear("certIndustriales", sesion, {
-            obraId,
-            pedidoId: pedido.id,
-            proveedorId: prov.id,
-            periodo,
-            numero: Number.isFinite(numero) ? numero : hoja.numeroPedido,
-            estado: emitida ? "emitida" : "borrador",
-            origen: JSON.stringify(origen),
-            precios: JSON.stringify(precios),
-            retencion: ret !== null && ret >= 0 && ret <= 20 ? ret : 0,
-            iva: CI.IVAS[iva] ? iva : "isp",
-            descuentos: JSON.stringify(CI.descuentos(c.descuentos)),
-            extras: JSON.stringify(extras.map((e) => ({ ...e }))),
-            seguimiento: seg,
-            seguimientoEn: seg ? (/* @__PURE__ */ new Date()).toISOString() : null,
-            historialSeguimiento: seg ? JSON.stringify([{ estado: seg, en: (/* @__PURE__ */ new Date()).toISOString(), por: sesion.personaId || null, importada: true }]) : null,
-            claveImport: clave,
-            anteriorInicial: Object.keys(anteriorInicial).length ? JSON.stringify(anteriorInicial) : null,
-            alcances: Object.keys(alcances).length ? JSON.stringify(alcances) : null,
-            notas: [c.estadoTexto, declaradoTexto(c, num), c.adjunto && `Adjunto: ${c.adjunto}`, c.prueba && c.prueba.webLink && `Correo: ${c.prueba.webLink}`].filter(Boolean).join(" \xB7 ") || null,
-            firmadaEn: emitida ? (/* @__PURE__ */ new Date()).toISOString() : null,
-            creadoPor: sesion.personaId
-          }, { verbo: "editar" });
-          res.creadas += 1;
-          const contra = sincronizarContradictorios(repo, sesion, obraId, pedido, periodo);
-          if (contra.length) res.avisos.push(`${etiqueta}: ${contra.length === 1 ? "un precio no es" : `${contra.length} precios no son`} el del contrato: pendiente${contra.length === 1 ? "" : "s"} de aprobar en \xABPrecios contradictorios\xBB.`);
-          res.contradictorios = (res.contradictorios || 0) + contra.length;
-          const nueva = hojaDelMes(pedido, repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId] }), periodo);
-          for (const a of nueva.avisos.filter((x) => x.tipo)) res.avisos.push(`${etiqueta}: ${a.texto}`);
-          const tm = num(c.totalMes);
-          const to = num(c.totalOrigenDeclarado);
-          const t = nueva.totales;
-          const soloHoras = !nueva.filas.length;
-          const mesLineas = t ? soloHoras ? t.mes : Math.round((t.mes - (t.extras ? t.extras.mes : 0)) * 100) / 100 : 0;
-          const origenLineas = t ? t.origenLineas : 0;
-          if (t && tm !== null && Math.abs(mesLineas - tm) > 0.01) res.avisos.push(`${etiqueta}: el mes de las partidas sale ${require_modelo().textoEuros(mesLineas)} \u20AC y su proforma dice ${require_modelo().textoEuros(tm)} \u20AC.`);
-          if (t && to !== null && Math.abs(origenLineas - to) > 0.01) res.avisos.push(`${etiqueta}: a origen las partidas suman ${require_modelo().textoEuros(origenLineas)} \u20AC y su proforma dice ${require_modelo().textoEuros(to)} \u20AC.`);
-        }
-        return res;
-      }
-      function declaradoTexto(c, num) {
-        const tm = num(c.totalMes);
-        const to = num(c.totalOrigenDeclarado);
-        const partes = [tm !== null && `mes ${require_modelo().textoEuros(tm)} \u20AC`, to !== null && `a origen ${require_modelo().textoEuros(to)} \u20AC`].filter(Boolean);
-        return partes.length ? `Su proforma: ${partes.join(", ")}` : null;
-      }
-      var hayLineasPedido = (c, F) => Boolean(F && Array.isArray(F.lineasPedido) && F.lineasPedido.length || Array.isArray(c.lineasPedido) && c.lineasPedido.length);
-      function sinMedirDelMes(repo, sesion, obraId, periodo = null) {
-        if (!obraVisible(repo, sesion, obraId) || campoVetado(sesion.rol, "precioProveedor")) return null;
-        const mes = esMes(periodo) ? periodo : mesDeHoy();
-        const clases = require_claseEmpresa2().clasesDeObra(repo.db, obraId);
-        const provs = new Set(pedidosDe(repo.db, obraId).map((p) => p.proveedorId).filter((id) => (clases.get(id) || {}).clase === "subcontrata"));
-        const con = new Set(repo.listar("certIndustriales", sesion, { condicion: "obraId = ? AND periodo = ?", params: [obraId, mes] }).map((c) => c.proveedorId));
-        return [...provs].filter((id) => !con.has(id)).length;
-      }
-      function costeSubcontratas(repo, sesion, obraId) {
-        const obra = obraVisible(repo, sesion, obraId);
-        if (!obra) return { ok: false, error: "Obra no encontrada." };
-        if (campoVetado(sesion.rol, "precioProveedor") || campoVetado(sesion.rol, "precioCoste")) return { ok: false, error: SIN_PRECIOS };
-        const db = repo.db;
-        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId], orden: "periodo" });
-        const pedidos = pedidosDe(db, obraId);
-        const clases = require_claseEmpresa2().clasesDeObra(db, obraId);
-        const provs = new Map(db.prepare("SELECT id, nombre FROM proveedores").all().map((p) => [p.id, p]));
-        let docs = [];
-        try {
-          docs = db.prepare("SELECT id, proveedorId, emisor, periodo, fichero, numero FROM docsCorreo WHERE obraId = ? AND sentido = 'industrial' AND tipo = 'certificacion'").all(obraId);
-        } catch {
-        }
-        for (const d of docs) if (!d.proveedorId) {
-          const e = require_claseEmpresa2().porNombre(clases, d.emisor);
-          if (e) d.proveedorId = e.proveedorId;
-        }
-        let entradas = [];
-        try {
-          entradas = db.prepare("SELECT id, pedidoId, periodo, nombre, ruta FROM certIndustrialesEntradas WHERE obraId = ? AND estado = 'validada'").all(obraId);
-        } catch {
-        }
-        const M = require_modelo();
-        const porProv = /* @__PURE__ */ new Map();
-        for (const p of pedidos) {
-          const cl = clases.get(p.proveedorId);
-          if (!cl || cl.clase !== "subcontrata") continue;
-          const s = porProv.get(p.proveedorId) || { proveedorId: p.proveedorId, nombre: (provs.get(p.proveedorId) || {}).nombre || "\xBF?", origen: 0, pedidos: [] };
-          const emitidas = certs.filter((c) => c.pedidoId === p.id && c.estado === "emitida").sort((a, b) => a.periodo.localeCompare(b.periodo));
-          const certificaciones = emitidas.map((c) => {
-            const t = hojaDelMes(p, certs, c.periodo).totales;
-            const ent = entradas.find((e) => e.pedidoId === p.id && e.periodo === c.periodo);
-            const doc = docs.find((d) => d.proveedorId === p.proveedorId && d.periodo === c.periodo);
+        const todos = /* @__PURE__ */ new Set();
+        const salida = partidas.map((p) => {
+          const subs = [...p.subs.values()].map((s) => ({ ...s, ...totalDe(s.meses) }));
+          const suma = { meses: {} };
+          subs.forEach((s) => sumarMeses(suma.meses, s.meses));
+          Object.assign(suma, totalDe(suma.meses));
+          const cli = { ...p.cliente, ...totalDe(p.cliente.meses) };
+          const meses = [.../* @__PURE__ */ new Set([...Object.keys(cli.meses), ...Object.keys(suma.meses)])].sort();
+          meses.forEach((m) => todos.add(m));
+          const acum = { cli: { q: 0, v: 0 }, sub: { q: 0, v: 0 } };
+          const filas = meses.map((m) => {
+            const c = cli.meses[m] || { q: 0, v: 0 };
+            const s = suma.meses[m] || { q: 0, v: 0 };
+            acum.cli.q += c.q;
+            acum.cli.v += c.v;
+            acum.sub.q += s.q;
+            acum.sub.v += s.v;
             return {
-              certId: c.id,
-              numero: c.numero,
-              periodo: c.periodo,
-              origen: M.euros(t.origen || 0),
-              mes: M.euros(t.mes || 0),
-              documento: ent ? { tipo: "entrada", id: ent.id, nombre: ent.nombre || ent.ruta || "" } : doc ? { tipo: "correo", id: doc.id, nombre: String(doc.fichero || "").split("/").pop() } : null
+              mes: m,
+              cli: c,
+              sub: s,
+              dif: { q: s.q - c.q, v: s.v - c.v },
+              origen: { cli: { ...acum.cli }, sub: { ...acum.sub }, dif: { q: acum.sub.q - acum.cli.q, v: acum.sub.v - acum.cli.v } }
             };
           });
-          const ultima = certificaciones[certificaciones.length - 1];
-          s.pedidos.push({ pedidoId: p.id, codigo: p.codigo, titulo: p.titulo, origen: ultima ? ultima.origen : 0, certificaciones });
-          s.origen = M.euros(s.origen + (ultima ? ultima.origen : 0));
-          porProv.set(p.proveedorId, s);
-        }
-        const todas = [...porProv.values()].sort((a, b) => b.origen - a.origen || a.nombre.localeCompare(b.nombre, "es"));
-        const conCert = todas.filter((s) => s.pedidos.some((x) => x.certificaciones.length));
-        const meses = conCert.flatMap((s) => s.pedidos.flatMap((x) => x.certificaciones.map((c) => c.periodo))).sort();
-        const lista = (clase) => [...clases.values()].filter((c) => c.clase === clase).map((c) => ({ proveedorId: c.proveedorId, nombre: c.nombre, motivos: c.motivos })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-        return {
-          ok: true,
-          subcontratas: conCert,
-          sinCertificar: todas.filter((s) => !conCert.includes(s)).map((s) => s.nombre),
-          hasta: meses.length ? meses[meses.length - 1] : null,
-          /* Subcontratas con documentos suyos en la obra pero sin pedido en la app: lo suyo no se puede validar ni contar. */
-          sinPedido: [...clases.values()].filter((c) => c.clase === "subcontrata" && !porProv.has(c.proveedorId)).map((c) => c.nombre).sort((a, b) => a.localeCompare(b, "es")),
-          proveedores: lista("proveedor"),
-          alquiler: lista("alquiler"),
-          staff: lista("staff"),
-          porConfirmar: lista("porConfirmar")
+          const precioSub = suma.q ? suma.v / suma.q : 0;
+          const precio = precioSub || p.precioCliente;
+          const difQ = suma.q - cli.q;
+          const unidadesDistintas = p.conCliente && p.unidad ? [...new Set(subs.map((s) => s.unidad).filter((u) => u && claveUd(u) !== claveUd(p.unidad)))] : [];
+          const estado = !p.conCliente ? "sinLigarSub" : !subs.length ? "sinLigarCliente" : unidadesDistintas.length ? "unidades" : difQ > 5e-3 ? "contra" : difQ < -5e-3 ? "favor" : "igual";
+          return {
+            clave: p.clave,
+            fase: p.fase,
+            codigo: p.codigo,
+            descripcion: p.descripcion,
+            unidad: p.unidad,
+            conCliente: p.conCliente,
+            cliente: cli,
+            subs,
+            suma,
+            filas,
+            precioSub,
+            precio,
+            estado,
+            unidadesDistintas,
+            agrupa: p.agrupa || null,
+            dif: { q: difQ, eur: difQ * precio, importe: suma.v - cli.v }
+          };
+        }).filter((p) => p.filas.length);
+        const ORDEN = { contra: 0, favor: 1, igual: 2, unidades: 3, sinLigarSub: 4, sinLigarCliente: 5 };
+        salida.sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || Math.abs(b.dif.q) - Math.abs(a.dif.q));
+        const comparan = (p) => p.estado === "contra" || p.estado === "favor" || p.estado === "igual";
+        const totales = salida.reduce(
+          (t, p) => ({ cliente: t.cliente + p.cliente.v, subcontratas: t.subcontratas + p.suma.v, difEur: t.difEur + (comparan(p) ? p.dif.eur : 0), difImporte: t.difImporte + p.dif.importe }),
+          { cliente: 0, subcontratas: 0, difEur: 0, difImporte: 0 }
+        );
+        const cuenta = (e) => {
+          const ps = salida.filter((p) => p.estado === e);
+          return { n: ps.length, eur: ps.reduce((s, p) => s + p.dif.eur, 0) };
         };
+        totales.enContra = cuenta("contra");
+        totales.aFavor = cuenta("favor");
+        totales.sinLigar = { subs: salida.filter((p) => p.estado === "sinLigarSub").reduce((s, p) => s + p.subs.length, 0), cliente: salida.filter((p) => p.estado === "sinLigarCliente").length };
+        totales.unidadesDistintas = salida.filter((p) => p.estado === "unidades").length;
+        totales.manual = salida.filter((p) => p.subs.some((s) => s.por === "mano")).length;
+        totales.varias = salida.filter((p) => p.subs.length > 1).length;
+        totales.porDescripcion = salida.filter((p) => p.subs.some((s) => s.por === "descripcion")).length;
+        totales.sinCliente = salida.filter((p) => !p.conCliente).length;
+        return { meses: [...todos].sort(), partidas: salida, totales };
       }
-      module.exports = {
-        panel,
-        miniaturas,
-        sinMedirDelMes,
-        costeSubcontratas,
-        guardar,
-        guardarExtras,
-        condiciones,
-        emitir,
-        reabrir,
-        documento,
-        documentosDelMes,
-        seguimiento,
-        margen,
-        importar,
-        equivalencias,
-        guardarEquivalencia,
-        borrarEquivalencia,
-        contradictoriosDe,
-        resolverContradictorio,
-        sincronizarContradictorios,
-        hojaDelMes,
-        pedidosDe,
-        puedeEditar,
-        puedeEmitir,
-        puedeAprobar,
-        leerJson,
-        mesDeHoy
+      function enMes(p, mes) {
+        const cero = () => ({ q: 0, v: 0 });
+        const f = p.filas.find((x) => x.mes === mes);
+        const u = [...p.filas].reverse().find((x) => x.mes <= mes);
+        return { sub: f ? f.sub : cero(), cli: f ? f.cli : cero(), dif: f ? f.dif : cero(), origen: u ? u.origen : { sub: cero(), cli: cero(), dif: cero() } };
+      }
+      function porMes(R, { sinLeer = [] } = {}) {
+        const ac = { sub: 0, cli: 0 };
+        return R.meses.map((mes) => {
+          const x = { mes, sub: 0, cli: 0, contra: { n: 0, eur: 0 }, favor: { n: 0, eur: 0 }, origen: { contra: { n: 0, eur: 0 }, favor: { n: 0, eur: 0 } } };
+          const apunta = (d, q, precio) => {
+            const c = q > 5e-3 ? d.contra : q < -5e-3 ? d.favor : null;
+            if (c) {
+              c.n += 1;
+              c.eur += q * precio;
+            }
+          };
+          for (const p of R.partidas) {
+            const e = enMes(p, mes);
+            x.sub += e.sub.v;
+            x.cli += e.cli.v;
+            if (p.estado !== "contra" && p.estado !== "favor" && p.estado !== "igual") continue;
+            apunta(x, e.dif.q, p.precio);
+            apunta(x.origen, e.origen.dif.q, p.precio);
+          }
+          ac.sub += x.sub;
+          ac.cli += x.cli;
+          x.dif = x.sub - x.cli;
+          Object.assign(x.origen, { sub: ac.sub, cli: ac.cli, dif: ac.sub - ac.cli });
+          const sd = sinLeer.filter((s) => s.periodo === mes);
+          x.sinDesglose = { n: sd.length, importe: sd.reduce((s, d) => s + (Number(d.importe) || 0), 0) };
+          return x;
+        });
+      }
+      function fueraDePresupuesto(R) {
+        const porMesF = {};
+        const emisores = /* @__PURE__ */ new Map();
+        let lineas = 0;
+        for (const p of R.partidas) {
+          if (p.estado !== "sinLigarSub") continue;
+          for (const s of p.subs) {
+            lineas += 1;
+            const e = emisores.get(claveEmisor(s.emisor)) || { emisor: s.emisor, importe: 0, meses: {} };
+            emisores.set(claveEmisor(s.emisor), e);
+            for (const [mes, x] of Object.entries(s.meses || {})) {
+              if (!x || !x.v) continue;
+              for (const d of [porMesF, e.meses]) {
+                d[mes] = d[mes] || { n: 0, importe: 0 };
+                d[mes].n += 1;
+                d[mes].importe = r2(d[mes].importe + x.v);
+              }
+              e.importe = r2(e.importe + x.v);
+            }
+          }
+        }
+        let origen = 0;
+        const meses = Object.keys(porMesF).sort().map((mes) => {
+          origen = r2(origen + porMesF[mes].importe);
+          return { mes, ...porMesF[mes], origen };
+        });
+        const porEmisor = [...emisores.values()].sort((a, b) => b.importe - a.importe);
+        return { lineas, importe: origen, meses, porEmisor };
+      }
+      function lineaEn(texto, l) {
+        if (!texto) return null;
+        const filas = String(texto).split(/\r?\n/);
+        const cod = l.codigo ? String(l.codigo).trim() : "";
+        const des = claveDesc(l.descripcion).slice(0, 40);
+        let i = cod ? filas.findIndex((f) => f.split("	").some((c) => c.trim() === cod)) : -1;
+        if (i < 0 && des) i = filas.findIndex((f) => claveDesc(f).includes(des));
+        return i < 0 ? null : i + 1;
+      }
+      function contrastarDoc(d, g, esCli) {
+        const todas = (g.lineas || []).concat(g.otras || []);
+        const porMes2 = {};
+        let ext = 0;
+        let n = 0;
+        const lineasMal = [];
+        const comparadas = new Set(g.lineas || []);
+        const mira = (l, mes2, q, v) => {
+          const p = Number(l.precio) || 0;
+          n += 1;
+          if (comparadas.has(l) && p && q != null && Math.abs(q * p - v) > 0.02 + Math.abs(v) * 5e-3) lineasMal.push({ codigo: l.codigo || null, descripcion: l.descripcion, mes: mes2, q, precio: p, importe: r2(v), dif: r2(v - q * p) });
+        };
+        for (const l of todas) {
+          if (esCli) {
+            const v = Number(l.importe) || 0;
+            ext += v;
+            porMes2[d.periodo] = (porMes2[d.periodo] || 0) + (Number(l.importePeriodo) || 0);
+            mira(l, null, l.cantidad == null ? null : Number(l.cantidad) || 0, v);
+          } else for (const [m, x] of Object.entries(l.meses || {})) {
+            const v = Number(x && x.importe) || 0;
+            ext += v;
+            porMes2[m] = (porMes2[m] || 0) + v;
+            mira(l, m, x && x.cantidad != null ? Number(x.cantidad) || 0 : null, v);
+          }
+        }
+        const mes = Object.keys(porMes2).sort().pop() || d.periodo || null;
+        const tol = 0.01 + 5e-3 * n;
+        const num = (v) => v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
+        const parcial = !!g.cortada;
+        const docMes = parcial ? null : num(d.importeDeclarado);
+        const docOri = parcial ? null : num(d.importeOrigenDeclarado);
+        const lado = (doc, e) => ({ doc, ext: r2(e), dif: doc == null ? null : r2(e - doc) });
+        const c = { docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, cliente: esCli, lineas: todas.length, mes, delMes: lado(docMes, porMes2[mes] || 0), origen: lado(docOri, ext), lineasMal };
+        const mal = (x) => x.doc != null && Math.abs(x.dif) > tol;
+        if (docMes == null && docOri == null) {
+          c.estado = "sinTotal";
+          c.motivo = parcial ? "el documento se ley\xF3 a medias: no hay total con el que comparar" : "el documento no trae total con el que comparar";
+        } else if (mal(c.delMes) || mal(c.origen) || lineasMal.length) {
+          c.estado = "noCuadra";
+          c.motivo = [mal(c.delMes) ? "el total del mes no cuadra" : "", mal(c.origen) ? "el total a origen no cuadra" : "", lineasMal.length ? `${lineasMal.length} l\xEDneas donde medici\xF3n \xD7 precio no da su importe` : ""].filter(Boolean).join(" \xB7 ");
+        } else {
+          c.estado = "cuadra";
+          c.motivo = "";
+        }
+        return c;
+      }
+      function desdeLecturas(docs, { textos = null } = {}) {
+        const ultimo = /* @__PURE__ */ new Map();
+        const sinLeer = [];
+        for (const d of docs || []) {
+          let g = d.gapLectura;
+          if (typeof g === "string") {
+            try {
+              g = JSON.parse(g);
+            } catch {
+              g = null;
+            }
+          }
+          if (!g) continue;
+          const fase = d.fase || g.ambito || "";
+          if (g.clase === "cliente" && d.sentido === "cliente" && fase) {
+            const k = `cliente|${fase}`;
+            const a = ultimo.get(k);
+            if (!a || String(d.periodo) >= String(a.d.periodo)) ultimo.set(k, { d, g, fase, cliente: true });
+          } else if (g.clase === "tabla" && d.sentido !== "cliente") {
+            const k = `${claveEmisor(d.emisor)}|${fase}`;
+            const a = ultimo.get(k);
+            if (!a || String(d.periodo) >= String(a.d.periodo)) ultimo.set(k, { d, g, fase, cliente: false });
+          } else if (g.clase === "entero" && d.sentido !== "cliente" && d.tipo === "certificacion") sinLeer.push({ docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, importe: d.importe == null ? null : Number(d.importe) || 0 });
+        }
+        const cliente = [];
+        const subcontratas = [];
+        const usados = [];
+        const contraste = [];
+        const texto = (f) => textos ? textos instanceof Map ? textos.get(f) : textos[f] : null;
+        for (const { d, g, fase, cliente: esCli } of ultimo.values()) {
+          usados.push({ docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, fase, cliente: esCli });
+          contraste.push({ fase, ...contrastarDoc(d, g, esCli) });
+          for (const l of g.lineas || []) {
+            const origen = { docId: d.id, fichero: d.fichero, linea: lineaEn(texto(d.fichero), l) };
+            const meses = {};
+            if (esCli) {
+              const precio = Number(l.precio) || 0;
+              let antes = 0;
+              for (const [m, q] of Object.entries(l.meses || {})) {
+                if (m === d.periodo) continue;
+                meses[m] = { q: Number(q) || 0, v: (Number(q) || 0) * precio };
+                antes += Number(q) || 0;
+              }
+              const aOrigen = l.cantidad != null ? (Number(l.cantidad) || 0) - (Number(l.previo) || 0) : null;
+              const qMes = aOrigen != null ? aOrigen - antes : Number(l.cantidadPeriodo) || 0;
+              if (Math.abs(qMes) > 1e-9 && d.periodo) meses[d.periodo] = { q: qMes, v: qMes * precio };
+              cliente.push({ fase, codigo: l.codigo, descripcion: l.descripcion, unidad: l.unidad || l.unidadDeducida || "", precio, meses, origen });
+            } else {
+              for (const [m, x] of Object.entries(l.meses || {})) meses[m] = { q: Number(x && x.cantidad) || 0, v: Number(x && x.importe) || 0 };
+              subcontratas.push({ emisor: d.emisor, fase, codigo: l.codigo, descripcion: l.descripcion, unidad: l.unidad || "", precio: Number(l.precio) || 0, meses, origen });
+            }
+          }
+        }
+        return { cliente, subcontratas, usados, sinLeer, contraste };
+      }
+      var VERDE = { fondo: "#B5DCC4", tinta: "#1F3333" };
+      var ROJO = { fondo: "#F2BAB2", tinta: "#1F3333" };
+      var pint = (x) => {
+        const v = r2(x);
+        return Math.abs(v) < 5e-3 ? 0 : { v, e: 8, ...v > 0 ? ROJO : VERDE };
       };
-      require_costeDesdeCompras2().enganchar(module.exports, ["guardar", "guardarExtras", "emitir", "reabrir", "importar"], "obra");
-    }
-  });
-
-  // electron/data/certMesAMes.js
-  var require_certMesAMes2 = __commonJS({
-    "electron/data/certMesAMes.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      var { puede, campoVetado } = require_roles();
-      var MM = require_certMesAMes();
-      var SIN_PRECIOS = "El coste de los industriales no est\xE1 a la vista de este rol.";
-      var ahora = () => (/* @__PURE__ */ new Date()).toISOString();
-      var json = (t) => {
-        try {
-          return t ? JSON.parse(t) : null;
-        } catch {
-          return null;
+      var origenTxt = (os) => os.map((o) => `${o.fichero}${o.linea ? ` (l\xEDnea ${o.linea})` : ""}`).join("; ");
+      var ESTADO_TXT = { contra: "en contra", favor: "a favor", igual: "igual", unidades: "unidades distintas \xB7 no suma", sinLigarSub: "sin ligar \xB7 subcontrata sin partida del cliente", sinLigarCliente: "sin ligar \xB7 cliente sin subcontrata" };
+      var POR_TXT = { codigo: "c\xF3digo", descripcion: "descripci\xF3n", mano: "a mano", sinCliente: "sin ligar" };
+      function hojas(R, { obra = "" } = {}) {
+        const res = [["Fase", "C\xF3digo", "Partida", "Ud", "Estado (por medici\xF3n)", "Casada por", "Subcontratas", "Diferencia (ud)", "Subcontratas (ud)", "Cliente (ud)", "Diferencia (\u20AC a precio medio subcontrata)", "Subcontratas (\u20AC)", "Cliente (\u20AC)", "Diferencia de importes (\u20AC)"]];
+        for (const p of R.partidas) {
+          const por = [...new Set(p.subs.map((s) => POR_TXT[s.por] || s.por))].join(" y ") || "\u2014";
+          const cod = p.agrupa ? p.agrupa.map((a) => a.codigo).join(" + ") : p.codigo;
+          res.push([p.fase, cod, p.descripcion, p.unidad, ESTADO_TXT[p.estado], por, p.subs.map((s) => s.emisor).join(", "), pint(p.dif.q), r2(p.suma.q), r2(p.cliente.q), pint(p.dif.eur), r2(p.suma.v), r2(p.cliente.v), pint(p.dif.importe)]);
         }
-      };
-      function docsDe(db, obraId) {
-        return db.prepare(`SELECT id, obraId, sentido, tipo, proveedorId, emisor, periodo, fase, numero, numeroPedido, pedidoId, sinPedido,
-    estadoTexto, importeDeclarado, importeOrigenDeclarado, importe, fichero, asunto, partes, partesOrigen, partesAutor, partesFecha
-    FROM docsCorreo WHERE obraId = ? ORDER BY periodo, emisor, fichero`).all(obraId);
-      }
-      function nombresObra(obra) {
-        return [obra.nombre, obra.codigo, obra.emplazamiento].filter(Boolean).map(String);
-      }
-      function contexto(docs, obra, textos) {
-        const precios = MM.preciosHoraPorEmisor(docs, textos);
-        for (const d of docs) {
-          const g = json(d.partes);
-          if (!g || d.sentido !== "industrial") continue;
-          for (const p of g.partes || []) {
-            if (p.clase !== "horas" || !p.precioHora || p.seguro === false) continue;
-            if (!precios.has(d.emisor)) precios.set(d.emisor, /* @__PURE__ */ new Set());
-            precios.get(d.emisor).add(Math.round(p.precioHora * 100));
-          }
-        }
-        return { revisadas: MM.revisadas(docs), duplicados: MM.duplicados(docs), nombresObra: nombresObra(obra), precios };
-      }
-      function procesar(repo, sesion, { obraId, textos = {} } = {}) {
-        if (!puede(sesion.rol, "certificaciones", "editar")) return { ok: false, error: "Sin permiso para cargar certificaciones." };
-        const obra = repo.leer("obras", sesion, obraId);
-        if (!obra) return { ok: false, error: "Obra no encontrada." };
-        const T2 = textos instanceof Map ? textos : new Map(Object.entries(textos || {}));
-        const db = repo.db;
-        const docs = docsDe(db, obraId);
-        const ctx = contexto(docs, obra, T2);
-        const guardar = db.prepare("UPDATE docsCorreo SET partes = ?, partesOrigen = ?, partesAutor = ?, partesFecha = ?, modificadoEn = ? WHERE id = ?");
-        const res = { ok: true, leidos: 0, iguales: 0, manuales: 0, sinTexto: 0 };
-        db.exec("BEGIN");
-        try {
-          for (const d of docs) {
-            if (d.sentido !== "industrial") continue;
-            if (d.partesOrigen === "manual") {
-              res.manuales += 1;
-              continue;
+        const t = R.totales;
+        res.push([]);
+        res.push([{ v: "TOTAL", e: 9 }, "", "", "", "", "", "", "", "", "", pint(t.difEur), r2(t.subcontratas), r2(t.cliente), pint(t.difImporte)]);
+        res.push([`Obra ${obra}${R.meses.length ? ` \xB7 ${R.meses[0]} a ${R.meses[R.meses.length - 1]}` : ""}. Diferencia = subcontratas \u2212 cliente, y manda la MEDICI\xD3N: rojo, se ha medido m\xE1s a las subcontratas que al cliente (en contra); verde, m\xE1s al cliente (a favor). El total en \u20AC a precio de subcontrata no suma lo que est\xE1 sin ligar ni lo de unidades distintas.`]);
+        const det = [["Fase", "C\xF3digo", "Partida", "Ud", "Qui\xE9n", "Mes", "Del mes (ud)", "Del mes (\u20AC)", "A origen (ud)", "A origen (\u20AC)", "Origen (fichero y l\xEDnea)"]];
+        for (const p of R.partidas) {
+          const quien = [
+            ...p.subs.map((s) => ({ nombre: s.emisor, meses: s.meses, os: s.origenes })),
+            { nombre: "Suma subcontratas", meses: p.suma.meses, os: [] },
+            { nombre: "Cliente", meses: p.cliente.meses, os: p.cliente.origenes }
+          ];
+          for (const x of quien) {
+            let aq = 0;
+            let av = 0;
+            for (const f of p.filas) {
+              const c = x.meses[f.mes] || { q: 0, v: 0 };
+              aq += c.q;
+              av += c.v;
+              det.push([p.fase, p.codigo, p.descripcion, p.unidad, x.nombre, f.mes, r2(c.q), r2(c.v), r2(aq), r2(av), origenTxt(x.os)]);
             }
-            if (!T2.has(d.fichero)) {
-              res.sinTexto += 1;
-              continue;
-            }
-            const leido = MM.partesDoc(d, T2.get(d.fichero), { revisadas: ctx.revisadas, duplicados: ctx.duplicados, nombresObra: ctx.nombresObra, preciosHora: ctx.precios.get(d.emisor) });
-            const nuevo = JSON.stringify(leido);
-            if (nuevo === d.partes) {
-              res.iguales += 1;
-              continue;
-            }
-            const t = ahora();
-            guardar.run(nuevo, "lectura", "Vidaire (lectura del documento)", t, t, d.id);
-            res.leidos += 1;
           }
-          db.exec("COMMIT");
-        } catch (e) {
-          db.exec("ROLLBACK");
-          throw e;
+          for (const f of p.filas) det.push([p.fase, p.codigo, p.descripcion, p.unidad, "Diferencia (subcontratas \u2212 cliente)", f.mes, pint(f.dif.q), pint(f.dif.v), pint(f.origen.dif.q), pint(f.origen.dif.v), ""]);
         }
-        return res;
+        const mes = [["Mes", "Subcontratas (\u20AC)", "Cliente (\u20AC)", "Diferencia (\u20AC)", "Partidas en contra (medici\xF3n)", "En contra (\u20AC a precio subcontrata)", "Partidas a favor (medici\xF3n)", "A favor (\u20AC)", "Sin desglose por partidas (n\xBA)", "Sin desglose (\u20AC)", "A origen: subcontratas (\u20AC)", "A origen: cliente (\u20AC)", "A origen: diferencia (\u20AC)", "A origen: partidas en contra", "A origen: en contra (\u20AC)", "A origen: partidas a favor", "A origen: a favor (\u20AC)"]];
+        for (const x of R.porMes || porMes(R)) mes.push([x.mes, r2(x.sub), r2(x.cli), pint(x.dif), x.contra.n, pint(x.contra.eur), x.favor.n, pint(x.favor.eur), x.sinDesglose.n, r2(x.sinDesglose.importe), r2(x.origen.sub), r2(x.origen.cli), pint(x.origen.dif), x.origen.contra.n, pint(x.origen.contra.eur), x.origen.favor.n, pint(x.origen.favor.eur)]);
+        const sin = [["Qu\xE9", "Fase", "Subcontrata", "C\xF3digo", "Partida", "Ud", "Medici\xF3n", "Importe (\u20AC)"]];
+        for (const p of R.partidas) if (p.estado === "sinLigarSub") for (const s of p.subs) sin.push(["Subcontrata sin partida del cliente", p.fase, s.emisor, s.codigo, s.descripcion, s.unidad, r2(s.q), r2(s.v)]);
+        for (const p of R.partidas) if (p.estado === "sinLigarCliente") sin.push(["Cliente sin subcontrata", p.fase, "", p.codigo, p.descripcion, p.unidad, r2(p.cliente.q), r2(p.cliente.v)]);
+        return [
+          { nombre: "Por partida", filas: res, anchos: [6, 16, 60, 6, 22, 14, 30, 14, 14, 14, 18, 14, 14, 16], cabecera: 1, marca: true },
+          { nombre: "Mes a mes", filas: det, anchos: [6, 16, 50, 6, 28, 9, 12, 12, 12, 12, 60], cabecera: 1, marca: true },
+          { nombre: "Resumen por mes", filas: mes, anchos: [9, 16, 16, 16, 14, 18, 14, 14, 14, 14, 16, 16, 16, 14, 16, 14, 14], cabecera: 1, marca: true },
+          { nombre: "Sin ligar", filas: sin, anchos: [34, 6, 22, 16, 60, 6, 12, 14], cabecera: 1, marca: true }
+        ];
       }
-      function marcar2(repo, sesion, docId, partes = []) {
-        if (!puede(sesion.rol, "certificaciones", "editar")) return { ok: false, error: "Sin permiso para marcar certificaciones." };
-        if (campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: SIN_PRECIOS };
-        const db = repo.db;
-        const d = db.prepare("SELECT * FROM docsCorreo WHERE id = ?").get(docId);
-        if (!d || !repo.leer("obras", sesion, d.obraId)) return { ok: false, error: "Documento no encontrado." };
-        if (d.sentido !== "industrial") return { ok: false, error: "Solo se marcan los documentos de los industriales." };
-        const limpias = (partes || []).map((p) => ({
-          clase: p.clase,
-          concepto: String(p.concepto || MM.NOMBRE_CLASE[p.clase] || "").slice(0, 140),
-          horas: p.horas == null || p.horas === "" ? null : Number(p.horas),
-          precioHora: p.precioHora == null || p.precioHora === "" ? null : Number(p.precioHora),
-          importe: Math.round(Number(p.importe) * 100) / 100,
-          seguro: true,
-          motivo: "marcado a mano"
-        }));
-        const previo = json(d.partes) || MM.partesDoc(d, "", {});
-        const importe = previo.importe ?? d.importe ?? d.importeDeclarado;
-        const error = MM.validarMarca(importe, limpias);
-        if (error) return { ok: false, error };
-        const enDisputa = limpias.every((p) => p.clase === "disputa");
-        const guardado = { ...previo, cuenta: !enDisputa, clase: enDisputa ? "disputa" : limpias[0].clase, motivo: "marcado a mano", importe, partes: limpias };
-        const t = ahora();
-        db.prepare("UPDATE docsCorreo SET partes = ?, partesOrigen = ?, partesAutor = ?, partesFecha = ?, modificadoEn = ? WHERE id = ?").run(JSON.stringify(guardado), "manual", sesion.nombre || sesion.personaId || sesion.rol, t, t, docId);
-        return { ok: true };
-      }
-      function metrajesDe(repo, sesion, obraId) {
-        try {
-          const panel = require_certIndustriales2().panel(repo, sesion, obraId, null);
-          if (!panel || panel.ok === false) return [];
-          return (panel.industriales || []).flatMap((i) => (i.resumen.pedidos || []).map((p) => ({
-            proveedor: i.proveedor.nombre,
-            pedido: p.codigo,
-            titulo: p.titulo,
-            contratado: p.contratado,
-            origen: p.origen
-          })));
-        } catch {
-          return [];
-        }
-      }
-      function horasAppDe(repo, sesion, obraId) {
-        try {
-          const CI = require_certIndustriales();
-          const provs = new Map(repo.db.prepare("SELECT id, nombre FROM proveedores").all().map((p) => [p.id, p.nombre]));
-          const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId], orden: "periodo" });
-          return certs.flatMap((c) => CI.extras(c.extras).filter((e) => e.horas !== null && e.horas > 0).map((e) => ({
-            certId: c.id,
-            proveedor: provs.get(c.proveedorId) || "\xBF?",
-            periodo: c.periodo,
-            horas: e.horas,
-            importe: e.importe,
-            aceptada: e.aceptada,
-            concepto: e.concepto,
-            parte: e.parte,
-            estadoCert: c.estado
-          })));
-        } catch {
-          return [];
-        }
-      }
-      function cuadro(repo, sesion, obraId, { objetivo = null, desde = null } = {}) {
-        if (campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: SIN_PRECIOS };
-        const obra = repo.leer("obras", sesion, obraId);
-        if (!obra) return { ok: false, error: "Obra no encontrada." };
-        const docs = docsDe(repo.db, obraId);
-        const ctx = contexto(docs, obra, /* @__PURE__ */ new Map());
-        let sinLeer = 0;
-        for (const d of docs) {
-          if (d.sentido !== "industrial") continue;
-          const g = json(d.partes);
-          if (g) d.partesLeidas = { ...g, origen: d.partesOrigen || "lectura", autor: d.partesAutor, fecha: d.partesFecha };
-          else {
-            d.partesLeidas = { ...MM.partesDoc(d, "", { revisadas: ctx.revisadas, duplicados: ctx.duplicados, nombresObra: ctx.nombresObra }), origen: "sin leer" };
-            if (d.partesLeidas.cuenta) sinLeer += 1;
-          }
-        }
-        const n = Number(objetivo);
-        const c = MM.cuadro({ docs, metrajes: MM.metrajes(metrajesDe(repo, sesion, obraId), docs), objetivo: objetivo == null || objetivo === "" || !Number.isFinite(n) ? null : n, desde, horasApp: horasAppDe(repo, sesion, obraId) });
-        if (sinLeer) c.avisos.unshift({ clave: "sinLeer", texto: `${sinLeer} documentos cargados antes de esta lectura: van enteros a la clase que dice su nombre hasta que se vuelvan a cargar.` });
-        return { ok: true, obra: { id: obra.id, nombre: obra.nombre, codigo: obra.codigo }, ...c };
-      }
-      module.exports = { procesar, marcar: marcar2, cuadro, metrajesDe, horasAppDe };
+      (function exportar(API) {
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.CASAR_PARTIDAS = API;
+      })({ casar, desdeLecturas, contrastarDoc, hojas, lineaEn, claveDesc, claveCod, claveSub, enMes, porMes, fueraDePresupuesto });
     }
   });
 
@@ -106983,7 +106509,9 @@ ${linea}` : linea;
           }
           for (const [k, M] of H.porClave) {
             const x = H.info.get(k) || {};
-            const l = vigentes.get(k) || [];
+            const l0 = vigentes.get(k) || [];
+            const l08 = vigentes.get(`${k} 0 8`) || [];
+            const l = l08.length && !l0.some((p) => p.cliente.cantidad) ? l08 : l0;
             const meses = Object.fromEntries(Object.entries(M).map(([m, q]) => [m, r2Gd(q)]).filter(([, q]) => Math.abs(q) > 5e-3));
             if (!Object.keys(meses).length) continue;
             const fila = {
@@ -108030,6 +107558,1100 @@ ${linea}` : linea;
     }
   });
 
+  // electron/data/certIndustriales.js
+  var require_certIndustriales2 = __commonJS({
+    "electron/data/certIndustriales.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var CI = require_certIndustriales();
+      var { puede, campoVetado } = require_roles();
+      var { leerImporte } = require_importe();
+      var obraVisible = (repo, sesion, obraId) => obraId ? repo.leer("obras", sesion, obraId) : null;
+      var leerJson = (t) => {
+        try {
+          const v = JSON.parse(t || "{}");
+          return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+        } catch {
+          return {};
+        }
+      };
+      var mesDeHoy = () => require_fecha().hoyLocal().slice(0, 7);
+      var esMes = (p) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(p || ""));
+      var puedeEditar = (sesion) => puede(sesion.rol, "certificaciones", "editar");
+      var puedeEmitir = (sesion, obra) => puedeEditar(sesion) && (require_jefesObra().esJefeDeObra(obra, sesion.personaId) || sesion.rol === "administrador");
+      var puedeAprobar = (sesion, obra) => !campoVetado(sesion.rol, "precioProveedor") && (puedeEditar(sesion) && require_jefesObra().esJefeDeObra(obra, sesion.personaId) || puede(sesion.rol, "certificaciones", "aprobar") || sesion.rol === "administrador");
+      var verboAprobar = (sesion) => puede(sesion.rol, "certificaciones", "aprobar") ? "aprobar" : "editar";
+      var hoyCi = () => require_fecha().hoyLocal();
+      var SIN_PRECIOS = "Tu rol no ve los precios de proveedor: las certificaciones de los industriales no son para ti.";
+      function nombrePersona(db, id) {
+        if (!id) return null;
+        const p = db.prepare("SELECT id, nombre FROM personas WHERE id = ?").get(id);
+        return p || null;
+      }
+      function pedidosDe(db, obraId) {
+        return db.prepare(`SELECT id, codigo, titulo, lineas, proveedorId, numPedidoProveedor, importe FROM pedidosCompra
+    WHERE obraId = ? AND proveedorId IS NOT NULL AND fechaAnulacion IS NULL ORDER BY codigo`).all(obraId);
+      }
+      function hojaDelMes(pedido, certs, periodo) {
+        const suyas = certs.filter((c) => c.pedidoId === pedido.id).sort((a, b) => a.periodo.localeCompare(b.periodo));
+        const delMes = suyas.find((c) => c.periodo === periodo) || null;
+        const antes = suyas.filter((c) => c.periodo < periodo);
+        const previa = antes.filter((c) => c.estado === "emitida").pop() || null;
+        const sinEmitir = antes.filter((c) => c.estado !== "emitida");
+        const precios = { ...leerJson(previa && previa.precios), ...leerJson(delMes && delMes.precios) };
+        const conAlcance = antes.filter((c) => c.alcances).pop() || null;
+        const alcances = { ...leerJson(conAlcance && conAlcance.alcances), ...leerJson(delMes && delMes.alcances) };
+        const extrasAnterior = antes.filter((c) => c.estado === "emitida").reduce((a, c) => a + CI.extras(c.extras).filter((e) => e.aceptada).reduce((b, e) => b + e.importe, 0), 0);
+        const horasDe = (f) => antes.filter((c) => c.estado === "emitida").reduce((a, c) => a + CI.extras(c.extras).filter((e) => e.aceptada && e.horas !== null).reduce((b, e) => b + f(e), 0), 0);
+        const horasAnterior = horasDe((e) => e.horas);
+        const horasImporteAnterior = horasDe((e) => e.importe);
+        const anterior = previa ? leerJson(previa.origen) : leerJson(delMes && delMes.anteriorInicial);
+        const hoja = CI.calcularHoja({
+          pedido,
+          origen: leerJson(delMes && delMes.origen),
+          anterior,
+          precios,
+          alcances,
+          extras: delMes && delMes.extras,
+          extrasAnterior,
+          horasAnterior,
+          horasImporteAnterior
+        });
+        hoja.cert = delMes;
+        hoja.numeroPedido = delMes ? delMes.numero : antes.filter((c) => c.estado === "emitida").length + 1;
+        if (sinEmitir.length) hoja.avisos.unshift({ texto: `El pedido tiene sin emitir la de ${sinEmitir.map((c) => CI.nombreMes(c.periodo).toLowerCase()).join(", ")}: no cuenta como anterior.` });
+        return hoja;
+      }
+      function panel(repo, sesion, obraId, periodo = null) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return null;
+        if (campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: SIN_PRECIOS };
+        const mes = esMes(periodo) ? periodo : mesDeHoy();
+        const db = repo.db;
+        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId], orden: "periodo" });
+        const pedidos = pedidosDe(db, obraId);
+        const provs = new Map(db.prepare("SELECT id, nombre, razonSocial, cif FROM proveedores").all().map((p) => [p.id, p]));
+        const contra = contradictoriosDe(repo, sesion, obraId);
+        const eqs = repo.listar("certSubEquivalencias", sesion, { condicion: "obraId = ?", params: [obraId], orden: "codigoSub" });
+        const clases = require_claseEmpresa2().clasesDeObra(db, obraId);
+        const porProv = /* @__PURE__ */ new Map();
+        for (const p of pedidos) {
+          if (!porProv.has(p.proveedorId)) porProv.set(p.proveedorId, []);
+          const h = hojaDelMes(p, certs, mes);
+          marcarContradictorios(h, contra);
+          porProv.get(p.proveedorId).push(h);
+        }
+        const industriales = [...porProv.entries()].map(([proveedorId, hojas]) => {
+          const deEl = certs.filter((c) => c.proveedorId === proveedorId);
+          const delMes = hojas.filter((h) => h.cert);
+          const meses2 = new Set(deEl.filter((c) => c.periodo < mes && c.estado === "emitida").map((c) => c.periodo));
+          const ultima = deEl.slice().sort((a, b) => b.periodo.localeCompare(a.periodo))[0] || null;
+          const ref = delMes[0] && delMes[0].cert || ultima;
+          const firmada = delMes.find((h) => h.cert.estado === "emitida");
+          const cl = clases.get(proveedorId) || { clase: "porConfirmar", texto: "Por confirmar", motivos: [] };
+          return {
+            proveedor: provs.get(proveedorId) || { id: proveedorId, nombre: "\xBF?" },
+            clase: cl.clase,
+            claseTexto: cl.texto,
+            claseMotivos: cl.motivos,
+            numero: meses2.size + 1,
+            hojas,
+            resumen: CI.resumen(hojas),
+            resumenMes: CI.resumen(delMes),
+            estado: !delMes.length ? "sin" : delMes.every((h) => h.cert.estado === "emitida") ? "emitida" : "borrador",
+            retencion: ref ? Number(ref.retencion) || 0 : 0,
+            iva: ref ? ref.iva || "isp" : "isp",
+            descuentos: CI.descuentos(ref && ref.descuentos),
+            seguimiento: estadoSeguimiento(delMes),
+            equivalencias: eqs.filter((e) => e.proveedorId === proveedorId),
+            contradictorios: contra.filter((x) => x.proveedorId === proveedorId),
+            firma: firmada ? { ...nombrePersona(db, firmada.cert.firmadaPor) || {}, fecha: firmada.cert.firmadaEn } : null,
+            avisos: hojas.flatMap((h) => h.avisos.map((a) => ({ ...a, pedido: h.pedido.codigo })))
+          };
+        }).sort((a, b) => String(a.proveedor.nombre).localeCompare(String(b.proveedor.nombre), "es"));
+        const meses = [.../* @__PURE__ */ new Set([mesDeHoy(), mes, ...certs.map((c) => c.periodo)])].sort().reverse();
+        const sinAprobar = CI.sinAprobar(certs, hoyCi()).map(({ cert, dias, desde }) => ({
+          certId: cert.id,
+          proveedorId: cert.proveedorId,
+          proveedor: (provs.get(cert.proveedorId) || {}).nombre || "\xBF?",
+          periodo: cert.periodo,
+          numero: cert.numero,
+          pedido: (pedidos.find((p) => p.id === cert.pedidoId) || {}).codigo || "",
+          seguimiento: cert.seguimiento || null,
+          dias,
+          desde
+        }));
+        return {
+          ok: true,
+          obra: { id: obra.id, codigo: obra.codigo, nombre: obra.nombre, estado: obra.estado },
+          periodo: mes,
+          meses,
+          industriales,
+          nCertificaciones: certs.length,
+          jefeObra: nombrePersona(db, obra.jefeObraId),
+          puedeEditar: puedeEditar(sesion) && obra.estado !== "cerrada",
+          puedeEmitir: puedeEmitir(sesion, obra) && obra.estado !== "cerrada",
+          puedeAprobar: puedeAprobar(sesion, obra),
+          sinAprobar,
+          contradictoriosPendientes: contra.filter((x) => x.estado === "pendiente").length
+        };
+      }
+      function miniaturas(repo, sesion, obraId) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return null;
+        if (campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: SIN_PRECIOS };
+        const MIN = require_miniaturasCert();
+        const db = repo.db;
+        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId], orden: "periodo" });
+        const pedidos = pedidosDe(db, obraId);
+        const provs = new Map(db.prepare("SELECT id, nombre, familias FROM proveedores").all().map((p) => [p.id, p]));
+        const catalogo = require_familias().catalogoFamilias(repo.listar("familiasCompra", sesion));
+        const clases = require_claseEmpresa2().clasesDeObra(db, obraId);
+        const industriales = [...new Set(pedidos.map((p) => p.proveedorId))].map((proveedorId) => {
+          const suyos = pedidos.filter((p) => p.proveedorId === proveedorId);
+          const deEl = certs.filter((c) => suyos.some((p) => p.id === c.pedidoId));
+          const periodos = [...new Set(deEl.map((c) => c.periodo))].sort();
+          const prov = provs.get(proveedorId) || { nombre: "\xBF?" };
+          return {
+            id: proveedorId,
+            nombre: prov.nombre,
+            oficio: MIN.oficioDe(prov.familias, catalogo),
+            claseTexto: (clases.get(proveedorId) || {}).texto || "",
+            meses: periodos.map((periodo, i) => {
+              const hojas = suyos.map((p) => hojaDelMes(p, certs, periodo)).filter((h) => h.cert);
+              return {
+                periodo,
+                numero: i + 1,
+                importe: CI.resumen(hojas).total.mes,
+                estado: hojas.every((h) => h.cert.estado === "emitida") ? "emitida" : "borrador",
+                seguimiento: estadoSeguimiento(hojas),
+                lineas: hojas.reduce((a, h) => a + h.filas.filter((f) => f.mes).length, 0)
+              };
+            })
+          };
+        });
+        const filas = (sql) => {
+          try {
+            return db.prepare(sql).all(obraId);
+          } catch {
+            return [];
+          }
+        };
+        const totales = filas("SELECT mes, sentido, emisor, fase, numero, importeMes, aOrigen, fichero, nota FROM certTotalesMes WHERE obraId = ? ORDER BY mes, emisor, fichero");
+        const CP = require_casarPartidas();
+        const docs = filas("SELECT id, emisor, sentido, tipo, fase, periodo, fichero, importe, importeDeclarado, importeOrigenDeclarado, gapLectura FROM docsCorreo WHERE obraId = ? AND gapLectura IS NOT NULL ORDER BY periodo, emisor, fichero");
+        const fuera = CP.fueraDePresupuesto(CP.casar({ ...CP.desdeLecturas(docs), enlaces: filas("SELECT claveSub, claveCliente FROM casarEnlaces WHERE obraId = ?") }));
+        const hasta = [...certs.map((c) => c.periodo), ...totales.map((t) => t.mes)].sort().pop() || null;
+        return { ok: true, hasta, grupos: MIN.montar({ industriales, hasta, totales, fuera }), cliente: MIN.cliente(totales, hasta), fuera: { lineas: fuera.lineas, importe: fuera.importe } };
+      }
+      function estadoSeguimiento(hojasDelMes) {
+        const conCert = hojasDelMes.filter((h) => h.cert);
+        if (!conCert.length) return null;
+        const S = CI.SEGUIMIENTOS;
+        if (conCert.some((h) => h.cert.seguimiento === "rechazada")) return "rechazada";
+        if (!conCert.every((h) => S[h.cert.seguimiento])) return null;
+        return conCert.map((h) => h.cert.seguimiento).sort((a, b) => S[a].orden - S[b].orden)[0];
+      }
+      function pedidoDeLaObra(repo, obraId, pedidoId) {
+        return pedidosDe(repo.db, obraId).find((p) => p.id === pedidoId) || null;
+      }
+      function guardar(repo, sesion, obraId, pedidoId, periodo, cambios = []) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return { ok: false, error: "No se encuentra la obra." };
+        if (!puedeEditar(sesion) || campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los industriales." };
+        if (obra.estado === "cerrada") return { ok: false, error: "La obra est\xE1 cerrada: ya no se certifica." };
+        if (!esMes(periodo)) return { ok: false, error: "El mes va como AAAA-MM." };
+        const pedido = pedidoDeLaObra(repo, obraId, pedidoId);
+        if (!pedido) return { ok: false, error: "El pedido no es de esta obra, est\xE1 anulado o no tiene industrial." };
+        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId] });
+        const hoja = hojaDelMes(pedido, certs, periodo);
+        if (hoja.cert && hoja.cert.estado === "emitida") return { ok: false, error: `La del pedido ${pedido.codigo} de ${CI.nombreMes(periodo).toLowerCase()} ya est\xE1 emitida y firmada.` };
+        if (certs.some((c) => c.pedidoId === pedidoId && c.periodo > periodo && c.estado === "emitida")) {
+          return { ok: false, error: "Ese pedido ya tiene emitida una certificaci\xF3n de un mes posterior." };
+        }
+        const origen = leerJson(hoja.cert && hoja.cert.origen);
+        const precios = leerJson(hoja.cert && hoja.cert.precios);
+        const alcances = leerJson(hoja.cert && hoja.cert.alcances);
+        const claves = new Set(hoja.filas.map((f) => f.clave));
+        const anterior = new Map(hoja.filas.map((f) => [f.clave, f.anterior]));
+        const num = (v) => {
+          const n = leerImporte(v);
+          return n === null ? NaN : n;
+        };
+        for (const c of Array.isArray(cambios) ? cambios : []) {
+          if (!c || !claves.has(c.clave)) return { ok: false, error: "Una l\xEDnea no es del pedido." };
+          if ("alcance" in c) {
+            const a = c.alcance === null || c.alcance === "" ? null : CI.alcance(c.alcance);
+            if (c.alcance && !a) return { ok: false, error: "El alcance es suministro, montaje o ambos." };
+            if (a) alcances[c.clave] = a;
+            else delete alcances[c.clave];
+          }
+          for (const k of ["origen", "mes", "precio"]) {
+            if (!(k in c)) continue;
+            const vacio = c[k] === null || c[k] === void 0 || String(c[k]).trim() === "";
+            const n = vacio ? null : num(c[k]);
+            if (!vacio && Number.isNaN(n)) return { ok: false, error: `No se entiende \xAB${c[k]}\xBB.` };
+            if (k === "precio") {
+              if (vacio) delete precios[c.clave];
+              else if (n < 0) return { ok: false, error: "El precio no puede ser negativo." };
+              else precios[c.clave] = n;
+            } else if (vacio) delete origen[c.clave];
+            else origen[c.clave] = k === "mes" ? Math.round((anterior.get(c.clave) + n) * 1e6) / 1e6 : n;
+          }
+        }
+        const datos = { origen: JSON.stringify(origen), precios: JSON.stringify(precios), alcances: Object.keys(alcances).length ? JSON.stringify(alcances) : null };
+        if (hoja.cert) {
+          repo.modificar("certIndustriales", sesion, hoja.cert.id, datos);
+          sincronizarContradictorios(repo, sesion, obraId, pedido, periodo);
+          return { ok: true, id: hoja.cert.id };
+        }
+        const suyas = certs.filter((c) => c.proveedorId === pedido.proveedorId).sort((a, b) => (a.periodo === periodo ? -1 : 0) - (b.periodo === periodo ? -1 : 0) || b.periodo.localeCompare(a.periodo));
+        const ref = suyas[0];
+        const id = repo.crear("certIndustriales", sesion, {
+          obraId,
+          pedidoId,
+          proveedorId: pedido.proveedorId,
+          periodo,
+          numero: hoja.numeroPedido,
+          estado: "borrador",
+          ...datos,
+          retencion: ref ? Number(ref.retencion) || 0 : 0,
+          iva: ref ? ref.iva || "isp" : "isp",
+          creadoPor: sesion.personaId
+        }, { verbo: "editar" });
+        sincronizarContradictorios(repo, sesion, obraId, pedido, periodo);
+        return { ok: true, id };
+      }
+      function guardarExtras(repo, sesion, obraId, pedidoId, periodo, extras = []) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return { ok: false, error: "No se encuentra la obra." };
+        if (!puedeEditar(sesion) || campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los subcontratistas." };
+        if (obra.estado === "cerrada") return { ok: false, error: "La obra est\xE1 cerrada: ya no se certifica." };
+        if (!esMes(periodo)) return { ok: false, error: "El mes va como AAAA-MM." };
+        const pedido = pedidoDeLaObra(repo, obraId, pedidoId);
+        if (!pedido) return { ok: false, error: "El pedido no es de esta obra, est\xE1 anulado o no tiene subcontrata." };
+        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId] });
+        const hoja = hojaDelMes(pedido, certs, periodo);
+        if (hoja.cert && hoja.cert.estado === "emitida") return { ok: false, error: "Esa certificaci\xF3n ya est\xE1 emitida y firmada." };
+        const num = (v) => v === null || v === void 0 || String(v).trim() === "" ? null : leerImporte(v) ?? NaN;
+        const limpias = [];
+        for (const e of Array.isArray(extras) ? extras : []) {
+          const campos = { horas: num(e.horas), precioHora: num(e.precioHora), cantidad: num(e.cantidad), precio: num(e.precio), importe: num(e.importe) };
+          if (Object.values(campos).some((v) => v !== null && !Number.isFinite(v))) return { ok: false, error: "Una l\xEDnea de extras tiene un n\xFAmero que no se entiende." };
+          limpias.push({ tipo: e.tipo === "extra" ? "extra" : "horas", concepto: String(e.concepto || "").trim(), parte: e.parte ? String(e.parte) : "", ...campos, aceptada: e.aceptada !== false });
+        }
+        const datos = { extras: JSON.stringify(limpias) };
+        if (hoja.cert) {
+          repo.modificar("certIndustriales", sesion, hoja.cert.id, datos);
+          return { ok: true, id: hoja.cert.id };
+        }
+        const ref = certs.filter((c) => c.proveedorId === pedido.proveedorId).sort((a, b) => b.periodo.localeCompare(a.periodo))[0];
+        const id = repo.crear("certIndustriales", sesion, {
+          obraId,
+          pedidoId,
+          proveedorId: pedido.proveedorId,
+          periodo,
+          numero: hoja.numeroPedido,
+          estado: "borrador",
+          origen: "{}",
+          precios: "{}",
+          ...datos,
+          retencion: ref ? Number(ref.retencion) || 0 : 0,
+          iva: ref ? ref.iva || "isp" : "isp",
+          creadoPor: sesion.personaId
+        }, { verbo: "editar" });
+        return { ok: true, id };
+      }
+      function condiciones(repo, sesion, obraId, proveedorId, periodo, { retencion = void 0, iva = void 0, descuentos = void 0 } = {}) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return { ok: false, error: "No se encuentra la obra." };
+        if (!puedeEditar(sesion)) return { ok: false, error: "Tu rol no puede certificar a los industriales." };
+        const cambios = {};
+        if (retencion !== void 0) {
+          const r = Number(String(retencion).replace(",", "."));
+          if (!Number.isFinite(r) || r < 0 || r > 20) return { ok: false, error: "La retenci\xF3n va de 0 a 20 %." };
+          cambios.retencion = r;
+        }
+        if (iva !== void 0) {
+          if (!CI.IVAS[String(iva)]) return { ok: false, error: "IVA: inversi\xF3n del sujeto pasivo, 21, 10 o exenta." };
+          cambios.iva = String(iva);
+        }
+        if (descuentos !== void 0) {
+          const lista = (Array.isArray(descuentos) ? descuentos : []).map((d) => ({
+            concepto: String(d && d.concepto || "").trim(),
+            importe: typeof (d && d.importe) === "number" ? d.importe : Number(String((d && d.importe) ?? "").replace(/\./g, "").replace(",", "."))
+          }));
+          if (lista.some((d) => !Number.isFinite(d.importe) || d.importe < 0)) return { ok: false, error: "Un descuento no tiene un importe v\xE1lido." };
+          cambios.descuentos = JSON.stringify(CI.descuentos(lista));
+        }
+        const abiertas = repo.listar("certIndustriales", sesion, { condicion: "obraId = ? AND proveedorId = ? AND periodo = ? AND estado = ?", params: [obraId, proveedorId, periodo, "borrador"] });
+        if (!abiertas.length) return { ok: false, error: "Mide algo de alg\xFAn pedido este mes antes de poner la retenci\xF3n o el IVA." };
+        for (const c of abiertas) repo.modificar("certIndustriales", sesion, c.id, cambios);
+        return { ok: true };
+      }
+      function emitir(repo, sesion, obraId, proveedorId, periodo) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return { ok: false, error: "No se encuentra la obra." };
+        if (!puedeEmitir(sesion, obra)) return { ok: false, error: "La emite y la firma el jefe de obra de esta obra." };
+        const p = panel(repo, sesion, obraId, periodo);
+        const ind = p && p.industriales && p.industriales.find((i) => i.proveedor.id === proveedorId);
+        if (!ind) return { ok: false, error: "No se encuentra el industrial en esta obra." };
+        const abiertas = ind.hojas.filter((h) => h.cert && h.cert.estado === "borrador");
+        if (!abiertas.length) return { ok: false, error: "No hay nada en borrador de este industrial este mes." };
+        for (const h of abiertas) {
+          if (h.avisos.some((a) => /sin emitir/.test(a.texto))) return { ok: false, error: `El pedido ${h.pedido.codigo} tiene un mes anterior sin emitir: em\xEDtelo antes.` };
+          const sinPrecio = h.filas.find((f) => f.precio === null && f.origen);
+          if (sinPrecio) return { ok: false, error: `Pedido ${h.pedido.codigo}, l\xEDnea ${sinPrecio.pos}: certificada y sin precio.` };
+          const contra = h.filas.find((f) => f.contradictorio && f.contradictorio.estado === "pendiente");
+          if (contra) return { ok: false, error: `Pedido ${h.pedido.codigo}, l\xEDnea ${contra.pos}: precio contradictorio (${contra.precio} frente a ${contra.precioContrato} del contrato) pendiente de aprobar o rechazar.` };
+        }
+        const firmante = require_jefesObra().esJefeDeObra(obra, sesion.personaId) ? sesion.personaId : obra.jefeObraId || sesion.personaId;
+        const ahora = (/* @__PURE__ */ new Date()).toISOString();
+        for (const h of abiertas) repo.modificar("certIndustriales", sesion, h.cert.id, { estado: "emitida", firmadaPor: firmante, firmadaEn: ahora });
+        return { ok: true, hojas: abiertas.length };
+      }
+      function reabrir(repo, sesion, obraId, proveedorId, periodo) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return { ok: false, error: "No se encuentra la obra." };
+        if (!puedeEmitir(sesion, obra)) return { ok: false, error: "La reabre el jefe de obra de esta obra." };
+        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ? AND proveedorId = ?", params: [obraId, proveedorId] });
+        const delMes = certs.filter((c) => c.periodo === periodo && c.estado === "emitida");
+        if (!delMes.length) return { ok: false, error: "No hay nada emitido de ese mes." };
+        if (certs.some((c) => c.periodo > periodo && delMes.some((d) => d.pedidoId === c.pedidoId))) return { ok: false, error: "Hay meses posteriores certificados: no se puede reabrir." };
+        for (const c of delMes) repo.modificar("certIndustriales", sesion, c.id, { estado: "borrador", firmadaPor: null, firmadaEn: null, seguimiento: null, seguimientoEn: null });
+        return { ok: true };
+      }
+      function documento(repo, sesion, obraId, proveedorId, periodo) {
+        const p = panel(repo, sesion, obraId, periodo);
+        if (!p || p.ok === false) return null;
+        const ind = p.industriales.find((i) => i.proveedor.id === proveedorId);
+        if (!ind) return null;
+        const hojas = ind.hojas.filter((h) => h.cert);
+        if (!hojas.length) return null;
+        const obra = repo.db.prepare("SELECT id, codigo, nombre, proyectoId FROM obras WHERE id = ?").get(obraId);
+        const proyecto = obra.proyectoId ? (repo.db.prepare("SELECT nombre FROM proyectos WHERE id = ?").get(obra.proyectoId) || {}).nombre : "";
+        const prov = repo.db.prepare("SELECT id, nombre, razonSocial, cif FROM proveedores WHERE id = ?").get(proveedorId) || ind.proveedor;
+        return {
+          obra,
+          proyecto: proyecto || "",
+          proveedor: prov,
+          periodo: p.periodo,
+          numero: ind.numero,
+          hojas,
+          retencion: ind.retencion,
+          iva: ind.iva,
+          descuentos: ind.descuentos,
+          borrador: ind.estado !== "emitida",
+          firmante: ind.firma
+        };
+      }
+      function documentosDelMes(repo, sesion, obraId, periodo) {
+        const p = panel(repo, sesion, obraId, periodo);
+        if (!p || p.ok === false) return [];
+        return p.industriales.map((i) => documento(repo, sesion, obraId, i.proveedor.id, p.periodo)).filter(Boolean);
+      }
+      function seguimiento(repo, sesion, obraId, proveedorId, periodo, valor) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return { ok: false, error: "No se encuentra la obra." };
+        if (campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los subcontratistas." };
+        const S = CI.SEGUIMIENTOS;
+        if (valor !== null && !S[valor]) return { ok: false, error: `El seguimiento es uno de: ${Object.values(S).map((x) => x.texto.toLowerCase()).join(", ")}.` };
+        const def = valor ? S[valor] : null;
+        if (def && def.aprueba ? !puedeAprobar(sesion, obra) : !puedeEditar(sesion)) {
+          return { ok: false, error: def && def.aprueba ? `\xAB${def.texto}\xBB lo decide el jefe de obra o quien aprueba certificaciones.` : "Tu rol no puede certificar a los subcontratistas." };
+        }
+        const delMes = repo.listar("certIndustriales", sesion, { condicion: "obraId = ? AND proveedorId = ? AND periodo = ?", params: [obraId, proveedorId, periodo] });
+        if (!delMes.length) return { ok: false, error: "Esa subcontrata no tiene certificaci\xF3n ese mes." };
+        const objetivo = def && def.soloEmitida ? delMes.filter((c) => c.estado === "emitida") : delMes;
+        if (def && def.soloEmitida && (!objetivo.length || objetivo.length < delMes.length)) {
+          return { ok: false, error: `Solo se marca \xAB${def.texto.toLowerCase()}\xBB una certificaci\xF3n emitida y firmada.` };
+        }
+        if (valor === "coupa" && objetivo.some((c) => !CI.aprobada(c.seguimiento))) return { ok: false, error: "A Coupa se sube una certificaci\xF3n ya aprobada." };
+        if (valor === "aprobada") {
+          const ids = new Set(objetivo.map((c) => c.pedidoId));
+          const pend = contradictoriosDe(repo, sesion, obraId).filter((x) => x.estado === "pendiente" && ids.has(x.pedidoId));
+          if (pend.length) return { ok: false, error: `Hay ${pend.length === 1 ? "un precio contradictorio pendiente" : `${pend.length} precios contradictorios pendientes`}: apru\xE9balos o rech\xE1zalos antes.` };
+        }
+        const ahora = (/* @__PURE__ */ new Date()).toISOString();
+        const verbo = def && def.aprueba ? verboAprobar(sesion) : "editar";
+        for (const c of objetivo) {
+          let hist = [];
+          try {
+            hist = JSON.parse(c.historialSeguimiento || "[]");
+          } catch {
+            hist = [];
+          }
+          if (!Array.isArray(hist)) hist = [];
+          hist.push({ estado: valor, en: ahora, por: sesion.personaId || null });
+          repo.modificar("certIndustriales", sesion, c.id, { seguimiento: valor, seguimientoEn: valor ? ahora : null, historialSeguimiento: JSON.stringify(hist) }, { verbo });
+        }
+        return { ok: true };
+      }
+      var mismoPrecio = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-6;
+      function contradictoriosDe(repo, sesion, obraId) {
+        return repo.listar("certSubContradictorios", sesion, { condicion: "obraId = ?", params: [obraId], orden: "creadoEn" }).sort((a, b) => (a.estado === "pendiente" ? 0 : 1) - (b.estado === "pendiente" ? 0 : 1));
+      }
+      function marcarContradictorios(hoja, contra) {
+        for (const f of hoja.filas) {
+          if (f.precioContrato === null || f.precio === null || mismoPrecio(f.precio, f.precioContrato)) {
+            f.contradictorio = null;
+            continue;
+          }
+          const suyos = contra.filter((x) => x.pedidoId === hoja.pedido.id && x.clave === f.clave && mismoPrecio(x.precioCertificado, f.precio));
+          f.contradictorio = suyos.find((x) => x.estado === "pendiente") || suyos.find((x) => x.estado === "aprobado") || suyos.pop() || null;
+        }
+        return hoja;
+      }
+      function sincronizarContradictorios(repo, sesion, obraId, pedido, periodo) {
+        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId] });
+        const hoja = hojaDelMes(pedido, certs, periodo);
+        if (!hoja.cert) return [];
+        const todos = contradictoriosDe(repo, sesion, obraId).filter((x) => x.pedidoId === pedido.id);
+        const nuevos = [];
+        for (const f of hoja.filas) {
+          const deLinea = todos.filter((x) => x.clave === f.clave);
+          const contradice = f.precioContrato !== null && f.precio !== null && !mismoPrecio(f.precio, f.precioContrato);
+          for (const x of deLinea.filter((y) => y.estado === "pendiente" && y.certId === hoja.cert.id && (!contradice || !mismoPrecio(y.precioCertificado, f.precio)))) {
+            repo.borrar("certSubContradictorios", sesion, x.id, { verbo: "editar" });
+          }
+          if (!contradice) continue;
+          if (deLinea.some((y) => (y.estado === "aprobado" || y.estado === "pendiente") && mismoPrecio(y.precioCertificado, f.precio))) continue;
+          nuevos.push(repo.crear("certSubContradictorios", sesion, {
+            obraId,
+            certId: hoja.cert.id,
+            pedidoId: pedido.id,
+            proveedorId: pedido.proveedorId,
+            periodo,
+            clave: f.clave,
+            codigo: f.codigo || null,
+            descripcion: f.descripcion || null,
+            precioContrato: f.precioContrato,
+            precioCertificado: f.precio,
+            estado: "pendiente",
+            creadoPor: sesion.personaId || null
+          }, { verbo: "editar" }));
+        }
+        return nuevos;
+      }
+      function resolverContradictorio(repo, sesion, id, decision, motivo = "") {
+        const x = repo.leer("certSubContradictorios", sesion, id);
+        if (!x) return { ok: false, error: "No se encuentra el precio contradictorio." };
+        const obra = obraVisible(repo, sesion, x.obraId);
+        if (!obra) return { ok: false, error: "No se encuentra la obra." };
+        if (!puedeAprobar(sesion, obra)) return { ok: false, error: "Un precio contradictorio lo aprueba o lo rechaza el jefe de obra o quien aprueba certificaciones." };
+        if (decision !== "aprobado" && decision !== "rechazado") return { ok: false, error: "Se aprueba o se rechaza." };
+        if (x.estado !== "pendiente") return { ok: false, error: `Ya est\xE1 ${x.estado}.` };
+        const verbo = verboAprobar(sesion);
+        if (decision === "rechazado") {
+          const cert = x.certId ? repo.leer("certIndustriales", sesion, x.certId) : null;
+          if (cert && cert.estado === "emitida") return { ok: false, error: "La certificaci\xF3n ya est\xE1 emitida: re\xE1brela para rechazar el precio." };
+          if (cert) {
+            const precios = leerJson(cert.precios);
+            precios[x.clave] = x.precioContrato;
+            repo.modificar("certIndustriales", sesion, cert.id, { precios: JSON.stringify(precios) }, { verbo });
+          }
+        }
+        repo.modificar("certSubContradictorios", sesion, id, {
+          estado: decision,
+          motivo: String(motivo || "").trim() || null,
+          resueltoPor: sesion.personaId || null,
+          resueltoEn: (/* @__PURE__ */ new Date()).toISOString()
+        }, { verbo });
+        return { ok: true };
+      }
+      var normCodigo = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      function equivalencias(repo, sesion, obraId, proveedorId = null) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return [];
+        return repo.listar("certSubEquivalencias", sesion, {
+          condicion: proveedorId ? "obraId = ? AND proveedorId = ?" : "obraId = ?",
+          params: proveedorId ? [obraId, proveedorId] : [obraId],
+          orden: "codigoSub"
+        });
+      }
+      function guardarEquivalencia(repo, sesion, obraId, { proveedorId, codigoSub, partida, descripcion = null } = {}) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return { ok: false, error: "No se encuentra la obra." };
+        if (!puedeEditar(sesion) || campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los subcontratistas." };
+        const cs = String(codigoSub || "").trim();
+        const pa = String(partida || "").trim();
+        if (!proveedorId || !cs || !pa) return { ok: false, error: "Falta la subcontrata, su c\xF3digo o nuestra partida." };
+        const ya = equivalencias(repo, sesion, obraId, proveedorId).find((e) => normCodigo(e.codigoSub) === normCodigo(cs));
+        const datos = { codigoSub: cs, partida: pa, descripcion: descripcion ? String(descripcion).trim() : null };
+        if (ya) {
+          repo.modificar("certSubEquivalencias", sesion, ya.id, datos);
+          return { ok: true, id: ya.id };
+        }
+        const id = repo.crear("certSubEquivalencias", sesion, { obraId, proveedorId, ...datos, creadoPor: sesion.personaId || null }, { verbo: "editar" });
+        return { ok: true, id };
+      }
+      function borrarEquivalencia(repo, sesion, id) {
+        const e = repo.leer("certSubEquivalencias", sesion, id);
+        if (!e) return { ok: false, error: "No se encuentra la equivalencia." };
+        if (!puedeEditar(sesion) || campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los subcontratistas." };
+        repo.borrar("certSubEquivalencias", sesion, id, { verbo: "editar" });
+        return { ok: true };
+      }
+      function mapaEquivalencias(repo, sesion, obraId, proveedorId) {
+        return new Map(repo.listar("certSubEquivalencias", sesion, { condicion: "obraId = ? AND proveedorId = ?", params: [obraId, proveedorId] }).map((e) => [normCodigo(e.codigoSub), e.partida]));
+      }
+      function filaDeLinea(hoja, l, eq) {
+        if (l.pos) return hoja.filas.find((x) => x.pos === Number(l.pos)) || null;
+        const suyo = l.codigoSub ?? l.codigo;
+        if (!suyo) return null;
+        const partida = eq.get(normCodigo(suyo));
+        if (partida) {
+          const f = hoja.filas.find((x) => normCodigo(x.codigo) === normCodigo(partida));
+          if (f) return f;
+        }
+        return hoja.filas.find((x) => normCodigo(x.codigo) === normCodigo(suyo)) || null;
+      }
+      function margen(repo, sesion, obraId, periodo = null) {
+        const p = panel(repo, sesion, obraId, periodo);
+        if (!p || p.ok === false) return p;
+        const db = repo.db;
+        const cliente = db.prepare(`SELECT id, numero, periodo FROM certificaciones WHERE obraId = ? AND estado != 'descartada'
+    AND (periodo IS NULL OR periodo <= ?) ORDER BY numero DESC LIMIT 1`).get(obraId, p.periodo);
+        const GD = require_gapDisciplina();
+        const porNombre = (db.prepare("SELECT casarPartidasPor FROM obras WHERE id = ?").get(obraId) || {}).casarPartidasPor === "nombre";
+        const casados = new Map(porNombre ? db.prepare("SELECT clave, claveCliente FROM gapCasados WHERE obraId = ?").all(obraId).map((x) => [String(x.clave).split("|").slice(1).join("|"), x.claveCliente]) : []);
+        const venta = /* @__PURE__ */ new Map();
+        if (cliente) {
+          for (const l of db.prepare("SELECT codigo, resumen, aOrigen, precio FROM lineasCertificacion WHERE certificacionId = ?").all(cliente.id)) {
+            const cod = String(l.codigo || "").trim();
+            const k = porNombre ? GD.claveDesc(l.resumen) : cod;
+            if (!k) continue;
+            const v = venta.get(k) || { codigo: cod, resumen: l.resumen || "", venta: 0, coste: 0, subcontratas: /* @__PURE__ */ new Set() };
+            v.venta = require_modelo().euros(v.venta + (Number(l.aOrigen) || 0) * (Number(l.precio) || 0));
+            venta.set(k, v);
+          }
+        }
+        const M = require_modelo();
+        const filas = new Map(venta);
+        for (const ind of p.industriales) {
+          for (const h of ind.hojas) {
+            for (const f of h.filas) {
+              const cod = String(f.codigo || "").trim();
+              const kd = porNombre ? GD.claveDesc(f.descripcion) : "";
+              const k = porNombre ? casados.get(`${GD.claveEmisor(ind.proveedor.nombre)}|${kd}`) || kd : cod;
+              if (!k || !f.importeOrigen) continue;
+              const v = filas.get(k) || { codigo: cod, resumen: f.descripcion || "", venta: 0, coste: 0, subcontratas: /* @__PURE__ */ new Set() };
+              v.coste = M.euros(v.coste + f.importeOrigen);
+              v.subcontratas.add(ind.proveedor.nombre);
+              filas.set(k, v);
+            }
+          }
+        }
+        let costeExtras = 0;
+        for (const ind of p.industriales) for (const h of ind.hojas) costeExtras = M.euros(costeExtras + (h.totales.extras ? h.totales.extras.origen : 0));
+        if (costeExtras) filas.set("ADM/EXT", { codigo: "ADM/EXT", resumen: "Administraci\xF3n por horas y extras fuera de contrato", venta: 0, coste: costeExtras, subcontratas: /* @__PURE__ */ new Set() });
+        const partidas = [...filas.values()].filter((v) => v.venta || v.coste).map((v) => {
+          const enlazada = v.venta > 0;
+          return {
+            codigo: v.codigo,
+            resumen: v.resumen,
+            venta: enlazada ? v.venta : null,
+            coste: v.coste,
+            sinVenta: !enlazada,
+            margen: enlazada ? M.euros(v.venta - v.coste) : null,
+            pctMargen: enlazada ? Math.round((v.venta - v.coste) / v.venta * 1e3) / 10 : null,
+            subcontratas: [...v.subcontratas]
+          };
+        }).sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
+        const sum = (k) => M.euros(partidas.reduce((a, x) => a + (x[k] || 0), 0));
+        const enlazadas = partidas.filter((x) => !x.sinVenta);
+        const total = { venta: sum("venta"), coste: sum("coste"), costeSinVenta: M.euros(partidas.filter((x) => x.sinVenta).reduce((a, x) => a + x.coste, 0)) };
+        total.margen = enlazadas.length ? M.euros(total.venta - enlazadas.reduce((a, x) => a + x.coste, 0)) : null;
+        total.pctMargen = enlazadas.length && total.venta > 0 ? Math.round(total.margen / total.venta * 1e3) / 10 : null;
+        return { ok: true, periodo: p.periodo, certCliente: cliente ? { numero: cliente.numero, periodo: cliente.periodo } : null, partidas, total };
+      }
+      function columnasSubcontrata(db) {
+        const cols = new Set(db.prepare("PRAGMA table_info(pedidosCompra)").all().map((c) => c.name));
+        const r = {};
+        if (cols.has("categoria")) r.categoria = "subcontrata";
+        if (cols.has("tipoProveedor")) r.tipoProveedor = "subcontrata";
+        return r;
+      }
+      function importar(repo, sesion, obraId, datos) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return { ok: false, error: "No se encuentra la obra." };
+        if (!puedeEditar(sesion) || campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: "Tu rol no puede certificar a los subcontratistas." };
+        if (obra.estado === "cerrada") return { ok: false, error: "La obra est\xE1 cerrada." };
+        const lista = Array.isArray(datos) ? datos : datos && (datos.certificaciones || datos.subcontratas) || null;
+        if (!Array.isArray(lista)) return { ok: false, error: "El JSON no trae \xABcertificaciones\xBB." };
+        const db = repo.db;
+        const norm = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        const provs = db.prepare("SELECT id, nombre, razonSocial, cif FROM proveedores").all();
+        const num = leerImporte;
+        const res = { ok: true, creadas: 0, existentes: 0, proveedoresCreados: 0, pedidosMarco: 0, sinCasar: [], avisos: [] };
+        const ordenadas = lista.map((c, i) => ({ c: c || {}, i })).sort((a, b) => String(a.c.periodo || a.c.mes || "").localeCompare(String(b.c.periodo || b.c.mes || "")) || a.i - b.i);
+        for (const { c } of ordenadas) {
+          const quien = c.subcontrata || c.industrial || c.proveedor || "";
+          const F = c.formatoCertIndustriales || null;
+          const periodo = String(c.periodo || c.mes || "");
+          const numero = parseInt(c.numero ?? c.n, 10);
+          const clave = String(c.clave || `${norm(quien)}#${Number.isFinite(numero) ? numero : periodo}`);
+          const etiqueta = `${quien || "\xBF?"} ${Number.isFinite(numero) ? `n\xBA ${numero}` : periodo}`;
+          const administracion = c.administracion && Array.isArray(c.administracion.lineas) ? c.administracion : null;
+          const hayLineas = F && Array.isArray(F.lineasPedido) && F.lineasPedido.length || Array.isArray(c.lineas) && c.lineas.length || administracion || Array.isArray(c.extras) && c.extras.length;
+          if (c.leido === false || !hayLineas) {
+            res.sinCasar.push({ cert: etiqueta, motivo: c.motivoNoLeido || "sin l\xEDneas que importar" });
+            continue;
+          }
+          if (!esMes(periodo)) {
+            res.sinCasar.push({ cert: etiqueta, motivo: "falta el mes" });
+            continue;
+          }
+          if (norm(quien).length < 2 || /^\(/.test(String(quien))) {
+            res.sinCasar.push({ cert: etiqueta, motivo: "subcontrata sin identificar" });
+            continue;
+          }
+          let prov = c.proveedorIdApp && provs.find((p) => p.id === c.proveedorIdApp) || provs.find((p) => p.cif && c.cif && norm(p.cif) === norm(c.cif) || p.cif && norm(p.cif) === norm(quien) || norm(p.nombre) === norm(quien) || norm(p.razonSocial) === norm(quien)) || provs.find((p) => norm(quien).length > 3 && norm(p.nombre).length > 3 && (norm(p.nombre).includes(norm(quien)) || norm(quien).includes(norm(p.nombre))));
+          if (!prov) {
+            let id;
+            try {
+              id = repo.crear("proveedores", sesion, { nombre: String(quien).trim(), cif: c.cif || null }, { verbo: "crear" });
+            } catch (e) {
+              res.sinCasar.push({ cert: etiqueta, motivo: "la subcontrata no existe y tu rol no puede darla de alta" });
+              continue;
+            }
+            prov = { id, nombre: quien, cif: c.cif || null };
+            provs.push(prov);
+            res.proveedoresCreados += 1;
+          }
+          const eq = mapaEquivalencias(repo, sesion, obraId, prov.id);
+          const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId] });
+          let pedido = c.pedido ? pedidosDe(db, obraId).find((p) => p.proveedorId === prov.id && (norm(p.codigo) === norm(c.pedido) || norm(p.numPedidoProveedor) === norm(c.pedido))) : null;
+          if (!pedido && !c.pedido && !hayLineasPedido(c, F)) {
+            const suyos = pedidosDe(db, obraId).filter((p) => p.proveedorId === prov.id);
+            if (suyos.length === 1) pedido = suyos[0];
+          }
+          if (!pedido) {
+            pedido = db.prepare("SELECT id, codigo, titulo, lineas, proveedorId, numPedidoProveedor, importe FROM pedidosCompra WHERE obraId = ? AND numPedidoProveedor = ? AND fechaAnulacion IS NULL").get(obraId, `IMP:${clave}`);
+            if (!pedido && c.pedido && !hayLineasPedido(c, F)) {
+              res.sinCasar.push({ cert: etiqueta, motivo: `pedido ${c.pedido} no encontrado` });
+              continue;
+            }
+          }
+          if (pedido && certs.some((x) => x.pedidoId === pedido.id && (x.periodo === periodo || Number.isFinite(numero) && x.numero === numero && x.claveImport === clave))) {
+            res.existentes += 1;
+            continue;
+          }
+          if (!pedido) {
+            const lineasP = (F && F.lineasPedido ? F.lineasPedido : c.lineasPedido || []).map((l, k) => {
+              const par = (c.partidas || [])[k];
+              const est = par && par.lineaApp ? num(par.lineaApp.medicionEstudios) : null;
+              const nuestra = eq.get(normCodigo(l.codigo)) || eq.get(normCodigo(l.boq));
+              return {
+                descripcion: l.descripcion,
+                unidad: l.unidad,
+                cantidad: l.cantidad,
+                precio: l.precio,
+                boq: nuestra || l.boq || l.codigo,
+                referencia: l.codigo,
+                ...CI.alcance(l.alcance) ? { alcance: CI.alcance(l.alcance) } : {},
+                ...est !== null ? { medicionEstudios: est } : {}
+              };
+            });
+            const n = (db.prepare("SELECT COALESCE(MAX(numero),0) n FROM pedidosCompra WHERE obraId = ?").get(obraId).n || 0) + 1;
+            const importe = lineasP.reduce((a, l) => a + (Number(l.cantidad) || 0) * (Number(l.precio) || 0), 0);
+            const id = repo.crear("pedidosCompra", sesion, {
+              obraId,
+              codigo: `CTR-${String(n).padStart(4, "0")}`,
+              numero: n,
+              proveedorId: prov.id,
+              titulo: String(c.titulo || `Contrato ${quien}${c.disciplina ? ` \xB7 ${c.disciplina}` : ""}`).slice(0, 200),
+              lineas: JSON.stringify(lineasP),
+              numPedidoProveedor: `IMP:${clave}`,
+              importe: Math.round(importe * 100) / 100,
+              observaciones: "Contrato de subcontrata cargado con la certificaci\xF3n (sin pedido de compra).",
+              creadoPor: sesion.personaId,
+              /* Un contrato de subcontrata es gasto de subcontrata (si no, el gasto por categoría lo deja sin clasificar).
+                 Las columnas las pone el módulo de pedidos categorizados: solo se rellenan si ya existen en la base. */
+              ...columnasSubcontrata(db)
+            }, { verbo: "editar" });
+            pedido = { id, codigo: `CTR-${String(n).padStart(4, "0")}`, titulo: "", lineas: JSON.stringify(lineasP), proveedorId: prov.id };
+            res.pedidosMarco += 1;
+          }
+          const hoja = hojaDelMes(pedido, certs, periodo);
+          const origen = {};
+          const precios = {};
+          const alcances = {};
+          if (F && F.origen) {
+            for (const [k, v] of Object.entries(F.origen)) if (hoja.filas.some((f) => f.clave === k) && num(v) !== null) origen[k] = num(v);
+            for (const [k, v] of Object.entries(F.precios || {})) {
+              const f = hoja.filas.find((x) => x.clave === k);
+              if (f && num(v) !== null && num(v) !== f.precio) precios[k] = num(v);
+            }
+          }
+          for (const l of Array.isArray(c.lineas) ? c.lineas : []) {
+            const f = filaDeLinea(hoja, l, eq);
+            if (!f) {
+              res.avisos.push(`${etiqueta}: una l\xEDnea no casa con el pedido (${l.pos || l.codigoSub || l.codigo || "\xBF?"}); si es un c\xF3digo suyo, a\xF1ade su equivalencia.`);
+              continue;
+            }
+            if (CI.alcance(l.alcance)) alcances[f.clave] = CI.alcance(l.alcance);
+            const a = num(l.aOrigen ?? l.origen);
+            const m = num(l.mes);
+            if (a !== null) origen[f.clave] = a;
+            else if (m !== null) origen[f.clave] = Math.round((f.anterior + m) * 1e6) / 1e6;
+            const pr = num(l.precio);
+            if (pr !== null && pr >= 0 && pr !== f.precio) precios[f.clave] = pr;
+          }
+          const anteriorInicial = {};
+          const yaEmitida = certs.some((x) => x.pedidoId === pedido.id && x.periodo < periodo && x.estado === "emitida");
+          if (!yaEmitida) {
+            (Array.isArray(c.partidas) ? c.partidas : []).forEach((par, k) => {
+              if (!par) return;
+              const partida = par.codigoSub ? eq.get(normCodigo(par.codigoSub)) : null;
+              const f = partida && hoja.filas.find((x) => normCodigo(x.codigo) === normCodigo(partida)) || hoja.filas[k];
+              if (!f) return;
+              const a = num(par.origen);
+              const m = num(par.mes);
+              if (a === null) return;
+              const ant = Math.round((a - (m === null ? 0 : m)) * 1e6) / 1e6;
+              if (ant > 0) anteriorInicial[f.clave] = ant;
+            });
+            for (const l of Array.isArray(c.lineas) ? c.lineas : []) {
+              const f = filaDeLinea(hoja, l, eq);
+              const an = f ? num(l.anterior) : null;
+              if (an !== null && an > 0) anteriorInicial[f.clave] = an;
+            }
+          }
+          const extras = (Array.isArray(c.extras) ? c.extras : []).slice();
+          if (administracion) {
+            for (const l of administracion.lineas) {
+              extras.push({
+                tipo: "horas",
+                concepto: l.operario || l.motivo || administracion.referencia || "Administraci\xF3n",
+                horas: l.horas,
+                precioHora: l.precioHora ?? administracion.precioHora,
+                parte: l.parte,
+                importe: l.importe
+              });
+            }
+          }
+          const crudo = String(c.estado || F && F.estado || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "");
+          const SEG = { recibida: "recibida", enrevision: "enRevision", revision: "enRevision", enviada: "enviada", aprobada: "aprobada", rechazada: "rechazada", coupa: "coupa", subidaacoupa: "coupa", encoupa: "coupa" };
+          const seg = SEG[crudo] || (crudo ? null : "recibida");
+          const emitida = crudo === "emitida" || seg && CI.SEGUIMIENTOS[seg].soloEmitida || false;
+          const ret = num(c.retencion ?? (F && F.retencion));
+          const iva = String(c.iva ?? (F && F.iva));
+          repo.crear("certIndustriales", sesion, {
+            obraId,
+            pedidoId: pedido.id,
+            proveedorId: prov.id,
+            periodo,
+            numero: Number.isFinite(numero) ? numero : hoja.numeroPedido,
+            estado: emitida ? "emitida" : "borrador",
+            origen: JSON.stringify(origen),
+            precios: JSON.stringify(precios),
+            retencion: ret !== null && ret >= 0 && ret <= 20 ? ret : 0,
+            iva: CI.IVAS[iva] ? iva : "isp",
+            descuentos: JSON.stringify(CI.descuentos(c.descuentos)),
+            extras: JSON.stringify(extras.map((e) => ({ ...e }))),
+            seguimiento: seg,
+            seguimientoEn: seg ? (/* @__PURE__ */ new Date()).toISOString() : null,
+            historialSeguimiento: seg ? JSON.stringify([{ estado: seg, en: (/* @__PURE__ */ new Date()).toISOString(), por: sesion.personaId || null, importada: true }]) : null,
+            claveImport: clave,
+            anteriorInicial: Object.keys(anteriorInicial).length ? JSON.stringify(anteriorInicial) : null,
+            alcances: Object.keys(alcances).length ? JSON.stringify(alcances) : null,
+            notas: [c.estadoTexto, declaradoTexto(c, num), c.adjunto && `Adjunto: ${c.adjunto}`, c.prueba && c.prueba.webLink && `Correo: ${c.prueba.webLink}`].filter(Boolean).join(" \xB7 ") || null,
+            firmadaEn: emitida ? (/* @__PURE__ */ new Date()).toISOString() : null,
+            creadoPor: sesion.personaId
+          }, { verbo: "editar" });
+          res.creadas += 1;
+          const contra = sincronizarContradictorios(repo, sesion, obraId, pedido, periodo);
+          if (contra.length) res.avisos.push(`${etiqueta}: ${contra.length === 1 ? "un precio no es" : `${contra.length} precios no son`} el del contrato: pendiente${contra.length === 1 ? "" : "s"} de aprobar en \xABPrecios contradictorios\xBB.`);
+          res.contradictorios = (res.contradictorios || 0) + contra.length;
+          const nueva = hojaDelMes(pedido, repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId] }), periodo);
+          for (const a of nueva.avisos.filter((x) => x.tipo)) res.avisos.push(`${etiqueta}: ${a.texto}`);
+          const tm = num(c.totalMes);
+          const to = num(c.totalOrigenDeclarado);
+          const t = nueva.totales;
+          const soloHoras = !nueva.filas.length;
+          const mesLineas = t ? soloHoras ? t.mes : Math.round((t.mes - (t.extras ? t.extras.mes : 0)) * 100) / 100 : 0;
+          const origenLineas = t ? t.origenLineas : 0;
+          if (t && tm !== null && Math.abs(mesLineas - tm) > 0.01) res.avisos.push(`${etiqueta}: el mes de las partidas sale ${require_modelo().textoEuros(mesLineas)} \u20AC y su proforma dice ${require_modelo().textoEuros(tm)} \u20AC.`);
+          if (t && to !== null && Math.abs(origenLineas - to) > 0.01) res.avisos.push(`${etiqueta}: a origen las partidas suman ${require_modelo().textoEuros(origenLineas)} \u20AC y su proforma dice ${require_modelo().textoEuros(to)} \u20AC.`);
+        }
+        return res;
+      }
+      function declaradoTexto(c, num) {
+        const tm = num(c.totalMes);
+        const to = num(c.totalOrigenDeclarado);
+        const partes = [tm !== null && `mes ${require_modelo().textoEuros(tm)} \u20AC`, to !== null && `a origen ${require_modelo().textoEuros(to)} \u20AC`].filter(Boolean);
+        return partes.length ? `Su proforma: ${partes.join(", ")}` : null;
+      }
+      var hayLineasPedido = (c, F) => Boolean(F && Array.isArray(F.lineasPedido) && F.lineasPedido.length || Array.isArray(c.lineasPedido) && c.lineasPedido.length);
+      function sinMedirDelMes(repo, sesion, obraId, periodo = null) {
+        if (!obraVisible(repo, sesion, obraId) || campoVetado(sesion.rol, "precioProveedor")) return null;
+        const mes = esMes(periodo) ? periodo : mesDeHoy();
+        const clases = require_claseEmpresa2().clasesDeObra(repo.db, obraId);
+        const provs = new Set(pedidosDe(repo.db, obraId).map((p) => p.proveedorId).filter((id) => (clases.get(id) || {}).clase === "subcontrata"));
+        const con = new Set(repo.listar("certIndustriales", sesion, { condicion: "obraId = ? AND periodo = ?", params: [obraId, mes] }).map((c) => c.proveedorId));
+        return [...provs].filter((id) => !con.has(id)).length;
+      }
+      function costeSubcontratas(repo, sesion, obraId) {
+        const obra = obraVisible(repo, sesion, obraId);
+        if (!obra) return { ok: false, error: "Obra no encontrada." };
+        if (campoVetado(sesion.rol, "precioProveedor") || campoVetado(sesion.rol, "precioCoste")) return { ok: false, error: SIN_PRECIOS };
+        const db = repo.db;
+        const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId], orden: "periodo" });
+        const pedidos = pedidosDe(db, obraId);
+        const clases = require_claseEmpresa2().clasesDeObra(db, obraId);
+        const provs = new Map(db.prepare("SELECT id, nombre FROM proveedores").all().map((p) => [p.id, p]));
+        let docs = [];
+        try {
+          docs = db.prepare("SELECT id, proveedorId, emisor, periodo, fichero, numero FROM docsCorreo WHERE obraId = ? AND sentido = 'industrial' AND tipo = 'certificacion'").all(obraId);
+        } catch {
+        }
+        for (const d of docs) if (!d.proveedorId) {
+          const e = require_claseEmpresa2().porNombre(clases, d.emisor);
+          if (e) d.proveedorId = e.proveedorId;
+        }
+        let entradas = [];
+        try {
+          entradas = db.prepare("SELECT id, pedidoId, periodo, nombre, ruta FROM certIndustrialesEntradas WHERE obraId = ? AND estado = 'validada'").all(obraId);
+        } catch {
+        }
+        const M = require_modelo();
+        const porProv = /* @__PURE__ */ new Map();
+        for (const p of pedidos) {
+          const cl = clases.get(p.proveedorId);
+          if (!cl || cl.clase !== "subcontrata") continue;
+          const s = porProv.get(p.proveedorId) || { proveedorId: p.proveedorId, nombre: (provs.get(p.proveedorId) || {}).nombre || "\xBF?", origen: 0, pedidos: [] };
+          const emitidas = certs.filter((c) => c.pedidoId === p.id && c.estado === "emitida").sort((a, b) => a.periodo.localeCompare(b.periodo));
+          const certificaciones = emitidas.map((c) => {
+            const t = hojaDelMes(p, certs, c.periodo).totales;
+            const ent = entradas.find((e) => e.pedidoId === p.id && e.periodo === c.periodo);
+            const doc = docs.find((d) => d.proveedorId === p.proveedorId && d.periodo === c.periodo);
+            return {
+              certId: c.id,
+              numero: c.numero,
+              periodo: c.periodo,
+              origen: M.euros(t.origen || 0),
+              mes: M.euros(t.mes || 0),
+              documento: ent ? { tipo: "entrada", id: ent.id, nombre: ent.nombre || ent.ruta || "" } : doc ? { tipo: "correo", id: doc.id, nombre: String(doc.fichero || "").split("/").pop() } : null
+            };
+          });
+          const ultima = certificaciones[certificaciones.length - 1];
+          s.pedidos.push({ pedidoId: p.id, codigo: p.codigo, titulo: p.titulo, origen: ultima ? ultima.origen : 0, certificaciones });
+          s.origen = M.euros(s.origen + (ultima ? ultima.origen : 0));
+          porProv.set(p.proveedorId, s);
+        }
+        const todas = [...porProv.values()].sort((a, b) => b.origen - a.origen || a.nombre.localeCompare(b.nombre, "es"));
+        const conCert = todas.filter((s) => s.pedidos.some((x) => x.certificaciones.length));
+        const meses = conCert.flatMap((s) => s.pedidos.flatMap((x) => x.certificaciones.map((c) => c.periodo))).sort();
+        const lista = (clase) => [...clases.values()].filter((c) => c.clase === clase).map((c) => ({ proveedorId: c.proveedorId, nombre: c.nombre, motivos: c.motivos })).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+        return {
+          ok: true,
+          subcontratas: conCert,
+          sinCertificar: todas.filter((s) => !conCert.includes(s)).map((s) => s.nombre),
+          hasta: meses.length ? meses[meses.length - 1] : null,
+          /* Subcontratas con documentos suyos en la obra pero sin pedido en la app: lo suyo no se puede validar ni contar. */
+          sinPedido: [...clases.values()].filter((c) => c.clase === "subcontrata" && !porProv.has(c.proveedorId)).map((c) => c.nombre).sort((a, b) => a.localeCompare(b, "es")),
+          proveedores: lista("proveedor"),
+          alquiler: lista("alquiler"),
+          staff: lista("staff"),
+          porConfirmar: lista("porConfirmar")
+        };
+      }
+      module.exports = {
+        panel,
+        miniaturas,
+        sinMedirDelMes,
+        costeSubcontratas,
+        guardar,
+        guardarExtras,
+        condiciones,
+        emitir,
+        reabrir,
+        documento,
+        documentosDelMes,
+        seguimiento,
+        margen,
+        importar,
+        equivalencias,
+        guardarEquivalencia,
+        borrarEquivalencia,
+        contradictoriosDe,
+        resolverContradictorio,
+        sincronizarContradictorios,
+        hojaDelMes,
+        pedidosDe,
+        puedeEditar,
+        puedeEmitir,
+        puedeAprobar,
+        leerJson,
+        mesDeHoy
+      };
+      require_costeDesdeCompras2().enganchar(module.exports, ["guardar", "guardarExtras", "emitir", "reabrir", "importar"], "obra");
+    }
+  });
+
+  // electron/data/certMesAMes.js
+  var require_certMesAMes2 = __commonJS({
+    "electron/data/certMesAMes.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var { puede, campoVetado } = require_roles();
+      var MM = require_certMesAMes();
+      var SIN_PRECIOS = "El coste de los industriales no est\xE1 a la vista de este rol.";
+      var ahora = () => (/* @__PURE__ */ new Date()).toISOString();
+      var json = (t) => {
+        try {
+          return t ? JSON.parse(t) : null;
+        } catch {
+          return null;
+        }
+      };
+      function docsDe(db, obraId) {
+        return db.prepare(`SELECT id, obraId, sentido, tipo, proveedorId, emisor, periodo, fase, numero, numeroPedido, pedidoId, sinPedido,
+    estadoTexto, importeDeclarado, importeOrigenDeclarado, importe, fichero, asunto, partes, partesOrigen, partesAutor, partesFecha
+    FROM docsCorreo WHERE obraId = ? ORDER BY periodo, emisor, fichero`).all(obraId);
+      }
+      function nombresObra(obra) {
+        return [obra.nombre, obra.codigo, obra.emplazamiento].filter(Boolean).map(String);
+      }
+      function contexto(docs, obra, textos) {
+        const precios = MM.preciosHoraPorEmisor(docs, textos);
+        for (const d of docs) {
+          const g = json(d.partes);
+          if (!g || d.sentido !== "industrial") continue;
+          for (const p of g.partes || []) {
+            if (p.clase !== "horas" || !p.precioHora || p.seguro === false) continue;
+            if (!precios.has(d.emisor)) precios.set(d.emisor, /* @__PURE__ */ new Set());
+            precios.get(d.emisor).add(Math.round(p.precioHora * 100));
+          }
+        }
+        return { revisadas: MM.revisadas(docs), duplicados: MM.duplicados(docs), nombresObra: nombresObra(obra), precios };
+      }
+      function procesar(repo, sesion, { obraId, textos = {} } = {}) {
+        if (!puede(sesion.rol, "certificaciones", "editar")) return { ok: false, error: "Sin permiso para cargar certificaciones." };
+        const obra = repo.leer("obras", sesion, obraId);
+        if (!obra) return { ok: false, error: "Obra no encontrada." };
+        const T2 = textos instanceof Map ? textos : new Map(Object.entries(textos || {}));
+        const db = repo.db;
+        const docs = docsDe(db, obraId);
+        const ctx = contexto(docs, obra, T2);
+        const guardar = db.prepare("UPDATE docsCorreo SET partes = ?, partesOrigen = ?, partesAutor = ?, partesFecha = ?, modificadoEn = ? WHERE id = ?");
+        const res = { ok: true, leidos: 0, iguales: 0, manuales: 0, sinTexto: 0 };
+        db.exec("BEGIN");
+        try {
+          for (const d of docs) {
+            if (d.sentido !== "industrial") continue;
+            if (d.partesOrigen === "manual") {
+              res.manuales += 1;
+              continue;
+            }
+            if (!T2.has(d.fichero)) {
+              res.sinTexto += 1;
+              continue;
+            }
+            const leido = MM.partesDoc(d, T2.get(d.fichero), { revisadas: ctx.revisadas, duplicados: ctx.duplicados, nombresObra: ctx.nombresObra, preciosHora: ctx.precios.get(d.emisor) });
+            const nuevo = JSON.stringify(leido);
+            if (nuevo === d.partes) {
+              res.iguales += 1;
+              continue;
+            }
+            const t = ahora();
+            guardar.run(nuevo, "lectura", "Vidaire (lectura del documento)", t, t, d.id);
+            res.leidos += 1;
+          }
+          db.exec("COMMIT");
+        } catch (e) {
+          db.exec("ROLLBACK");
+          throw e;
+        }
+        return res;
+      }
+      function marcar2(repo, sesion, docId, partes = []) {
+        if (!puede(sesion.rol, "certificaciones", "editar")) return { ok: false, error: "Sin permiso para marcar certificaciones." };
+        if (campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: SIN_PRECIOS };
+        const db = repo.db;
+        const d = db.prepare("SELECT * FROM docsCorreo WHERE id = ?").get(docId);
+        if (!d || !repo.leer("obras", sesion, d.obraId)) return { ok: false, error: "Documento no encontrado." };
+        if (d.sentido !== "industrial") return { ok: false, error: "Solo se marcan los documentos de los industriales." };
+        const limpias = (partes || []).map((p) => ({
+          clase: p.clase,
+          concepto: String(p.concepto || MM.NOMBRE_CLASE[p.clase] || "").slice(0, 140),
+          horas: p.horas == null || p.horas === "" ? null : Number(p.horas),
+          precioHora: p.precioHora == null || p.precioHora === "" ? null : Number(p.precioHora),
+          importe: Math.round(Number(p.importe) * 100) / 100,
+          seguro: true,
+          motivo: "marcado a mano"
+        }));
+        const previo = json(d.partes) || MM.partesDoc(d, "", {});
+        const importe = previo.importe ?? d.importe ?? d.importeDeclarado;
+        const error = MM.validarMarca(importe, limpias);
+        if (error) return { ok: false, error };
+        const enDisputa = limpias.every((p) => p.clase === "disputa");
+        const guardado = { ...previo, cuenta: !enDisputa, clase: enDisputa ? "disputa" : limpias[0].clase, motivo: "marcado a mano", importe, partes: limpias };
+        const t = ahora();
+        db.prepare("UPDATE docsCorreo SET partes = ?, partesOrigen = ?, partesAutor = ?, partesFecha = ?, modificadoEn = ? WHERE id = ?").run(JSON.stringify(guardado), "manual", sesion.nombre || sesion.personaId || sesion.rol, t, t, docId);
+        return { ok: true };
+      }
+      function metrajesDe(repo, sesion, obraId) {
+        try {
+          const panel = require_certIndustriales2().panel(repo, sesion, obraId, null);
+          if (!panel || panel.ok === false) return [];
+          return (panel.industriales || []).flatMap((i) => (i.resumen.pedidos || []).map((p) => ({
+            proveedor: i.proveedor.nombre,
+            pedido: p.codigo,
+            titulo: p.titulo,
+            contratado: p.contratado,
+            origen: p.origen
+          })));
+        } catch {
+          return [];
+        }
+      }
+      function horasAppDe(repo, sesion, obraId) {
+        try {
+          const CI = require_certIndustriales();
+          const provs = new Map(repo.db.prepare("SELECT id, nombre FROM proveedores").all().map((p) => [p.id, p.nombre]));
+          const certs = repo.listar("certIndustriales", sesion, { condicion: "obraId = ?", params: [obraId], orden: "periodo" });
+          return certs.flatMap((c) => CI.extras(c.extras).filter((e) => e.horas !== null && e.horas > 0).map((e) => ({
+            certId: c.id,
+            proveedor: provs.get(c.proveedorId) || "\xBF?",
+            periodo: c.periodo,
+            horas: e.horas,
+            importe: e.importe,
+            aceptada: e.aceptada,
+            concepto: e.concepto,
+            parte: e.parte,
+            estadoCert: c.estado
+          })));
+        } catch {
+          return [];
+        }
+      }
+      function cuadro(repo, sesion, obraId, { objetivo = null, desde = null } = {}) {
+        if (campoVetado(sesion.rol, "precioProveedor")) return { ok: false, error: SIN_PRECIOS };
+        const obra = repo.leer("obras", sesion, obraId);
+        if (!obra) return { ok: false, error: "Obra no encontrada." };
+        const docs = docsDe(repo.db, obraId);
+        const ctx = contexto(docs, obra, /* @__PURE__ */ new Map());
+        let sinLeer = 0;
+        for (const d of docs) {
+          if (d.sentido !== "industrial") continue;
+          const g = json(d.partes);
+          if (g) d.partesLeidas = { ...g, origen: d.partesOrigen || "lectura", autor: d.partesAutor, fecha: d.partesFecha };
+          else {
+            d.partesLeidas = { ...MM.partesDoc(d, "", { revisadas: ctx.revisadas, duplicados: ctx.duplicados, nombresObra: ctx.nombresObra }), origen: "sin leer" };
+            if (d.partesLeidas.cuenta) sinLeer += 1;
+          }
+        }
+        const n = Number(objetivo);
+        const c = MM.cuadro({ docs, metrajes: MM.metrajes(metrajesDe(repo, sesion, obraId), docs), objetivo: objetivo == null || objetivo === "" || !Number.isFinite(n) ? null : n, desde, horasApp: horasAppDe(repo, sesion, obraId) });
+        if (sinLeer) c.avisos.unshift({ clave: "sinLeer", texto: `${sinLeer} documentos cargados antes de esta lectura: van enteros a la clase que dice su nombre hasta que se vuelvan a cargar.` });
+        return { ok: true, obra: { id: obra.id, nombre: obra.nombre, codigo: obra.codigo }, ...c };
+      }
+      module.exports = { procesar, marcar: marcar2, cuadro, metrajesDe, horasAppDe };
+    }
+  });
+
   // electron/data/gapDisciplina.js
   var require_gapDisciplina2 = __commonJS({
     "electron/data/gapDisciplina.js"(exports, module) {
@@ -108248,7 +108870,27 @@ ${linea}` : linea;
             motivo,
             industriales,
             meses,
-            ...p.dudosa ? { dudosa: p.dudosa } : {}
+            ...p.dudosa ? { dudosa: p.dudosa } : {},
+            ...p.fueraPresupuesto ? { fueraPresupuesto: true } : {}
+          };
+        }
+        function fueraDePresupuesto(x) {
+          const doc = { docId: x.docId || null, fichero: x.fichero || null, periodo: x.periodo || null };
+          const precio = Number(x.precio) || 0;
+          return {
+            clave: x.clave,
+            ambito: x.ambito,
+            codigo: x.codigo,
+            descripcion: x.descripcion,
+            unidad: x.unidad,
+            precioCliente: 0,
+            cantidadCliente: 0,
+            precioSub: precio,
+            cantidadSub: x.cantidad,
+            importeSub: x.importe,
+            fueraPresupuesto: true,
+            industriales: [{ emisor: x.emisor, codigo: x.codigo, descripcion: x.descripcion, precio, cantidad: x.cantidad, importe: x.importe, documentos: [doc] }],
+            meses: Object.entries(x.meses).map(([mes, v]) => ({ mes, cliente: 0, industriales: { [x.emisor]: precio ? v.importe / precio : v.cantidad }, docsIndustriales: { [x.emisor]: [doc] } }))
           };
         }
         function horasClientePorMes(lista) {
@@ -108266,7 +108908,8 @@ ${linea}` : linea;
         }
         function calcular({ medicion = null, partesHoras = [], horasCliente = [], notasHoras = [] } = {}) {
           const m = medicion || { partidas: [], porCasar: [], totales: {} };
-          const partidas = (m.partidas || []).map(filaPartida).sort((a, b) => b.desfase - a.desfase || b.diferencia - a.diferencia);
+          const fuera = (m.porCasar || []).filter((x) => x.meses).map(fueraDePresupuesto);
+          const partidas = [...m.partidas || [], ...fuera].map(filaPartida).sort((a, b) => b.desfase - a.desfase || b.diferencia - a.diferencia);
           const con = partidas.filter((p) => p.desfase > 0);
           const sin = partidas.filter((p) => !p.desfase);
           const tp = {
@@ -108415,7 +109058,8 @@ ${linea}` : linea;
               partidas: tp,
               horas: th,
               porCasar: pc.length,
-              porCasarImporte: r2(pc.reduce((s, x) => s + (Number(x.importe) || 0), 0))
+              porCasarImporte: r2(pc.reduce((s, x) => s + (Number(x.importe) || 0), 0)),
+              fueraPresupuesto: r2(fuera.reduce((s, x) => s + (Number(x.importeSub) || 0), 0))
             },
             partidas,
             horas,
@@ -108758,12 +109402,13 @@ ${linea}` : linea;
           const doc = (x) => ({ docId: x.docId || null, fichero: x.fichero || null, emisor: x.emisor || "\u2014", periodo: x.periodo || null, importe: r2(x.importe), motivo: x.motivo || "" });
           const reclamado = r2((disputas || []).reduce((s, x) => s + (Number(x.reclamado) || 0), 0));
           const reconocido = r2((disputas || []).reduce((s, x) => s + (Number(x.reconocido) || 0), 0));
+          const sinMes = (porCasar || []).filter((x) => !x.meses);
           const fuera = [
             {
               clave: "porCasar",
               etiqueta: "Partidas de industriales sin pareja en lo certificado al cliente (por casar)",
-              importe: r2((porCasar || []).reduce((s, x) => s + (Number(x.importe) || 0), 0)),
-              documentos: [...new Map((porCasar || []).filter((x) => x.docId || x.fichero).map((x) => [x.docId || x.fichero, { docId: x.docId || null, fichero: x.fichero || null, emisor: x.emisor || "\u2014", periodo: x.periodo || null }])).values()]
+              importe: r2(sinMes.reduce((s, x) => s + (Number(x.importe) || 0), 0)),
+              documentos: [...new Map(sinMes.filter((x) => x.docId || x.fichero).map((x) => [x.docId || x.fichero, { docId: x.docId || null, fichero: x.fichero || null, emisor: x.emisor || "\u2014", periodo: x.periodo || null }])).values()]
             },
             {
               clave: "claim",
@@ -117726,6 +118371,12 @@ ${texto}`;
         const t = String(estado || "").toLowerCase();
         return /\bsin firmar?\b/.test(t) || /\bno (la |lo |se |está |esta )?firm/.test(t) || /\bpendiente de (su )?firma/.test(t);
       }
+      function diferenciaIpcFase(ipcObra, porFase) {
+        const f = (porFase || []).find((x) => x.faseId !== null && x.origen);
+        if (!ipcObra || !f) return null;
+        const diferencia = Math.round((f.origen - ipcObra.importe) * 100) / 100;
+        return Math.abs(diferencia) < 5e-3 ? null : { fase: f.nombre, certificado: f.origen, ipc: ipcObra.importe, diferencia };
+      }
       var API = {
         numero,
         mesDe,
@@ -117744,7 +118395,8 @@ ${texto}`;
         baseCliente,
         certificadoOrigenCliente,
         fuenteOrigenCliente,
-        sinFirmaCliente
+        sinFirmaCliente,
+        diferenciaIpcFase
       };
       if (typeof module !== "undefined" && module.exports) module.exports = API;
     }
@@ -119465,6 +120117,13 @@ ${texto}`;
       var fasesDelContrato = (repo, obra) => repo.db.prepare(
         "SELECT id, nombre, orden FROM fasesContrato WHERE proyectoId = ? ORDER BY orden, nombre"
       ).all(obra.proyectoId);
+      function diferenciaIpcDe(repo, sesion, obra, todas) {
+        const ipc = require_docsCorreo2().certificadoClienteDe(repo.db, obra.id);
+        const ultima = todas.filter((c) => c.estado !== "borrador").pop();
+        if (!ipc || !ipc.obra || !ultima) return null;
+        const porFase = HOJA.totalPorFase(calcularUna(repo, sesion, obra, ultima).filas, faseDePartidas(repo, obra), fasesDelContrato(repo, obra));
+        return require_docsCorreo().diferenciaIpcFase(ipc.obra, porFase);
+      }
       function listar(repo, sesion, obraId) {
         const obra = obraVisible(repo, sesion, obraId);
         if (!obra) return null;
@@ -119473,6 +120132,7 @@ ${texto}`;
           obra,
           /* El certificado a origen que vale: el último IPC del cliente, obra y diseño aparte (JC, 24-nov). */
           clienteOrigen: require_docsCorreo2().certificadoClienteDe(repo.db, obraId),
+          diferenciaIpc: diferenciaIpcDe(repo, sesion, obra, todas),
           certificaciones: todas.map((c) => {
             let resumen = null;
             try {
@@ -129547,6 +130207,9 @@ ${fallos.join("\r\n")}\r
         };
         return {
           ok: true,
+          /* 7-dic (JC: «cuando ya hagamos la toma de datos debe de aparecer aquí el equipo en esta tabla»): los conjuntos de la
+             obra con la toma de datos hecha, de cualquier tipo y planta; salen en la tabla con lo que les falte (control.js › casiListosDe). */
+          conToma: repo && repo.db ? conTomaDeObra(repo, sesion, obraId) : [],
           lineas: d.lineas.map((l) => ({
             id: l.id,
             planta: l.planta,
@@ -129560,6 +130223,18 @@ ${fallos.join("\r\n")}\r
             ...l.estado === "entregado" ? { listoDesde: listoDesdeDF(l) } : {}
           }))
         };
+      }
+      function conjuntosConToma(conjuntos = [], fichas = [], fotos = []) {
+        const conFicha = new Set(fichas.filter((f) => f && f.clase === "fichaPM" && Number(f.medidosRellenos) >= 2).map((f) => f.equipoId));
+        const conFoto = new Set(fotos.map((f) => f && f.equipoId));
+        const ids = (l) => [l.id, ...(l.miembros || []).map((m) => m.id)];
+        return conjuntos.filter((l) => ids(l).some((id) => conFicha.has(id)) && ids(l).some((id) => conFoto.has(id))).map((l) => l.id);
+      }
+      function conTomaDeObra(repo, sesion, obraId) {
+        const t = C.tablaRecordada(repo, sesion, obraId);
+        const fichas = repo.db.prepare("SELECT equipoId, clase, medidosRellenos FROM fichasPM WHERE obraId = ? AND equipoId IS NOT NULL AND medidosRellenos >= 2").all(obraId);
+        const fotos = repo.db.prepare("SELECT DISTINCT equipoId FROM fotosEquipo WHERE obraId = ?").all(obraId);
+        return conjuntosConToma(t && t.conjuntos || [], fichas, fotos);
       }
       function alcanceEntregaDF(repo, sesion, obraId) {
         if (!puede(sesion.rol, "commissioning", "ver")) return { ok: false, error: "Tu rol no ve el commissioning de esta obra." };
@@ -129583,7 +130258,7 @@ ${fallos.join("\r\n")}\r
         else repo.crear("configCommissioning", sesion, { obraId, alcanceEntregaDF: valor });
         return { ok: true, alcance: { ...a, texto: AL.texto(a) } };
       }
-      module.exports = { datosPaqueteDF, estadoEntregaDF, rutaFabricante, tipoDeLinea, SISTEMAS_APARTE, alcanceEntregaDF, guardarAlcanceEntregaDF };
+      module.exports = { datosPaqueteDF, estadoEntregaDF, conjuntosConToma, rutaFabricante, tipoDeLinea, SISTEMAS_APARTE, alcanceEntregaDF, guardarAlcanceEntregaDF };
     }
   });
 
@@ -152747,8 +153422,8 @@ ${reglas}`;
       var FICHA = (cod) => `https://sede.xunta.gal/detalle-procedemento?codtram=${cod}`;
       var ANEXO = (id, nombre) => `https://sede.xunta.gal/doc-invia/rest/anexos/${id}/${encodeURIComponent(nombre)}`;
       var HOY = "2026-11-05";
-      var HOY_RITE = "2026-12-04";
-      var HOY_BT = "2026-12-02";
+      var HOY_RITE = "2026-12-07";
+      var HOY_BT = "2026-12-06";
       var C = "ProcedimientoXunta[0].IN622B_Boletin[0].";
       var BT = "ProcedimientoXunta[0].IN614C_Boletin[0].";
       var MTD = "ProcedimientoXunta[0].IN614C_Memoria[0].";
@@ -153436,7 +154111,7 @@ ${reglas}`;
           url: P.bt,
           formato: "acroform",
           archivo: null,
-          vigencia: "no descargable 05-11-2026, reconfirmado 04-12-2026 (la ficha IAPA 13 pide el certificado \xABseg\xFAn modelo aprobado por la DG de Industria\xBB pero no lo publica: se tramita en la aplicaci\xF3n RISE; los .doc que s\xED trae son el certificado de reconocimiento BT y los resultados de verificaciones el\xE9ctricas, otro tr\xE1mite)",
+          vigencia: "no descargable 05-11-2026, reconfirmado 07-12-2026 (la ficha IAPA 13 pide el certificado \xABseg\xFAn modelo aprobado por la DG de Industria\xBB pero no lo publica: se tramita en la aplicaci\xF3n RISE; los .doc que s\xED trae son el certificado de reconocimiento BT y los resultados de verificaciones el\xE9ctricas, otro tr\xE1mite)",
           firma: "Instalador y empresa instaladora de baja tensi\xF3n",
           aplica: (d) => d.hay.bt
         },
@@ -153451,7 +154126,7 @@ ${reglas}`;
           url: P.rite,
           formato: "acroform",
           archivo: null,
-          vigencia: "no descargable 05-11-2026, reconfirmado 04-12-2026 (la ficha solo trae el certificado de mantenimiento F9828 y el modelo 6848: el de instalaci\xF3n se genera en la aplicaci\xF3n RITE, Orden EYE/912/2012)",
+          vigencia: "no descargable 05-11-2026, reconfirmado 07-12-2026 (la ficha solo trae el certificado de mantenimiento F9828 v1 y el modelo 6848 v1, sin cambios: el de instalaci\xF3n se genera en la aplicaci\xF3n RITE, Orden EYE/912/2012)",
           firma: "Empresa instaladora (y director de la instalaci\xF3n si hay proyecto)",
           aplica: (d) => d.hay.rite
         },
@@ -153466,7 +154141,7 @@ ${reglas}`;
           url: BIN("189/562/IAPA_3164_F7481_Comunicacion_v2.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3164-F7481-comunicacion-PCI.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 7481 v2; RD 513/2017, PDF id\xE9ntico byte a byte; la ficha a\xF1ade copia \xAB@ v2\xBB de Sede (mismo modelo)"),
+          vigencia: verificado("2026-12-07", "modelo 7481 v2; RD 513/2017, PDF id\xE9ntico byte a byte (sha256 43f6297b\u2026); la ficha a\xF1ade copia \xAB@ v2\xBB de Sede (mismo modelo); reconfirmado"),
           version: "F7481 v2",
           firma: "Titular de la instalaci\xF3n o su representante",
           aplica: (d) => d.hay.pciActiva && !industrial(d),
@@ -153487,7 +154162,7 @@ ${reglas}`;
           url: BIN("1005/973/IAPA_3164_F8089_CertificadoInstalacion_v1.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3164-F8089-certificado-instalacion-PCI.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 8089 v1, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 8089 v1, PDF id\xE9ntico byte a byte (sha256 867c5f07\u2026)"),
           version: "F8089 v1",
           firma: "T\xE9cnico titulado competente de la empresa instaladora y sello de la misma",
           aplica: (d) => d.hay.pciActiva && !industrial(d),
@@ -153504,7 +154179,7 @@ ${reglas}`;
           url: BIN("906/521/IAPA%201642%20F1605%20Solicitud%20v13.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1642-F1605-solicitud-PCI-industrial.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 1605 v13, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 1605 v13, PDF id\xE9ntico byte a byte; la ficha enlaza adem\xE1s una variante \xAB@ v13\xBB de la solicitud (mismo texto, bot\xF3n ENVIAR en vez de IMPRIMIR, para tramitar en l\xEDnea), no es modelo nuevo"),
           version: "F1605 v13",
           firma: "Titular de la instalaci\xF3n o su representante",
           aplica: (d) => d.hay.pciActiva && industrial(d),
@@ -153525,7 +154200,7 @@ ${reglas}`;
           url: BIN("662/497/IAPA%201642%20CertificadoInstalacion%20v2.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1642-certificado-instalacion-PCI-industrial.pdf`,
-          vigencia: verificado("2026-12-04", "certificado de instalaci\xF3n v2, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "certificado de instalaci\xF3n v2, PDF id\xE9ntico byte a byte"),
           version: "v2",
           firma: "T\xE9cnico titulado competente de la empresa instaladora y sello de la misma",
           aplica: (d) => d.hay.pciActiva && industrial(d),
@@ -153541,7 +154216,7 @@ ${reglas}`;
           url: BIN("135/555/IAPA%201642%20F5528%20CertificadoDireccionObra%20v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1642-F5528-certificado-direccion-obra-PCI.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 5528 v4, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 5528 v4, PDF id\xE9ntico byte a byte"),
           version: "F5528 v4",
           firma: "T\xE9cnico titulado competente (director de obra)",
           aplica: (d) => d.hay.pciActiva && industrial(d),
@@ -153562,7 +154237,7 @@ ${reglas}`;
           url: BIN("973/402/IAPA%201498%20Modelo1610%20SolicitudInscripci%C3%B3n%20v14.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1498-M1610-solicitud-inscripcion-frigorifica.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 1610 v14; RD 552/2019, PDF id\xE9ntico byte a byte; la ficha a\xF1ade copia \xAB@ v14\xBB de Sede (mismo modelo, +casilla notificaciones y bot\xF3n Enviar, mismos campos rellenables)"),
+          vigencia: verificado("2026-12-07", "modelo 1610 v14; RD 552/2019, PDF id\xE9ntico byte a byte; la ficha a\xF1ade copia \xAB@ v14\xBB de Sede (mismo modelo, +casilla notificaciones y bot\xF3n Enviar, mismos campos rellenables)"),
           version: "Modelo 1610 v14",
           firma: "Titular o representante",
           aplica: (d) => d.hay.frig,
@@ -153581,7 +154256,7 @@ ${reglas}`;
           url: BIN("957/889/IAPA%201489%20F6489%20CertificadoInstalacion%20v3.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1489-F6489-certificado-instalacion-frigorifica.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 6489 v3; RD 552/2019, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 6489 v3; RD 552/2019, PDF id\xE9ntico byte a byte"),
           version: "F6489 v3",
           firma: "Profesional frigorista habilitado y empresa frigorista",
           aplica: (d) => d.hay.frig,
@@ -153604,7 +154279,7 @@ ${reglas}`;
           url: BIN("186/63/IAPA%201489%20F6490%20Certificado%20director%20de%20obra%20v2.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1489-F6490-certificado-director-obra-frigorifica.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 6490 v2; RD 552/2019, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 6490 v2; RD 552/2019, PDF id\xE9ntico byte a byte"),
           version: "F6490 v2",
           firma: "Director t\xE9cnico de la instalaci\xF3n",
           aplica: (d) => d.hay.frig && conProyecto(d),
@@ -153626,7 +154301,7 @@ ${reglas}`;
           url: BIN("257/355/IAPA%203039%20F6836%20SolicitudInscripcion%20v3.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6836-solicitud-inscripcion-presion.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 6836 v3; RD 809/2021, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 6836 v3; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 3e95af07\u2026); la ficha a\xF1ade copia \xAB@ v4\xBB de Sede (sha256 5d5fce72\u2026), no comparada campo a campo"),
           version: "F6836 v3",
           firma: "Titular o representante",
           aplica: (d) => d.hay.presion,
@@ -153646,7 +154321,7 @@ ${reglas}`;
           url: BIN("60/1004/IAPA_3039_F6838_SinProyecto_v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6838-certificado-sin-proyecto-presion.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 6838 v4; RD 809/2021, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 6838 v4; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 cb580ad4\u2026)"),
           version: "F6838 v4",
           firma: "Responsable o t\xE9cnico competente de la empresa instaladora",
           aplica: (d) => d.hay.presion && !conProyecto(d),
@@ -153662,7 +154337,7 @@ ${reglas}`;
           url: BIN("177/934/IAPA_3039_F6839_ConProyecto_v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6839-certificado-con-proyecto-presion.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 6839 v4; RD 809/2021, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 6839 v4; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 920fc90d\u2026)"),
           version: "F6839 v4",
           firma: "T\xE9cnico titulado competente de la empresa instaladora",
           aplica: (d) => d.hay.presion && conProyecto(d),
@@ -153678,7 +154353,7 @@ ${reglas}`;
           url: BIN("773/226/IAPA_3039_F6840_DireccionTecnica_v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6840-certificado-direccion-tecnica-presion.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 6840 v4; RD 809/2021, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 6840 v4; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 b82c1704\u2026)"),
           version: "F6840 v4",
           firma: "Director t\xE9cnico de la instalaci\xF3n",
           aplica: (d) => d.hay.presion && conProyecto(d),
@@ -153698,7 +154373,7 @@ ${reglas}`;
           url: BIN("8/311/IAPA_1496_F1629_Solicitud_v10,0.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1496-F1629-solicitud-certificados-gas.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 1629 v10, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 1629 v10, PDF id\xE9ntico byte a byte (sha256 6c7236b2\u2026); la ficha sigue con v10 y sin modelo nuevo"),
           version: "F1629 v10",
           firma: "Titular (solicitud), director de obra y empresa instaladora de gas (certificados)",
           aplica: (d) => d.hay.gas,
@@ -153720,7 +154395,7 @@ ${reglas}`;
           url: BIN("333/155/IAPA%201493%20F8700%20InscripcionRegistro%20v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1493-F8700-inscripcion-ascensores.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 8700 v4; PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-07", "modelo 8700 v4; PDF id\xE9ntico byte a byte (sha256 5fabe2eb\u2026)"),
           version: "F8700 v4",
           firma: "Titular o representante",
           aplica: (d) => d.hay.ascensores,
@@ -153741,7 +154416,7 @@ ${reglas}`;
           url: BIN("816/858/IAPA%202438%20F4143%20InstalacionesAltaTensi%C3%B3n%20v5.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA2438-F4143-inscripcion-alta-tension.pdf`,
-          vigencia: verificado("2026-12-04", "modelo 4143 v5; RD 337/2014, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-06", "modelo 4143 v5; RD 337/2014, PDF id\xE9ntico byte a byte (sha256 b80b0b21\u2026); la ficha a\xF1ade copia \xAB@ v5\xBB de Sede, mismo modelo"),
           version: "F4143 v5",
           firma: "Titular (solicitud); instalador y empresa instaladora de A.T. (certificado)",
           aplica: (d) => d.hay.at,
@@ -153754,15 +154429,15 @@ ${reglas}`;
         }
       ];
       var fuentes = [
-        { id: "ccaa:cyl-bt", titulo: "IAPA 13 \xB7 Instalaciones el\xE9ctricas de baja tensi\xF3n", url: P.bt, verificado: "2026-12-02" },
-        { id: "ccaa:cyl-rite", titulo: "IAPA 1468 \xB7 Instalaci\xF3n t\xE9rmica en los edificios", url: P.rite, verificado: "2026-12-04" },
-        { id: "ccaa:cyl-pci-ind", titulo: "IAPA 1642 \xB7 Protecci\xF3n contra incendios en establecimientos industriales", url: P.pciInd, verificado: "2026-12-04" },
-        { id: "ccaa:cyl-pci", titulo: "IAPA 3164 \xB7 Protecci\xF3n contra incendios en edificios no industriales", url: P.pci, verificado: "2026-12-04" },
-        { id: "ccaa:cyl-frig", titulo: "IAPA 1498 \xB7 Inscripci\xF3n en el Registro de Instalaciones frigor\xEDficas", url: P.frig, verificado: "2026-12-04" },
-        { id: "ccaa:cyl-presion", titulo: "IAPA 3039 \xB7 Instalaci\xF3n de equipos a presi\xF3n", url: P.presion, verificado: "2026-12-04" },
-        { id: "ccaa:cyl-gas", titulo: "IAPA 1496 \xB7 Instalaci\xF3n receptora de gas", url: P.gas, verificado: "2026-12-04" },
-        { id: "ccaa:cyl-ascensores", titulo: "IAPA 1493 \xB7 Inscripci\xF3n en el Registro de Ascensores", url: P.ascensores, verificado: "2026-12-04" },
-        { id: "ccaa:cyl-at", titulo: "IAPA 2438 \xB7 Inscripci\xF3n en el Registro de Instalaciones el\xE9ctricas de alta tensi\xF3n", url: P.at, verificado: "2026-12-04" }
+        { id: "ccaa:cyl-bt", titulo: "IAPA 13 \xB7 Instalaciones el\xE9ctricas de baja tensi\xF3n", url: P.bt, verificado: "2026-12-07" },
+        { id: "ccaa:cyl-rite", titulo: "IAPA 1468 \xB7 Instalaci\xF3n t\xE9rmica en los edificios", url: P.rite, verificado: "2026-12-07" },
+        { id: "ccaa:cyl-pci-ind", titulo: "IAPA 1642 \xB7 Protecci\xF3n contra incendios en establecimientos industriales", url: P.pciInd, verificado: "2026-12-07" },
+        { id: "ccaa:cyl-pci", titulo: "IAPA 3164 \xB7 Protecci\xF3n contra incendios en edificios no industriales", url: P.pci, verificado: "2026-12-07" },
+        { id: "ccaa:cyl-frig", titulo: "IAPA 1498 \xB7 Inscripci\xF3n en el Registro de Instalaciones frigor\xEDficas", url: P.frig, verificado: "2026-12-07" },
+        { id: "ccaa:cyl-presion", titulo: "IAPA 3039 \xB7 Instalaci\xF3n de equipos a presi\xF3n", url: P.presion, verificado: "2026-12-07" },
+        { id: "ccaa:cyl-gas", titulo: "IAPA 1496 \xB7 Instalaci\xF3n receptora de gas", url: P.gas, verificado: "2026-12-07" },
+        { id: "ccaa:cyl-ascensores", titulo: "IAPA 1493 \xB7 Inscripci\xF3n en el Registro de Ascensores", url: P.ascensores, verificado: "2026-12-07" },
+        { id: "ccaa:cyl-at", titulo: "IAPA 2438 \xB7 Inscripci\xF3n en el Registro de Instalaciones el\xE9ctricas de alta tensi\xF3n", url: P.at, verificado: "2026-12-06" }
       ];
       module.exports = { ccaa: "Castilla y Le\xF3n", organismo: ORGANISMO, modelos, fuentes, _: { f, marca, verificado } };
     }
@@ -153931,7 +154606,7 @@ ${reglas}`;
       var import_buffer_global10 = __toESM(require_buffer_global());
       var { f, marca, verificado } = require_comun2();
       var ORGANISMO = "Junta de Extremadura \xB7 Direcci\xF3n General de Industria, Energ\xEDa y Minas (seguridad industrial)";
-      var HOY = "2026-12-04";
+      var HOY = "2026-12-07";
       var FICHA = "https://www.juntaex.es/w/5625";
       var KAMINO = "http://industriaextremadura.juntaex.es/kamino";
       var ADJ = (articulo, nombre) => `${KAMINO}/attachments/article/${articulo}/${nombre}`;
@@ -154616,13 +155291,13 @@ ${reglas}`;
           codigo: "UDIT-021 \xB7 Certificado",
           nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Certificado de instalaci\xF3n",
           fichero: "RITE-certificado-instalacion.pdf",
-          descarga: 2427277,
-          fecha: "10-08-2015",
+          descarga: 6590559,
+          fecha: "03-2026",
           firma: "Empresa instaladora t\xE9rmica",
           aplica: (d) => d.hay.rite,
           secciones: [
             empresa(),
-            { titulo: "Instalaci\xF3n", filas: [f("Uso", "obra.uso", "USO INSTAL\xB7LACIO"), marca("Calefacci\xF3n", "rite.calefaccion", true, "CAL"), marca("Refrigeraci\xF3n", "rite.refrigeracion", true, "REFRIGERACIO"), marca("ACS", "rite.acs", true, "ACS"), f("Potencia t\xE9rmica instalada", "rite.potenciaCalor", "POTENCIA TERMICA INSTAL\xB7LADA")] },
+            { titulo: "Instalaci\xF3n", filas: [f("Uso", "obra.uso", "ACTIVITAT INSTAL\xB7LACIO"), marca("Calefacci\xF3n", "rite.calefaccion", true, "CAL"), marca("Refrigeraci\xF3n", "rite.refrigeracion", true, "REFRIGERACIO"), marca("ACS", "rite.acs", true, "ACS"), f("Potencia t\xE9rmica instalada", "rite.potenciaCalor", "POTENCIA TERMICA INSTAL\xB7LADA")] },
             lugarObra(),
             firma("Empresa instaladora t\xE9rmica")
           ]
@@ -154634,13 +155309,13 @@ ${reglas}`;
           codigo: "UDIT-021 \xB7 Direcci\xF3n de obra",
           nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Certificado de direcci\xF3n de obra",
           fichero: "RITE-certificado-direccion-obra.pdf",
-          descarga: 2427195,
-          fecha: "04-08-2015",
+          descarga: 6590564,
+          fecha: "03-2026",
           firma: "Director de obra",
           aplica: (d) => d.hay.rite,
           secciones: [
             lugarObra(),
-            { titulo: "Instalaci\xF3n", filas: [marca("Calefacci\xF3n", "rite.calefaccion", true, "CALEFACCIO"), marca("Refrigeraci\xF3n", "rite.refrigeracion", true, "REFRIGERACIO"), marca("ACS", "rite.acs", true, "ACS"), f("Potencia t\xE9rmica instalada", "rite.potenciaCalor", "POTENCIA TERMICA INSTAL\xB7LADA")] },
+            { titulo: "Instalaci\xF3n", filas: [marca("Calefacci\xF3n", "rite.calefaccion", true, "CAL"), marca("Refrigeraci\xF3n", "rite.refrigeracion", true, "REFRIGERACIO"), marca("ACS", "rite.acs", true, "ACS"), f("Potencia t\xE9rmica instalada", "rite.potenciaCalor", "POTENCIA TERMICA INSTAL\xB7LADA")] },
             proyecto(),
             firma("Director de obra")
           ]
@@ -154652,8 +155327,8 @@ ${reglas}`;
           codigo: "UDIT-021 \xB7 Memoria t\xE9cnica",
           nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Memoria t\xE9cnica RITE 2007",
           fichero: "RITE-memoria-tecnica.pdf",
-          descarga: 3943593,
-          fecha: "14-10-2019",
+          descarga: 6590568,
+          fecha: "10-2026",
           firma: "Autor de la memoria",
           aplica: (d) => d.hay.rite,
           secciones: [
@@ -155176,7 +155851,7 @@ ${reglas}`;
       var INSTALADORA = "Empresa instaladora";
       var modelos = [
         // ── Baja tensión ──
-        enBlanco({ hoy: "2026-12-02", id: "nav-bt-registro", disciplina: "bt", materia: "bt", codigo: "Fc709006BT", nombre: "Instalaciones de baja tensi\xF3n \xB7 Registro de instalaci\xF3n", fichero: "BT-registro.doc", version: "rev. 9", firma: "Titular o representante", aplica: (d) => d.hay.bt }),
+        enBlanco({ hoy: "2026-12-07", id: "nav-bt-registro", disciplina: "bt", materia: "bt", codigo: "Fc709006BT", nombre: "Instalaciones de baja tensi\xF3n \xB7 Registro de instalaci\xF3n", fichero: "BT-registro.doc", version: "rev. 9", firma: "Titular o representante", aplica: (d) => d.hay.bt }),
         enBlanco({ hoy: "2026-12-02", id: "nav-bt-carpeta", disciplina: "bt", materia: "bt", codigo: "Fc709014", nombre: "Instalaciones de baja tensi\xF3n \xB7 Carpeta de la instalaci\xF3n", fichero: "BT-carpeta.doc", version: "rev. 12", firma: INSTALADORA, aplica: (d) => d.hay.bt }),
         enBlanco({ hoy: "2026-12-02", id: "nav-bt-cert", disciplina: "bt", materia: "bt", codigo: "Fc709009BT", nombre: "Instalaciones de baja tensi\xF3n \xB7 Certificado de instalaci\xF3n", fichero: "BT-certificado-instalacion.xlsm", version: "rev. 27", firma: INSTALADORA, aplica: (d) => d.hay.bt }),
         {
@@ -155198,31 +155873,31 @@ ${reglas}`;
           ]
         },
         // ── Alta tensión ──
-        enBlanco({ hoy: "2026-12-04", id: "nav-at-registro", disciplina: "at", materia: "at", codigo: "Fc709164", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Registro", fichero: "AT-registro.doc", version: "rev. 4", firma: "Titular o representante", aplica: (d) => d.hay.at }),
+        enBlanco({ hoy: "2026-12-07", id: "nav-at-registro", disciplina: "at", materia: "at", codigo: "Fc709164", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Registro", fichero: "AT-registro.doc", version: "rev. 4", firma: "Titular o representante", aplica: (d) => d.hay.at }),
         enBlanco({ hoy: "2026-12-04", id: "nav-at-cert", disciplina: "at", materia: "at", codigo: "Fc709165", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Certificado de instalaci\xF3n", fichero: "AT-certificado-instalacion.docx", version: "rev. 5", firma: INSTALADORA, aplica: (d) => d.hay.at }),
         // ── Instalaciones térmicas ──
-        enBlanco({ id: "nav-rite-registro", hoy: "2026-12-04", disciplina: "rite", materia: "rite", codigo: "Fc709153", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Registro", fichero: "RITE-registro.doc", version: "rev. 3", firma: "Titular o representante", aplica: (d) => d.hay.rite }),
+        enBlanco({ id: "nav-rite-registro", hoy: "2026-12-07", disciplina: "rite", materia: "rite", codigo: "Fc709153", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Registro", fichero: "RITE-registro.doc", version: "rev. 3", firma: "Titular o representante", aplica: (d) => d.hay.rite }),
         enBlanco({ id: "nav-rite-carpeta", disciplina: "rite", materia: "rite", codigo: "Carpeta CC", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Carpeta de la instalaci\xF3n", fichero: "RITE-carpeta.doc", version: "sin versi\xF3n en el documento", firma: INSTALADORA, aplica: (d) => d.hay.rite }),
         enBlanco({ id: "nav-rite-cert", hoy: "2026-11-30", disciplina: "rite", materia: "rite", codigo: "Fc709098", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Certificado de instalaci\xF3n", fichero: "RITE-certificado-instalacion.xlsm", version: "rev. 10", firma: INSTALADORA, aplica: (d) => d.hay.rite }),
         // La sede lo publica como Fc709100ccRev3.docx.doc: por dentro es RTF y se guarda igual, con su .doc, que Word abre.
         enBlanco({ id: "nav-rite-memoria", disciplina: "rite", materia: "rite", codigo: "Fc709100", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Memoria", fichero: "RITE-memoria.doc", version: "rev. 3", firma: "Instalador o t\xE9cnico titulado", aplica: (d) => d.hay.rite }),
         // ── Gas ──
-        enBlanco({ id: "nav-gas-registro-receptoras", disciplina: "gas", materia: "gas", codigo: "Fc709094", nombre: "Instalaciones receptoras de gas \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-receptoras.doc", version: "rev. 2", hoy: "2026-12-04", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
+        enBlanco({ id: "nav-gas-registro-receptoras", disciplina: "gas", materia: "gas", codigo: "Fc709094", nombre: "Instalaciones receptoras de gas \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-receptoras.doc", version: "rev. 2", hoy: "2026-12-07", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-registro-combustibles", disciplina: "gas", materia: "gas", codigo: "Fc709093", nombre: "Instalaciones de gas combustible \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-combustibles.doc", version: "rev. 5", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg1", disciplina: "gas", materia: "gas", codigo: "IRG-1", nombre: "Gas \xB7 Certificado de acometida interior", fichero: "GAS-IRG-1.docx", version: "rev. 3", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg2", disciplina: "gas", materia: "gas", codigo: "IRG-2", nombre: "Gas \xB7 Certificado de instalaci\xF3n com\xFAn", fichero: "GAS-IRG-2.docx", version: "rev. 2", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg3", disciplina: "gas", materia: "gas", codigo: "IRG-3", nombre: "Gas \xB7 Certificado de instalaci\xF3n individual", fichero: "GAS-IRG-3.docx", version: "rev. 2", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-marcha", disciplina: "gas", materia: "gas", codigo: "CPM", nombre: "Gas \xB7 Certificado de puesta en marcha de aparato", fichero: "GAS-puesta-en-marcha.doc", version: "rev. 1", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         // ── Frigoríficas, PCI, presión y ascensores ──
-        enBlanco({ id: "nav-frig-registro", hoy: "2026-12-04", disciplina: "frig", materia: "frig", codigo: "Fc709152", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Registro", fichero: "FRIG-registro.doc", version: "rev. 1", firma: "Titular o representante", aplica: (d) => d.hay.frig }),
+        enBlanco({ id: "nav-frig-registro", hoy: "2026-12-07", disciplina: "frig", materia: "frig", codigo: "Fc709152", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Registro", fichero: "FRIG-registro.doc", version: "rev. 1", firma: "Titular o representante", aplica: (d) => d.hay.frig }),
         enBlanco({ id: "nav-frig-cert", hoy: "2026-12-02", disciplina: "frig", materia: "frig", codigo: "Fc709131", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Certificado de instalaci\xF3n", fichero: "FRIG-certificado-instalacion.doc", version: "rev. 6", firma: INSTALADORA, aplica: (d) => d.hay.frig }),
-        enBlanco({ id: "nav-pci-registro", hoy: "2026-12-04", disciplina: "pci-activa", materia: "pci", codigo: "Fc709163", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Registro", fichero: "PCI-registro.doc", version: "rev. 2", firma: "Titular o representante", aplica: (d) => d.hay.pciActiva }),
+        enBlanco({ id: "nav-pci-registro", hoy: "2026-12-07", disciplina: "pci-activa", materia: "pci", codigo: "Fc709163", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Registro", fichero: "PCI-registro.doc", version: "rev. 2", firma: "Titular o representante", aplica: (d) => d.hay.pciActiva }),
         enBlanco({ id: "nav-pci-cert", hoy: "2026-12-02", disciplina: "pci-activa", materia: "pci", codigo: "Fc709117", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Certificado de instalaci\xF3n", fichero: "PCI-certificado-instalacion.xlsm", version: "rev. 12", firma: "Personal t\xE9cnico competente de la empresa instaladora", aplica: (d) => d.hay.pciActiva }),
-        enBlanco({ id: "nav-presion-solicitud", hoy: "2026-12-02", disciplina: "presion", materia: "presion", codigo: "Fc709115", nombre: "Equipos a presi\xF3n \xB7 Formulario de solicitud", fichero: "PRESION-solicitud.doc", version: "rev. 7", firma: "Titular o representante", aplica: (d) => d.hay.presion }),
-        enBlanco({ id: "nav-asc-registro", hoy: "2026-12-04", disciplina: "ascensores", materia: "ascensores", codigo: "Fc709158", nombre: "Ascensores \xB7 Registro de instalaci\xF3n", fichero: "ASC-registro.doc", version: "rev. 6", firma: "Titular o representante", aplica: (d) => d.hay.ascensores })
+        enBlanco({ id: "nav-presion-solicitud", hoy: "2026-12-07", disciplina: "presion", materia: "presion", codigo: "Fc709115", nombre: "Equipos a presi\xF3n \xB7 Formulario de solicitud", fichero: "PRESION-solicitud.doc", version: "rev. 7", firma: "Titular o representante", aplica: (d) => d.hay.presion }),
+        enBlanco({ id: "nav-asc-registro", hoy: "2026-12-07", disciplina: "ascensores", materia: "ascensores", codigo: "Fc709158", nombre: "Ascensores \xB7 Registro de instalaci\xF3n", fichero: "ASC-registro.doc", version: "rev. 6", firma: "Titular o representante", aplica: (d) => d.hay.ascensores })
       ];
       var fuentes = [
-        { id: "ccaa:nav-portal", titulo: "Instalaciones \xB7 Industria en Navarra", url: "https://www.navarra.es/es/industria/instalaciones", verificado: "2026-12-04" },
+        { id: "ccaa:nav-portal", titulo: "Instalaciones \xB7 Industria en Navarra", url: "https://www.navarra.es/es/industria/instalaciones", verificado: "2026-12-07" },
         { id: "ccaa:nav-bt", titulo: "Registro de instalaciones el\xE9ctricas de baja tensi\xF3n", url: PAG.bt, verificado: "2026-12-02" },
         { id: "ccaa:nav-rite", titulo: "Registro de instalaciones t\xE9rmicas de edificios", url: PAG.rite, verificado: "2026-12-02" }
       ];
@@ -155240,7 +155915,7 @@ ${reglas}`;
       var WEB = "https://www.melilla.es/melillaportal";
       var DOCS = `${WEB}/RecursosWeb/DOCUMENTOS/1`;
       var SECCION = (n) => `https://www.melilla.es/melillaPortal/contenedor.jsp?seccion=s_fdoc_d4_v1.jsp&contenido=${n}&tipo=5&nivel=1400`;
-      var HOY = "2026-12-04";
+      var HOY = "2026-12-06";
       var SIN_VERSION = "sin versi\xF3n en el documento";
       var PAG = {
         bt: SECCION(21677),
@@ -155265,7 +155940,7 @@ ${reglas}`;
         url: PAG.oficina,
         formato: "acroform",
         archivo: null,
-        vigencia: "no descargable 04-12-2026 (la web de la Ciudad no publica este impreso; pedirlo a la Oficina T\xE9cnica de Industria)",
+        vigencia: "no descargable 06-12-2026 (la web de la Ciudad no publica este impreso; pedirlo a la Oficina T\xE9cnica de Industria)",
         secciones: []
       });
       var INSTALADORA = "Empresa instaladora";
@@ -155309,7 +155984,7 @@ ${reglas}`;
       var BASE = "https://sede.ceuta.es/controlador/controlador";
       var FICHA = (t) => `${BASE}?cmd=tramite&modulo=tramites&tramite=${t}`;
       var IMPRESO = (id) => `${BASE}?cmd=descargar-impreso&modulo=tramites&descarga=1&id=${id}`;
-      var HOY = "2026-11-30";
+      var HOY = "2026-12-07";
       var SIN_VERSION = "sin versi\xF3n en el documento";
       var PAG = {
         bt: FICHA("IEDBT"),
@@ -155336,7 +156011,7 @@ ${reglas}`;
         url: PAG.industria,
         formato: "acroform",
         archivo: null,
-        vigencia: "no descargable 30-11-2026 (la sede no tiene tr\xE1mite ni impreso propio; se pide por la solicitud gen\xE9rica de Industria y Energ\xEDa)",
+        vigencia: "no descargable 06-12-2026 (la sede no tiene tr\xE1mite ni impreso propio; se pide por la solicitud gen\xE9rica de Industria y Energ\xEDa)",
         secciones: []
       });
       var TITULAR = "Titular o representante";
@@ -155723,7 +156398,7 @@ ${reglas}`;
           url: "https://canalempresa.gencat.cat/permalink/5b38740f-73f7-11e4-a49e-cbfd07b69f1e",
           formato: "acroform",
           archivo: "baja-tension/permalink-5b38740f-73f7-11e4-a49e-cbfd07b69f1e.pdf",
-          vigencia: "modelo anterior a abril de 2024, sustituido por ELEC-1; el enlace ya no sirve el PDF, redirige (301) a la portada de empresas de la Generalitat (verificado 04-12-2026)",
+          vigencia: "modelo anterior a abril de 2024, sustituido por ELEC-1; el enlace ya no sirve el PDF, redirige (301) a la portada de empresas de la Generalitat (verificado 04-12-2026, reconfirmado 06-12-2026)",
           firma: "Instalador habilitado",
           veces: { corta: 0, larga: 0 },
           min: { manual: 45, app: 8 },
@@ -159047,6 +159722,11 @@ ${reglas}`;
             return { descripcion: resto.slice(0, 300), referencia, unidad, cantidad };
           }).filter((x) => x.descripcion);
         }
+        const tituloLimpio = (titulo) => String(titulo || "").replace(/\s*\(urgencia[^)]*\)\s*$/i, "").trim();
+        function porPrioridad(tareas = []) {
+          return Object.values(PRIORIDADES).sort((a, b) => a.orden - b.orden).map((p) => ({ id: p.id, nombre: p.nombre, tareas: tareas.filter((t) => (PRIORIDADES[t.prioridad] ? t.prioridad : "media") === p.id) })).filter((g) => g.tareas.length);
+        }
+        const sinNadie = (tareas = []) => tareas.filter((t) => t.calc && t.calc.abierta && !t.responsableId && !t.fechaLimite);
         (function exportar(API) {
           if (typeof module !== "undefined" && module.exports) module.exports = API;
           if (typeof window !== "undefined") window.TAREAS_MOTOR = API;
@@ -159063,7 +159743,10 @@ ${reglas}`;
           resumen,
           materialALineas,
           FILTROS_RESUMEN,
-          cumpleResumen
+          cumpleResumen,
+          tituloLimpio,
+          porPrioridad,
+          sinNadie
         });
       })();
     }
@@ -171490,6 +172173,7 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
         const vencidas = [];
         let activas = 0;
         const activosPorObra = {};
+        const activasPorPlanta = {};
         for (const o of repo.listar("obras", sesion)) {
           const d = obra(repo, sesion, o.id);
           if (!d) continue;
@@ -171497,6 +172181,8 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
             if (!f.calc.activa) continue;
             activas += 1;
             activosPorObra[o.id] = (activosPorObra[o.id] || 0) + 1;
+            const pl = f.planta || f.equipo && f.equipo.planta || "";
+            (activasPorPlanta[o.id] = activasPorPlanta[o.id] || {})[pl] = (activasPorPlanta[o.id][pl] || 0) + 1;
             const x = {
               id: f.id,
               obraId: o.id,
@@ -171516,7 +172202,7 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
             if (f.calc.vencida) vencidas.push(x);
           }
         }
-        return { mias, porRevisar, vencidas, activas, activosPorObra, aprueba };
+        return { mias, porRevisar, vencidas, activas, activosPorObra, activasPorPlanta, aprueba };
       }
       module.exports = {
         firmarReparacion: (repo, sesion, id, datos) => FR.firmar(repo, sesion, id, datos),
@@ -180237,9 +180923,24 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
           const { filas: _f, conjuntos: _c, ...soloConfirmados } = control.evaluar({ equipos: conBloqueo.filter((e) => !marcaPC.has(e.id)), modelos, exigirInstalacion: true });
           agregados = { ...soloConfirmados, totalesConTodos: evaluada.totales, totalesConjuntosConTodos: evaluada.totalesConjuntos };
         }
+        const bocasBalanceo = {};
+        for (const r of repo.listar("planosDifusores", sesion, { condicion: "obraId = ?", params: [obraId] })) {
+          let pts = [];
+          try {
+            pts = typeof r.puntos === "string" ? JSON.parse(r.puntos || "[]") : r.puntos || [];
+          } catch {
+            pts = [];
+          }
+          const o = bocasBalanceo[r.equipoId] || (bocasBalanceo[r.equipoId] = [0, 0]);
+          for (const q of pts) {
+            o[0] += 1;
+            if (q && q.caudalMedido !== null && q.caudalMedido !== void 0 && String(q.caudalMedido).trim() !== "") o[1] += 1;
+          }
+        }
         return {
           ...conConfianza(evaluada, marcaPC),
           ...agregados,
+          bocasBalanceo,
           ...conjuntosMovil ? { conjuntosMovil: conConfianza({ filas: conjuntosMovil.flatMap((l) => [...l.miembros || [], ...l.accesorios || []]) }, marcaPC) && conjuntosMovil } : {},
           modelos,
           config: cfg ? { ...cfg, ultimoEnlace } : null,
@@ -186373,6 +187074,25 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           }
           return [...grupos.values()];
         }
+        const iniciales = (texto) => String(texto || "").split(" \xB7 ")[0].trim().split(/\s+/).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join("");
+        function marcasDia(lista = []) {
+          const fe = lista.find((e) => e.tipo === "festivo");
+          const au = lista.filter((e) => e.tipo === "ausencia");
+          return {
+            festivo: fe ? fe.texto : null,
+            fuera: au.length > 2 ? `${au.length} fuera` : au.map((e) => iniciales(e.texto)).join(" \xB7 "),
+            obra: lista.filter((e) => e.tipo !== "festivo" && e.tipo !== "ausencia")
+          };
+        }
+        const ES_PM = (g) => /puesta en marcha/i.test(g.etiqueta);
+        function cargaMaxima(dias) {
+          let max = 0;
+          for (const lista of dias.values()) for (const g of agruparDia(lista)) if (ES_PM(g)) max = Math.max(max, g.total);
+          return max;
+        }
+        function loSiguiente(dias, dia2, n = 2) {
+          return [...dias.keys()].filter((d) => d > dia2).sort().map((d) => ({ dia: d, grupos: agruparDia(marcasDia(dias.get(d)).obra) })).filter((x) => x.grupos.length).slice(0, n);
+        }
         (function exportar(API) {
           if (typeof module !== "undefined" && module.exports) module.exports = API;
           if (typeof window !== "undefined") window.AGENDA = API;
@@ -186398,7 +187118,11 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
           ordenarEventos,
           porDia,
           grupoDe,
-          agruparDia
+          agruparDia,
+          marcasDia,
+          cargaMaxima,
+          loSiguiente,
+          ES_PM
         });
       })();
     }
@@ -192731,6 +193455,8 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
               plazo: f.plazo || null,
               /* Vencida: abierta y con la fecha prevista pasada, la misma regla del escritorio (shared/ncr/motor.js · calcular). */
               vencida: Boolean(f.calc && f.calc.plazo === "vencida"),
+              /* 6-dic (Fable): el tramo de antigüedad, del motor (lo mismo que el gráfico del escritorio). */
+              antiguedad: (MNCR.TRAMOS_ANTIGUEDAD.find(([k]) => k === MNCR.tramoAntiguedad(f.calc && f.calc.diasAbierta)) || [])[1] || "",
               fotos: Array.isArray(f.fotos) ? f.fotos.length : 0,
               /* El alcance (26-oct-2026): nuestra / deOtros / null, y la propuesta por texto si no hay marca. */
               alcance: f.alcanceEf || null,
@@ -195007,13 +195733,14 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
           const filas = (pendientes || []).map((p) => {
             const suyas = ses.filter((s) => s.items.includes(p.id));
             const estado = PMES.estadoDe(p, ses, hoyD);
-            const ss = suyas.map((s) => ({ id: s.id, fecha: String(s.fecha).slice(0, 10), franja: franjaDe(s), horaInicio: s.horaInicio || null, duracionMin: s.duracionMin || null })).sort((a, b) => a.fecha.localeCompare(b.fecha));
+            const hecho = estado === "pteDoc" || estado === "enMarcha";
+            const ss = suyas.map((s) => ({ id: s.id, fecha: String(s.fecha).slice(0, 10), franja: franjaDe(s), horaInicio: s.horaInicio || null, duracionMin: s.duracionMin || null })).filter((s) => !hecho || s.fecha <= hoyD).sort((a, b) => a.fecha.localeCompare(b.fecha));
             return {
               id: p.id,
               planta: planta(p.planta),
               nombre: nombreFila(p),
               estado,
-              conPM: PM_HECHA.has(p.estadoPM) || Boolean(p.firmada),
+              conPM: PM_HECHA.has(p.estadoPM) || Boolean(p.firmada) || Boolean(p.tomaDatos),
               sesiones: ss,
               primera: ss.length ? ss[0].fecha : null,
               ultima: ss.length ? ss[ss.length - 1].fecha : null
@@ -196599,6 +197326,7 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
       var INC = require_incidencias();
       var PERSONAS = require_personas();
       var FMOV = require_filaMovil();
+      var FECHA_PM = require_fechaPM();
       function salaLineaDe(l, us, equipos) {
         for (const u of [l, ...us]) {
           const s = FMOV.salaVisibleDe(equipos.get(u.id) || u);
@@ -196671,12 +197399,19 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
         }
       }
       var FAMILIAS_APARCADAS = /* @__PURE__ */ new Set(["PANASONIC_CRACS"]);
+      var FAMILIAS_SPLIT = /* @__PURE__ */ new Set(["PANASONIC_SPLIT", "PANASONIC_VRF"]);
       var aparcadaEnPlan = (l) => (l.unidades || [l]).some((u) => FAMILIAS_APARCADAS.has(u.familia)) || FAMILIAS_APARCADAS.has(l.familia);
       function pendientesCx(repo, sesion, obraId) {
         const pm = FPM.puestaEnMarcha(repo, sesion, obraId);
         if (!pm) return [];
         const crudos = repo.listar("equiposObra", sesion, { condicion: "obraId = ?", params: [obraId] });
         const equipos = new Map(FPM.conFichasPM(repo, sesion, obraId, crudos).map((e) => [e.id, CX.conEstadoPM(e)]));
+        const tomas = /* @__PURE__ */ new Map();
+        for (const f of repo.listar("fichasPM", sesion, { condicion: "obraId = ? AND equipoId IS NOT NULL AND medidosRellenos > 0", params: [obraId] })) {
+          if (!tomas.has(f.equipoId)) tomas.set(f.equipoId, []);
+          tomas.get(f.equipoId).push(f);
+        }
+        const fotos = new Map(repo.db.prepare("SELECT equipoId, COUNT(*) n FROM fotosEquipo WHERE obraId = ? GROUP BY equipoId").all(obraId).map((r) => [r.equipoId, r.n]));
         return pm.lineas.filter((l) => !aparcadaEnPlan(l)).map((l) => {
           const us = l.unidades || [l];
           const e = equipos.get(l.id) || {};
@@ -196702,6 +197437,7 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
             entregada: Boolean(l.fechaEnvioDF || us.some((u) => u.fechaEnvioDF) || e.fechaEnvioDF),
             /* El estado de puesta en marcha que cuenta el Mapa: el peor de la línea y sus unidades. */
             estadoPM: CX.estadoPMConjunto([l.id, ...us.map((u) => u.id)].map((id) => equipos.get(id) || e)),
+            tomaDatos: FECHA_PM.tieneTomaDatos(tomas.get(l.id), { split: FAMILIAS_SPLIT.has(l.familia), fotos: fotos.get(l.id) || 0, balanceo: e.balanceoEstado }),
             ensayos: { balanceo: e.balanceoEstado || "pendiente", estanqueidad: e.estanqueidadEstado || "pendiente" },
             aplica: {
               pm: true,
@@ -197186,6 +197922,7 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
         const pm = FPM.puestaEnMarcha(repo, sesion, obraId);
         if (!pm) return null;
         const equipos = new Map(repo.listar("equiposObra", sesion, { condicion: "obraId = ?", params: [obraId] }).map((e) => [e.id, e]));
+        const conToma = new Set(d.pendientes.filter((p) => p.tomaDatos).map((p) => p.id));
         let lineas = pm.lineas.map((l) => {
           const us = l.unidades || [l];
           const primero = (c) => l[c] || (us.find((u) => u[c]) || {})[c] || null;
@@ -197207,6 +197944,7 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
             marca: l.marca || e.marca || null,
             modelo: l.modelo || e.modelo || null,
             pm: l.pm ? l.pm.estado : "pendiente",
+            tomaDatos: conToma.has(l.id),
             checklist: F.estadoChecklist(l.pm),
             balanceo: e.balanceoEstado || "pendiente",
             estanqueidad: e.estanqueidadEstado || "pendiente"
@@ -213998,7 +214736,16 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             confirmar: false,
             parametros: S({ filtro: { type: "string", enum: ["abiertas", "vencidas", "porVerificar", "observacion", "enCurso", "cerradas", "todas", "resumen"] } })
           },
-          { id: "consultarReparaciones", familia: "consultar", descripcion: "Las reparaciones abiertas de la obra.", modulo: "incidencias", verbo: "ver", escribe: false, confirmar: false, parametros: S({}) },
+          {
+            id: "consultarReparaciones",
+            familia: "consultar",
+            descripcion: "Las reparaciones abiertas de la obra. \xABSolo las de terceros\xBB: responsable que no es Vidaire; \xABlas nuestras\xBB: las de Vidaire.",
+            modulo: "incidencias",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({ de: { type: "string", enum: ["propias", "terceros"], description: "Solo si pide las de terceros o las nuestras." } })
+          },
           { id: "consultarIndicadoresMant", familia: "consultar", descripcion: "Indicadores del mantenimiento (GMAO) de la obra: MTTR, MTBF, cumplimiento del preventivo, backlog y SLA de las correctivas (vencidas y en riesgo).", modulo: "ordenesMant", verbo: "ver", escribe: false, confirmar: false, parametros: S({}) },
           { id: "consultarTareas", familia: "consultar", descripcion: "Mis tareas (\xF3rdenes de mantenimiento) pendientes.", modulo: "ordenesMant", verbo: "ver", escribe: false, confirmar: false, parametros: S({}) },
           { id: "consultarJornada", familia: "consultar", descripcion: "Mi jornada de hoy: si he fichado y cu\xE1nto llevo.", modulo: "jornada", verbo: "ver", escribe: false, confirmar: false, parametros: S({}) },
@@ -214207,12 +214954,12 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           {
             id: "verChecklist",
             familia: "consultar",
-            descripcion: "Las respuestas del check list de un equipo (S\xED/No/NA de cada casilla y las observaciones). \xAB\xBFQu\xE9 respuestas tiene el check list del EX N00 N12?\xBB",
+            descripcion: "Las respuestas del check list de un equipo (S\xED/No/NA de cada casilla y las observaciones). \xAB\xBFQu\xE9 respuestas tiene el check list del EX N00 N12?\xBB Sin equipo (\xABuno cualquiera de los ventiladores de N00\xBB), el primero de la planta con respuestas.",
             modulo: "commissioning",
             verbo: "ver",
             escribe: false,
             confirmar: false,
-            parametros: S({ equipo: txt("El TAG del equipo.") }, ["equipo"])
+            parametros: S({ equipo: txt("El TAG del equipo. Si dice \xABuno cualquiera\xBB, no lo pongas."), planta: txt("La planta (N00, N10\u2026), si no dice equipo."), tipo: { type: "string", enum: ["ventiladores"], description: "Solo si dice ventiladores o extractores." } })
           },
           {
             id: "copiarChecklist",
@@ -214223,6 +214970,39 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             escribe: true,
             confirmar: true,
             parametros: S({ origen: txt("El TAG del equipo ya hecho del que copiar. Si no lo dice, no lo pongas."), planta: txt("La planta (N00, N10\u2026)."), tipo: { type: "string", enum: ["ventiladores"], description: "Solo si dice ventiladores o extractores." }, pisar: { type: "boolean", description: "Solo si pide sobrescribir los que ya tienen respuestas." } })
+          },
+          /* 3-dic (JC: «Iarvis no entiende todo lo que le pido»): mover fechas de una lista de equipos y el PDF a medida. */
+          {
+            id: "moverFechasEquipos",
+            familia: "cambiar",
+            descripcion: "Mover a otro d\xEDa la PM, el balanceo o la estanqueidad de una lista de equipos (o de un tipo: \xABlas UTAs\xBB) en la planificaci\xF3n de commissioning. Si pide separar las nuestras de las que no lo son, pon en `equipos` solo las que dice y en `excluir` las otras (lo de \xABnuestras\xBB est\xE1 en el manual). Escribe y relee lo que ha quedado.",
+            modulo: "commissioning",
+            verbo: "editar",
+            escribe: true,
+            confirmar: false,
+            soloPlanifican: true,
+            parametros: S({
+              equipos: lista({ type: "string", maxLength: 80 }, "Los TAG o nombres de los equipos que se mueven.", 200),
+              grupo: txt("Un tipo entero en vez de la lista (\xABUTA\xBB, \xABventiladores\xBB), si lo dice."),
+              excluir: lista({ type: "string", maxLength: 80 }, "Los que NO se mueven aunque sean del grupo.", 200),
+              fecha: txt("El d\xEDa nuevo, como AAAA-MM-DD."),
+              tarea: { type: "string", enum: ["pm", "balanceo", "estanqueidad"], description: "pm (puesta en marcha) si no dice otra." },
+              separar: { type: "boolean", description: "Pide separar las nuestras y no sabes cu\xE1les: se le pregunta con la lista." }
+            }, ["fecha"])
+          },
+          {
+            id: "pdfAMedida",
+            familia: "consultar",
+            descripcion: "Sacar un PDF a medida con la medici\xF3n (metros) de conductos o tuber\xEDas mes a mes: cada subcontrata en una fila, los meses en columnas y el cliente debajo del todo. Solo quien ve las certificaciones y el precio de proveedor.",
+            modulo: "certificaciones",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({
+              disciplina: { type: "string", enum: ["conductos", "tuberias", "ambas"], description: "De qu\xE9 es la medici\xF3n." },
+              modo: { type: "string", enum: ["mes", "origen"], description: "mes: lo de cada mes; origen: acumulado." },
+              clienteAlFinal: { type: "boolean", description: "El cliente en la \xFAltima fila." }
+            })
           },
           {
             id: "consultarCambiosInstalado",
@@ -214528,6 +215308,123 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             escribe: false,
             confirmar: false,
             parametros: S({ plan: txt("La planificaci\xF3n. Opcional si la obra solo tiene una.") })
+          },
+          /* 7-dic (JC: «Iarvis como experto en poder hacer cualquier cosa»): una consulta de SOLO LECTURA sobre la obra (electron/data/iarvisConsulta.js). */
+          {
+            id: "consultarDatos",
+            familia: "consultar",
+            descripcion: "An\xE1lisis libre de los datos de ESTA obra con una consulta SQL de solo lectura (una sola SELECT, SQLite) cuando ninguna otra herramienta lo saca: comparativas, sumas, agrupaciones. Tablas: obras, presupuestos, lineas (partidas del presupuesto), certificaciones y lineasCertificacion (al cliente), proveedores, subcontratasObra, certSubcontratas y lineasCertSubcontrata (certificaciones mensuales de subcontratas: lote, codigo, resumen, unidad, precio, cantidadMes, aOrigen, importeMes, importeOrigen, fueraPedido), equiposObra, planesConcretos, planConcretoTareas. Solo ve lo de la obra y lo que su puesto ve.",
+            modulo: "obras",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({
+              sql: { type: "string", description: "La consulta: una sola SELECT (o WITH \u2026 SELECT). Nunca escribe.", maxLength: 4e3 },
+              titulo: txt("T\xEDtulo corto de la tabla que sale.")
+            }, ["sql"])
+          },
+          /* 7-dic (tandas T1 y T2): las certificaciones de las subcontratas, con las funciones de su pantalla (electron/data/iarvisCertSub.js). */
+          {
+            id: "certSubcontrataVer",
+            familia: "consultar",
+            descripcion: "Lo certificado a una subcontrata en un mes (o a origen, la \xFAltima de cada lote), con sus l\xEDneas y lo que falta por validar (hojas sin emitir o sin aprobar y propuestas que han llegado).",
+            modulo: "certificaciones",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({ proveedor: txt("La subcontrata, por su nombre."), mes: txt("El mes: AAAA-MM o su nombre (\xABoctubre\xBB). Sin mes, a origen.") }, ["proveedor"])
+          },
+          {
+            id: "certSubcontrataConsumoPedido",
+            familia: "consultar",
+            descripcion: "Lo certificado a origen frente al pedido de cada subcontrata: importe del pedido, certificado, % y lo que queda.",
+            modulo: "certificaciones",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({ proveedor: txt("La subcontrata. Opcional: sin ella, todas."), mes: txt("Hasta qu\xE9 mes, AAAA-MM. Opcional.") })
+          },
+          {
+            id: "certSubcontrataCargar",
+            familia: "crear",
+            descripcion: "Cargar la certificaci\xF3n mensual de una subcontrata desde el JSON de su documento ya le\xEDdo. Antes de escribir contrasta el total del mes, el a origen y el anterior; si no cuadra, no la carga. Deja una sola por mes: si ya estaba, la sustituye.",
+            modulo: "certificaciones",
+            verbo: "editar",
+            escribe: true,
+            confirmar: true,
+            parametros: S({ ruta: txt("La ruta del JSON de la certificaci\xF3n (.json).") }, ["ruta"])
+          },
+          {
+            id: "certSubcontrataEquivalencia",
+            familia: "cambiar",
+            descripcion: "Asociar el c\xF3digo de una partida de la subcontrata con nuestra partida del presupuesto (si ya estaba, la cambia).",
+            modulo: "certificaciones",
+            verbo: "editar",
+            escribe: true,
+            confirmar: true,
+            parametros: S({ proveedor: txt("La subcontrata."), codigoSub: txt("El c\xF3digo de la partida en la certificaci\xF3n de la subcontrata."), partida: txt("Nuestra partida (su c\xF3digo)."), descripcion: txt("Descripci\xF3n. Opcional.") }, ["proveedor", "codigoSub", "partida"])
+          },
+          /* 7-dic (tanda T3): el desfase por subcontrata y el riesgo de claim, con las funciones de sus pantallas (electron/data/iarvisDesfase.js). */
+          {
+            id: "desfasePorSubcontrata",
+            familia: "consultar",
+            descripcion: "El desfase entre lo cobrado al cliente y lo certificado por cada subcontrata, de mayor a menor, con su porqu\xE9: cobrado sin su medici\xF3n, certificaciones que faltan y fuera de pedido.",
+            modulo: "certificaciones",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({})
+          },
+          {
+            id: "desfaseRecalcular",
+            familia: "cambiar",
+            descripcion: "Recalcular y guardar el desfase de la obra (el bot\xF3n \xABRecalcular\xBB de su pantalla).",
+            modulo: "certificaciones",
+            verbo: "ver",
+            escribe: true,
+            confirmar: true,
+            parametros: S({})
+          },
+          {
+            id: "riesgoSubcontrataVer",
+            familia: "consultar",
+            descripcion: "El riesgo de claim de cada subcontrata seg\xFAn sus correos (la criba de Reclamaciones \u203A Riesgo de subcontratas), de mayor a menor.",
+            modulo: "reclamaciones",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({})
+          },
+          /* 7-dic (tanda T4): la certificación al cliente, con las funciones de la pantalla Certificaciones (electron/data/iarvisCertCliente.js). */
+          {
+            id: "certClienteVer",
+            familia: "consultar",
+            descripcion: "La certificaci\xF3n al cliente: cada mes con su estado, lo del mes y lo de a origen (con su reparto por fase), lo pendiente de aprobar y lo que dice el \xFAltimo IPC del cliente.",
+            modulo: "certificaciones",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({ mes: txt("El mes: AAAA-MM o su nombre (\xABseptiembre\xBB). Sin mes, la \xFAltima.") })
+          },
+          {
+            id: "certClienteIpc",
+            familia: "consultar",
+            descripcion: "Lo certificado al cliente por cap\xEDtulo y mes (el hist\xF3rico), o una partida mes a mes con sus cantidades e importes.",
+            modulo: "certificaciones",
+            verbo: "ver",
+            escribe: false,
+            confirmar: false,
+            parametros: S({ partida: txt("El c\xF3digo de la partida. Opcional: sin \xE9l, por cap\xEDtulos.") })
+          },
+          {
+            id: "certClientePreparar",
+            familia: "crear",
+            descripcion: "Preparar la certificaci\xF3n al cliente del mes: la abre en preparaci\xF3n y le pasa el avance medido (lo mismo que \xABPasar todo\xBB en Avance de obra). No la emite.",
+            modulo: "certificaciones",
+            verbo: "editar",
+            escribe: true,
+            confirmar: true,
+            parametros: S({ mes: txt("El mes: AAAA-MM o su nombre. Sin mes, el actual.") })
           }
         ];
         const POR_ID = new Map(CATALOGO.map((a) => [a.id, a]));
@@ -214544,6 +215441,10 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           if (!contrato || !ROLES || !ROLES.contratoPermite) return true;
           const m = moduloDe(id, parametros);
           return !m || ROLES.contratoPermite(contrato, m);
+        }
+        function pideConfirmacion(id) {
+          const a = POR_ID.get(id);
+          return Boolean(a && a.escribe && (a.verbo === "borrar" || a.verificar));
         }
         function permitidaPara(rol, id, parametros = {}, contrato = null) {
           return porRol(rol, id, parametros) && licenciaPermite(contrato, id, parametros);
@@ -214720,6 +215621,37 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             if (f) parametros.fecha = f[1];
             return { id: "proponerHecho", parametros };
           }
+          if (!/\b(subcontrat\w*|industrial\w*|proveedor\w*)\b/.test(t)) {
+            const mMes = t.match(/\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|20\d{2}-\d{2})\b/);
+            const conMes = mMes ? { mes: mMes[1] } : {};
+            if (/\b(prepar\w*|crea\w*)\b/.test(t) && /\bcertificacion\b/.test(t)) return { id: "certClientePreparar", parametros: conMes };
+            const mPartida = pregunta.match(/\b([A-Za-z]?\d+(?:\.\d+)+)\b/);
+            if (/\bipc\b/.test(t) && (/\bpartidas?\b/.test(t) || mPartida)) return { id: "certClienteIpc", parametros: mPartida ? { partida: mPartida[1] } : {} };
+            if (/\bcertific\w*\b/.test(t) && /\b(al cliente|upper|lower|pendientes? de aprobar)\b/.test(t)) return { id: "certClienteVer", parametros: conMes };
+          }
+          const mVer = t.match(/\bcertificado a (.+?)(?: en (\S+(?: (?:de )?20\d{2})?))?(?: y\b.*)?$/);
+          if (mVer) return { id: "certSubcontrataVer", parametros: { proveedor: mVer[1], ...mVer[2] ? { mes: mVer[2] } : {} } };
+          const mPed = t.match(/\bqueda del pedido (?:a|de) (.+)$/);
+          if (mPed) return { id: "certSubcontrataConsumoPedido", parametros: { proveedor: mPed[1] } };
+          const mJson = pregunta.match(/(\/[^\n]*?\.json)\b/i);
+          if (mJson && /\bcarga\w*\b.*\bcertificacion/.test(t)) return { id: "certSubcontrataCargar", parametros: { ruta: mJson[1] } };
+          const mEq = pregunta.match(/\bpartida\s+([\w.-]+)\s+de\s+(.+?)\s+es\s+(?:la|el|nuestra)\s+(?:partida\s+)?([\w.-]+)/i);
+          if (mEq) return { id: "certSubcontrataEquivalencia", parametros: { proveedor: mEq[2], codigoSub: mEq[1], partida: mEq[3] } };
+          if (/\brecalcul\w*\b.*\bdesfase\b/.test(t)) return { id: "desfaseRecalcular", parametros: {} };
+          if (/\bdesfase\b/.test(t) && /\b(subcontratas?|industriales?)\b/.test(t)) return { id: "desfasePorSubcontrata", parametros: {} };
+          if (/\briesgo\b/.test(t) && /\b(subcontratas?|claims?|reclam\w*)\b/.test(t)) return { id: "riesgoSubcontrataVer", parametros: {} };
+          if (/\bpdf\b/.test(t) && /\b(metraje|medicion|metros)\b/.test(t) && /\b(conductos?|tu\w*berias?)\b/.test(t)) {
+            const cond = /\bconductos?\b/.test(t);
+            const tub = /\btu\w*berias?\b/.test(t);
+            return { id: "pdfAMedida", parametros: { disciplina: cond && tub ? "ambas" : cond ? "conductos" : "tuberias", modo: /\ba origen\b|\bacumulad\w*\b/.test(t) ? "origen" : "mes", .../\bcliente\b.{0,30}\b(debajo|abajo|al final|ultim\w*)\b/.test(t) ? { clienteAlFinal: true } : {} } };
+          }
+          if (/\b(reprograma\w*|mueve\w*|mover|pasa\w*|retrasa\w*|cambia\w* (la fecha|el dia))\b/.test(t) && /\b(pm|puesta en marcha|balanceos?|estanqueidad(es)?)\b/.test(t) && /\b(utas?|equipos|ventiladores|extractores|splits)\b/.test(t)) {
+            const al = t.match(/\b(?:al|para el|el)\s+(?:dia\s+)?(\d{1,2}(?:[/-]\d{1,2}(?:[/-]\d{2,4})?| de [a-z]+(?: de \d{4})?))\b/);
+            const fecha = al && fechaPlan(al[1]) || fechaDicha(t);
+            const tarea = /\bbalanceos?\b/.test(t) ? "balanceo" : /\bestanqueidad/.test(t) ? "estanqueidad" : "pm";
+            const grupo = /\butas?\b/.test(t) ? "UTA" : /\b(ventiladores|extractores)\b/.test(t) ? "ventiladores" : /\bsplits\b/.test(t) ? "split" : void 0;
+            return { id: "moverFechasEquipos", parametros: { ...fecha ? { fecha } : {}, tarea, ...grupo ? { grupo } : {}, .../\bnuestr[ao]s\b/.test(t) ? { separar: true } : {} } };
+          }
           const deObra = equipoObraDe(pregunta, t);
           if (deObra) return deObra;
           const plan = planificacionDe(pregunta);
@@ -214785,6 +215717,8 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             if (PREGUNTA.test(t) || /\b(abiertas|vencidas|pendientes|open|overdue|pending|obertes|vençudes|vencudes|pendents|en curso|en observacion|en observacio|cerradas|tancades|closed|in progress|under observation)\b/.test(t)) return { id: "consultarNcr", parametros: { filtro: [/\b(abiertas|open|obertes|activas)\b/, /\b(cerradas|tancades|closed)\b/, /\bobserva(cion|cio|tion)\b/, /\b(en curso|in progress|en curs)\b/, /\bverifica/, /\b(vencid|overdue|ven[cç]ud)/].filter((r) => r.test(t)).length >= 2 ? "resumen" : /\b(vencid|overdue|ven[cç]ud)/.test(t) ? "vencidas" : /\b(por|pte\.?|pendientes? de|per|pendents? de) verifica|\bpending (verification|to verify|check)/.test(t) ? "porVerificar" : /\bobserva(cion|cio|tion)\b/.test(t) ? "observacion" : /\b(en curso|in progress|en curs)\b/.test(t) ? "enCurso" : /\b(cerradas|tancades|closed)\b/.test(t) ? "cerradas" : /\b(todas|all|totes|en total|in total|total|totals?)\b/.test(t) ? "todas" : "abiertas" } };
             return { id: "irA", parametros: { seccion: "ncr" } };
           }
+          const deQuien = /\b(incidencias?|reparacion(es)?)\b/.test(t) && !inc && !VERBO_CREAR.test(t) ? /\b(de )?terceros\b/.test(t) ? "terceros" : /\b(propias|nuestras|de vidaire)\b/.test(t) ? "propias" : null : null;
+          if (deQuien) return { id: "consultarReparaciones", parametros: { de: deQuien } };
           if (hablaRep) {
             if (inc) {
               const est = estadoRepDe(t);
@@ -215193,6 +216127,9 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
               const tipo = /\b(ventiladores|extractores)\b/.test(t) ? "ventiladores" : void 0;
               return { id: "copiarChecklist", parametros: quita({ origen: origen && origen !== planta ? arriba(origen) : void 0, planta: arriba(planta), tipo, pisar: /\b(sobrescrib\w*|pisa\w*|machaca\w*)\b/.test(t) || void 0 }) };
             }
+            if (/\b(cualquiera|un (ventilador|extractor))\b/.test(t) && /\b(que|cuales?|dime|lee\w*|ensena\w*|muestra\w*|ver|conseguir|saca\w*)\b/.test(t)) {
+              return { id: "verChecklist", parametros: quita({ planta: arriba(planta), tipo: /\b(ventiladore?s?|extractore?s?)\b/.test(t) ? "ventiladores" : void 0 }) };
+            }
             const equipo = sinChk((n.match(/\b(?:del?|de la)\s+((?:(?!\b(?:del?|de la)\s).)+)$/) || [])[1]);
             if (equipo && /\b(que|cuales?|dime|lee\w*|ensena\w*|muestra\w*|ver)\b/.test(t)) return { id: "verChecklist", parametros: { equipo: arriba(equipo) } };
           }
@@ -215459,6 +216396,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           desdeHerramienta,
           disponibles,
           permitidaPara,
+          pideConfirmacion,
           licenciaPermite,
           moduloDe,
           seccionesDe,
@@ -215570,7 +216508,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
       var esVentExt = (e) => e.codigoFamilia === "SP_VENTILACION" && rango(e.planta) >= 0;
       var esRooftopUEFA = (e) => e.codigoFamilia === "CARRIER_ROOFTOPS" && /uefa/i.test(`${e.equipo} ${e.denominacion}`);
       var esMuseo = (e) => esUTA(e) && /museo/i.test(String(e.equipo || ""));
-      var pendiente = (e) => !e.firmada && !e.entregada && !PM_HECHA.has(e.estadoPM);
+      var pendiente = (e) => !e.firmada && !e.tomaDatos && !e.entregada && !PM_HECHA.has(e.estadoPM);
       var porPlanta = (a, b) => rango(a.planta) - rango(b.planta) || String(a.equipo).localeCompare(String(b.equipo), "es", { numeric: true });
       function planLista(equipos, sesiones, reglas, { desde, hasta, hoy = /* @__PURE__ */ new Date() } = {}) {
         const hoyIso = iso(hoy);
@@ -216889,6 +217827,7 @@ ${LEYENDA}`;
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var PLAN_MES = require_planificacionMes();
+      var CAL_LABORAL = require_calendarioLaboral();
       var nombreSala = (v) => {
         const t = String(v || "").replace(/\s*\(por confirmar\)\s*$/i, "").split(" \xB7 ").map((x) => x.trim()).filter(Boolean);
         return t.length ? t[t.length - 1] : "";
@@ -216964,36 +217903,45 @@ ${LEYENDA}`;
 .docPlan table.relacion { font-size: 10.5px; }
 .docPlan table.relacion td.tags { font-weight: 600; color: #064A3D; }
 .docPlan .tarea { display: inline-block; border-radius: 9px; padding: 0 7px; white-space: nowrap; }
-.docPlan .cal-pm { background: #D2EEE6; color: #064A3D; border: 1px solid #13957A; }
-.docPlan .cal-caudales { background: #E6F4F0; color: #075747; border: 1px dashed #13957A; }
-.docPlan .cal-balanceo { background: #C7E8DE; color: #053F34; border: 1px solid #0E7C66; }
-.docPlan .cal-estanqueidad { background: #F2FAF8; color: #075747; border: 1px solid #A8DCCD; }
+.docPlan .cal-pm { background: #E3E8F2; color: #1F2D4E; border: 1px solid #1F2D4E; }
+.docPlan .cal-caudales { background: #F7F1E6; color: #1F2D4E; border: 1px dashed #1F2D4E; }
+.docPlan .cal-balanceo { background: #F3E1E4; color: #7A1F2B; border: 1px solid #7A1F2B; }
+.docPlan .cal-estanqueidad { background: #F1E3C8; color: #5B4318; border: 1px solid #B8924E; }
+.docPlan.planCal { color: #1F2D4E; }
+.docPlan.planCal .titDoc { border-bottom-color: #1F2D4E; }
+.docPlan.planCal .titDoc h1 { color: #1F2D4E; }
 .docPlan .semana + .semana { break-before: page; page-break-before: always; }
-.docPlan .semana > h2 { break-after: avoid; margin-top: 0; }
-.docPlan .semana h2 { color: #3E4A4F; border-bottom-color: #D5DBDB; }
-.docPlan table.semanal { table-layout: fixed; border-collapse: separate; border-spacing: 5px 0; margin: 0 -5px 4px; width: calc(100% + 10px); }
-.docPlan table.semanal tr { break-inside: auto; page-break-inside: auto; }
-.docPlan table.semanal td { border: 1px solid #CDD4D4; border-radius: 6px; padding: 0 3px 4px; height: 142mm; vertical-align: top; background: #fff; }
-.docPlan .titDoc + .semana table.semanal td { height: 142mm; }
-.docPlan .mitadDia { height: 64mm; overflow: hidden; }
-.docPlan table.semanal td.finde { background: #E6F4F0; }
-.docPlan .diaCab { font-size: 10px; font-weight: 700; color: #3E4A4F; padding: 3px 0 2px; margin-bottom: 3px; border-bottom: 1px solid #CDD4D4; }
-.docPlan .diaCab span { font-weight: 400; color: #6B7678; }
-.docPlan .pildoras { display: flex; flex-direction: column; gap: 1.5px; align-items: stretch; }
-.docPlan .pildora { display: block; border-radius: 6px; padding: 1px 4px; line-height: 1.15; break-inside: avoid; page-break-inside: avoid; min-width: 0; overflow-wrap: anywhere; }
-.docPlan .pildora b { display: block; font-size: 7.5pt; font-weight: 600; white-space: nowrap; overflow: hidden; }
-.docPlan .pildora small { display: block; font-size: 6pt; font-weight: 400; opacity: .85; white-space: nowrap; overflow: hidden; }
-.docPlan .pildoras.cols2 .pildora b, .docPlan .pildoras.cols3 .pildora b { font-size: 6.5pt; }
-.docPlan .pildoras.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5px; }
-.docPlan .pildoras.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5px; }
-.docPlan .pildoras.cols3 .pildora small { display: none; }
-.docPlan .pildoras.cols2 .pildora small, .docPlan .pildoras.cols3 .pildora small { font-size: 5pt; }
-.docPlan .sepTarde { display: flex; align-items: center; gap: 4px; margin: 5px 0 3px; color: #13957A; font-size: 6.5pt; font-weight: 700; }
-.docPlan .sepTarde::before, .docPlan .sepTarde::after { content: ''; flex: 1; border-top: 1.5px solid #13957A; }
-.docPlan .pildora small { display: block; margin-left: 0; }
-.docPlan .pildoras.cols2 .pildora small { white-space: normal; overflow-wrap: anywhere; }
-.docPlan .libre { color: #CDD4D4; text-align: center; padding-top: 6px; }
-.docPlan .semana .leyenda { color: #6B7678; }
+.docPlan .semana > h2 { margin: 0 0 3px; padding: 0 0 2px; font-size: 12px; color: #1F2D4E; border-bottom: 1.5px solid #1F2D4E; break-after: avoid; }
+.docPlan .semana > h2 span { font-weight: 400; color: #5B6478; margin-left: 8px; }
+.docPlan .semana { break-inside: avoid; page-break-inside: avoid; }
+.docPlan .semana .leyenda { margin: 3px 0 0; gap: 4px 12px; align-items: center; color: #5B6478; font-size: 7pt; }
+.docPlan .semana .leyenda i { width: 4px; height: 10px; border-radius: 1px; margin-right: 4px; vertical-align: -2px; }
+.docPlan .semana .leyenda b { color: #1F2D4E; font-weight: 700; }
+.docPlan .rejilla { display: grid; gap: 3px; margin: 0; }
+.docPlan .rejilla > div { min-width: 0; box-sizing: border-box; }
+.docPlan .diaCab { border: 1px solid #DCCBA6; border-radius: 5px; background: #F1E3C8; color: #1F2D4E; padding: 2px 4px; font-size: 8.5pt; font-weight: 700; line-height: 1.2; display: flex; justify-content: space-between; align-items: baseline; gap: 3px; }
+.docPlan .diaCab span { font-weight: 400; font-size: 7pt; color: #5B6478; white-space: nowrap; }
+.docPlan .diaCab.finde { background: #ECEDEF; border-color: #D5D8DD; color: #6B7280; }
+.docPlan .diaCab.festivo { background: #D9DCE1; border-color: #BFC4CC; color: #4B5563; }
+.docPlan .diaCab.hoy { background: #7A1F2B; border-color: #7A1F2B; color: #fff; }
+.docPlan .diaCab.hoy span { color: #F1E3C8; }
+.docPlan .franja { display: flex; align-items: center; justify-content: center; border-radius: 5px; background: #1F2D4E; color: #F1E3C8; font-size: 7pt; font-weight: 700; letter-spacing: .14em; writing-mode: vertical-rl; transform: rotate(180deg); }
+.docPlan .celda { border: 1px solid #DCCBA6; border-radius: 5px; background: #FBF8F1; padding: 2px; overflow: visible; }
+.docPlan .celda.finde { background: #F3F4F6; border-color: #E2E4E8; }
+.docPlan .celda.festivo { background: #E5E7EB; border-color: #CDD1D7; color: #4B5563; font-size: 7.5pt; font-weight: 700; text-align: center; padding-top: 6px; }
+.docPlan .celda.festivo small { display: block; font-weight: 400; font-size: 6pt; margin-top: 1px; }
+.docPlan .quien { font-size: 6pt; line-height: 1.2; color: #5B6478; margin: 0 1px 2px; overflow-wrap: anywhere; }
+.docPlan .quien b { color: #1F2D4E; font-weight: 700; }
+.docPlan .socotec { display: inline-block; border-radius: 3px; padding: 0 3px; font-size: 5.5pt; font-weight: 700; background: #7A1F2B; color: #fff; margin-left: 2px; }
+.docPlan .pildoras { display: grid; gap: 2px; align-items: stretch; }
+.docPlan .pildoras.cols1 { grid-template-columns: minmax(0, 1fr); }
+.docPlan .pildoras.cols2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.docPlan .pildoras.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.docPlan .pildora { display: block; box-sizing: border-box; background: #fff; color: #1F2D4E; border: 1px solid #E8DDC4; border-left: 3px solid #1F2D4E; border-radius: 3px; padding: 1px 3px 1px 4px; font-size: 7.5pt; font-weight: 700; line-height: 1.15; min-width: 0; overflow-wrap: anywhere; break-inside: avoid; page-break-inside: avoid; }
+.docPlan .pildora small { display: block; font-size: 6pt; font-weight: 400; line-height: 1.2; color: #5B6478; overflow-wrap: anywhere; }
+.docPlan .pildoras.cols2 .pildora, .docPlan .pildoras.cols3 .pildora { font-size: 6.5pt; padding: 1px 2px 1px 3px; }
+.docPlan .pildoras.cols2 .pildora small, .docPlan .pildoras.cols3 .pildora small { font-size: 5.5pt; }
+.docPlan .tarea { display: inline-block; border-radius: 9px; padding: 0 7px; white-space: nowrap; }
 .docPlan table.porEquipo tr.primera td { border-top: 1.5px solid #A8DCCD; }
 .docPlan table.porEquipo td.eq { width: 150px; }
 .docPlan table.resumenEq { width: auto; min-width: 50%; }
@@ -217048,17 +217996,8 @@ ${LEYENDA}`;
           return { lunes, domingo: sumar(lunes, 6), dias, ints: xs, equipos: new Set(xs.flatMap((x) => x.ls.map((l) => l.id))).size };
         });
       }
-      var TONOS = [
-        ["#075747", "#FFFFFF", "#075747"],
-        ["#A8DCCD", "#053F34", "#5FBFA6"],
-        ["#13957A", "#FFFFFF", "#13957A"],
-        ["#E6F4F0", "#064A3D", "#13957A"],
-        ["#5FBFA6", "#053F34", "#5FBFA6"],
-        ["#0E7C66", "#FFFFFF", "#053F34"],
-        ["#D2EEE6", "#075747", "#A8DCCD"]
-      ];
+      var BARRAS = ["#1F2D4E", "#7A1F2B", "#B8924E", "#4A6389", "#C2858D", "#8C7A55", "#8FA5C7"];
       var tipoPildora = (l) => l.tipo || l.familia || "Otros";
-      var estiloTono = ([fondo, texto, borde]) => `background:${fondo};color:${texto};border:1px solid ${borde};`;
       var tagVisible = (t) => {
         const v = String(t || "").trim();
         const m = /^(.+?)\s+\1$/.exec(v);
@@ -217068,39 +218007,127 @@ ${LEYENDA}`;
         const porId = /* @__PURE__ */ new Map();
         for (const x of xs) for (const l of x.ls) {
           const k = l.id || l.tag;
-          if (!porId.has(k)) porId.set(k, { l, tareas: [] });
+          if (!porId.has(k)) porId.set(k, { l, tareas: [], quien: [], socotec: false, empresa: "" });
           const e = porId.get(k);
           if (!e.tareas.includes(x.s.tarea)) e.tareas.push(x.s.tarea);
+          for (const n of [x.encargado, ...String(x.jefe || "").split(", ")]) if (n && !e.quien.includes(n)) e.quien.push(n);
+          if (x.s.socotec) e.socotec = true;
+          if (!e.empresa && x.s.empresa) e.empresa = x.s.empresa;
         }
         return [...porId.values()];
+      }
+      var CABECERA_MM = 9;
+      var CUADRICULA_MM = 158;
+      var GAP_MM = 1;
+      var PT = 0.3528;
+      function altoTarjeta(tag, detalle, anchoMm, pt) {
+        const dentro = Math.max(anchoMm - 3.2, 6);
+        const cpl = (fuente, em) => Math.max(Math.floor(dentro / (fuente * PT * em)), 3);
+        const ltag = Math.ceil(String(tag).length / (cpl(pt, 0.54) * 0.95));
+        const ldet = detalle ? Math.ceil(String(detalle).length / (cpl(pt * 0.8, 0.46) * 0.95)) : 0;
+        return 1 + ltag * pt * PT * 1.15 + ldet * pt * 0.8 * PT * 1.2 + 0.2;
       }
       function calendarioSemanal(ints, emitido, lunesVacio = null) {
         const semanas = semanasCalendario(ints, lunesVacio);
         const tipos = [...new Set(ints.flatMap((x) => x.ls.map(tipoPildora)))];
-        const tono = (l) => TONOS[tipos.indexOf(tipoPildora(l)) % TONOS.length];
-        const tareas = [...new Set(ints.map((x) => x.s.tarea))];
-        const leyenda = lunesVacio ? "" : `<div class="leyenda">${tipos.map((t, i) => `<span><i style="${estiloTono(TONOS[i % TONOS.length])}"></i>${esc(t)}</span>`).join("")}<span>${tareas.map((t) => `${esc(sigla(t))} \xB7 ${esc(t)}`).join(" &nbsp; ")}</span></div>`;
-        const pildora = (tareas2, l) => {
+        const barra = (l) => BARRAS[tipos.indexOf(tipoPildora(l)) % BARRAS.length];
+        const datos = ({ l, tareas: ts }) => {
           const tag = tagVisible(l.tag);
           const r = typeof PLAN_MES.rotuloEvento === "function" ? PLAN_MES.rotuloEvento({ ...l, equipo: tag }) : { linea1: tag, linea2: "" };
           const sala = nombreSala(l.sala) || (r.linea1 !== tag ? r.linea1 : "");
-          return `<span class="pildora ${claseTarea(tareas2[0])}" style="${estiloTono(tono(l))}" title="${esc(`${tag} \xB7 ${tareas2.filter(Boolean).join(" / ")}`)}">${esc(tag)}<small>${esc([sala, r.linea2, tareas2.map(sigla).join(" / ")].filter(Boolean).join(" \xB7 "))}</small></span>`;
+          return { l, ts, tag, detalle: [sala, r.linea2, ts.map(sigla).join(" / ")].filter(Boolean).join(" \xB7 ") };
         };
+        const tarjeta = (d) => `<span class="pildora ${claseTarea(d.ts[0])}" style="border-left-color:${barra(d.l)}" title="${esc(`${d.tag} \xB7 ${d.ts.filter(Boolean).join(" / ")}`)}">${esc(d.tag)}<small>${esc(d.detalle)}</small></span>`;
         const esTarde = (x) => x.s.franja === "Tarde" || !!x.s.horaInicio && x.s.horaInicio >= "14:00";
-        const pildorasDia = (xs, cols) => `<div class="pildoras${cols}">${unaPorEquipo(xs).map(({ l, tareas: tareas2 }) => pildora(tareas2, l)).join("")}</div>`;
-        const contenidoDia = (d) => {
-          const man = d.ints.filter((x) => !esTarde(x));
-          const tar = d.ints.filter(esTarde);
-          const n = (xs) => unaPorEquipo(xs).length;
-          const colsMitad = (xs) => n(xs) > 16 ? " cols3" : n(xs) > 7 ? " cols2" : "";
-          return `<div class="mitadDia">${man.length ? pildorasDia(man, colsMitad(man)) : ""}</div><div class="sepTarde"><span>Tarde</span></div><div class="mitadDia">${tar.length ? pildorasDia(tar, colsMitad(tar)) : ""}</div>`;
+        const quienDe = (xs) => {
+          const n = [];
+          const em = [];
+          let soc = false;
+          for (const x of xs) {
+            for (const p of [x.encargado, ...String(x.jefe || "").split(", ")]) if (p && !n.includes(p)) n.push(p);
+            if (x.s.empresa && !em.includes(x.s.empresa)) em.push(x.s.empresa);
+            if (x.s.socotec) soc = true;
+          }
+          const txt = [n.length ? `<b>${esc(n[0])}</b>${n.length > 1 ? ", " + esc(n.slice(1).join(", ")) : ""}` : "", em.map(esc).join(", ")].filter(Boolean).join(" \xB7 ");
+          return { html: txt || soc ? `<div class="quien">${txt}${soc ? '<span class="socotec">Socotec</span>' : ""}</div>` : "", largo: (n.join(", ") + em.join(", ")).length + (soc ? 8 : 0) };
         };
-        return semanas.map((w) => `<section class="semana">
-    <h2>Semana del ${esc(corta(w.lunes))} al ${esc(corta(w.domingo))} ${deIso(w.domingo).getFullYear()}${lunesVacio ? "" : ` \xB7 ${w.ints.length} ${w.ints.length === 1 ? "intervenci\xF3n" : "intervenciones"} \xB7 ${w.equipos} ${w.equipos === 1 ? "equipo" : "equipos"}`}</h2>
-    <table class="semanal"><tbody><tr>${w.dias.map((d) => `<td class="${[d.finde ? "finde" : "", d.fecha === emitido ? "hoy" : ""].filter(Boolean).join(" ")}">
-      <div class="diaCab">${d.nombre} <span>${esc(larga(d.fecha).slice(0, 5))}${d.fecha === emitido ? " \xB7 hoy" : ""}</span></div>
-      ${contenidoDia(d)}</td>`).join("")}</tr></tbody></table>
-    ${leyenda}</section>`).join("");
+        const mitad = (xs) => {
+          const ds = unaPorEquipo(xs).map(datos);
+          return { xs, ds, quien: quienDe(xs) };
+        };
+        const alto = (m, c, ancho) => {
+          if (!m.ds.length) return 0;
+          const w = (ancho - 4 - (c - 1) * 0.7) / c;
+          const pt = c === 1 ? 7.5 : 6.5;
+          const hs = m.ds.map((d) => altoTarjeta(d.tag, d.detalle, w, pt));
+          let h = 0;
+          for (let i = 0; i < hs.length; i += c) h += Math.max(...hs.slice(i, i + c)) + 0.5;
+          const q = m.quien.largo ? Math.ceil(m.quien.largo / Math.max(ancho / 1, 10)) * 2.4 + 0.8 : 0;
+          return h + q + 1;
+        };
+        const rejilla = (w, turnos, tope) => {
+          const dias = w.dias.map((d) => {
+            const nl = CAL_LABORAL.esNoLaborable(d.fecha);
+            const festivo = nl && nl.tipo !== "finde" ? nl : null;
+            const man = mitad(d.ints.filter((x) => !esTarde(x)));
+            const tar = mitad(d.ints.filter(esTarde));
+            const n = unaPorEquipo(d.ints).length;
+            const ancho = d.finde && !n ? 22 : 43;
+            return { d, festivo, man, tar, n, ancho, cm: 1, ct: 1 };
+          });
+          const alt = (dd, t) => alto(dd[t], dd["c" + (t === "man" ? "m" : "t")], dd.ancho);
+          const fila = (t) => Math.max(0, ...dias.map((dd) => alt(dd, t)));
+          const util = tope - CABECERA_MM - 2 * GAP_MM;
+          const ver = turnos.length === 2 ? ["man", "tar"] : turnos;
+          for (; ; ) {
+            const total2 = ver.reduce((s, t) => s + fila(t), 0);
+            if (total2 <= util) break;
+            let mejor = null;
+            for (const t of ver) for (const dd of dias) {
+              const k = "c" + (t === "man" ? "m" : "t");
+              if (dd[k] < 3 && (!mejor || alt(dd, t) > mejor.a)) {
+                const antes = alt(dd, t);
+                dd[k] += 1;
+                const mejora = alt(dd, t) < antes - 0.5;
+                dd[k] -= 1;
+                if (mejora) mejor = { dd, k, a: antes };
+              }
+            }
+            if (!mejor) break;
+            mejor.dd[mejor.k] += 1;
+          }
+          const total = ver.reduce((s, t) => s + fila(t), 0);
+          return { dias, ver, total, util, tope, cabeSolo: total <= util };
+        };
+        const pintar = (w, g, h2extra) => {
+          const { dias, ver, util } = g;
+          const sobra = Math.max(util - g.total, 0);
+          const pide = {};
+          for (const t of ver) pide[t] = Math.max(0, ...dias.map((dd) => alto(dd[t], dd["c" + (t === "man" ? "m" : "t")], dd.ancho)));
+          const mm = {};
+          for (const t of ver) mm[t] = Math.floor(Math.max(pide[t], 8) + sobra / ver.length);
+          const columnas = `5mm ${dias.map((dd) => dd.d.finde && !dd.n ? "0.42fr" : "1fr").join(" ")}`;
+          const filas = `${CABECERA_MM}mm ${ver.map((t) => `minmax(${mm[t]}mm, auto)`).join(" ")}`;
+          const cab = dias.map(({ d, n, festivo }) => `<div class="diaCab${d.finde ? " finde" : ""}${festivo ? " festivo" : ""}${d.fecha === emitido ? " hoy" : ""}"><div>${d.nombre}<br>${esc(larga(d.fecha).slice(0, 5))}${d.fecha === emitido ? " \xB7 hoy" : ""}</div><span>${n ? `${n} ${n === 1 ? "equipo" : "equipos"}` : ""}</span></div>`).join("");
+          const celdas = (t) => dias.map((dd) => {
+            const m = dd[t];
+            const c = dd["c" + (t === "man" ? "m" : "t")];
+            const clase = `celda ${t}${dd.d.finde ? " finde" : ""}${dd.festivo ? " festivo" : ""}`;
+            if (!m.ds.length) return `<div class="${clase}">${dd.festivo && t === "man" ? `Festivo<small>${esc(dd.festivo.motivo)}</small>` : ""}</div>`;
+            return `<div class="${clase}">${m.quien.html}<div class="pildoras cols${c}">${m.ds.map(tarjeta).join("")}</div></div>`;
+          }).join("");
+          const franja = (t) => `<div class="franja ${t}">${t === "man" ? "MA\xD1ANA" : "TARDE"}</div>`;
+          return `<section class="semana">
+    <h2>Semana del ${esc(corta(w.lunes))} al ${esc(corta(w.domingo))} ${deIso(w.domingo).getFullYear()}${lunesVacio ? "" : ` \xB7 ${w.ints.length} ${w.ints.length === 1 ? "intervenci\xF3n" : "intervenciones"} \xB7 ${w.equipos} ${w.equipos === 1 ? "equipo" : "equipos"}`}${h2extra}</h2>
+    <div class="rejilla" style="grid-template-columns:${columnas};grid-template-rows:${filas};max-height:${g.tope}mm;"><div></div>${cab}${ver.map((t) => franja(t) + celdas(t)).join("")}</div>
+    </section>`;
+        };
+        return semanas.map((w, i) => {
+          const tope = i === 0 ? CUADRICULA_MM - 14 : CUADRICULA_MM;
+          const g = rejilla(w, ["man", "tar"], tope);
+          if (g.cabeSolo) return pintar(w, g, "");
+          return ["man", "tar"].map((t) => pintar(w, rejilla(w, [t], tope), ` <span>${t === "man" ? "ma\xF1ana" : "tarde (contin\xFAa)"}</span>`)).join("");
+        }).join("");
       }
       function planificado(m, vacio) {
         return intervenciones(m).length ? "" : `<div class="vacio">${esc(vacio)}</div>`;
@@ -217407,12 +218434,14 @@ ${LEYENDA}`;
         const obra = [m.obra.codigo, m.obra.nombre].filter(Boolean).join(" \xB7 ");
         const nombreObra = String(m.obra.codigo || m.obra.nombre || "Obra").replace(/^OBR-/, "");
         return {
-          html: `<style>${CSS}</style><div class="docPlan"><div class="titDoc"><h1>${esc(d.titulo)}</h1></div>${d.cuerpo}</div>`,
+          html: `<style>${CSS}</style><div class="docPlan${ints.length ? " planCal" : ""}"><div class="titDoc"><h1>${esc(d.titulo)}</h1></div>${d.cuerpo}</div>`,
           titulo: d.titulo,
           cabecera: obra,
           emitido: larga(m.emitido),
           /* De qué obra es: de aquí sale el logo de la cabecera (shared/papel.js, marcaDeObra). */
           marca: m.obra,
+          /* Con calendario: papel en marino y arena (la cabecera y el pie siguen el mismo tono). */
+          marino: ints.length > 0,
           nombreArchivo: `${nombreObra} ${m.agrupar === "equipo" ? "Planificaci\xF3n commissioning por equipos" : m.agrupar ? `Planificaci\xF3n por ${AGRUPAR[m.agrupar] === "equipo / tipolog\xEDa" ? "familia" : AGRUPAR[m.agrupar]}${m.alcance && m.alcance !== "Todos los equipos" ? " - " + m.alcance : ""}` : m.que === "utas" ? "Planificaci\xF3n UTAs" : "Planificaci\xF3n commissioning"}.pdf`.replace(/[\\/:*?"<>|]+/g, "_")
         };
       }
@@ -217435,9 +218464,10 @@ ${LEYENDA}`;
       }
       function plantillasPagina(doc) {
         const base = "font-family:-apple-system,Helvetica,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;width:100%;box-sizing:border-box;";
-        const cabecera = `<div style="${base}font-size:9px;padding:0 10mm;"><div style="display:flex;justify-content:space-between;align-items:center;color:#075747;padding:3px 0;border-bottom:1.5px solid #13957A;">
+        const c = doc.marino ? { texto: "#1F2D4E", raya: "#1F2D4E", pie: "#5B6478", rayaPie: "#DCCBA6" } : { texto: "#075747", raya: "#13957A", pie: "#0E7C66", rayaPie: "#A8DCCD" };
+        const cabecera = `<div style="${base}font-size:9px;padding:0 10mm;"><div style="display:flex;justify-content:space-between;align-items:center;color:${c.texto};padding:3px 0;border-bottom:1.5px solid ${c.raya};">
     <span style="display:flex;align-items:center;gap:6px;">${logoCabecera(doc.marca)}${esc(doc.cabecera)}</span><span style="font-size:11px;font-weight:700;">${esc(doc.titulo)}</span><span>Emitido el ${esc(doc.emitido)}</span></div></div>`;
-        const pie = `<div style="${base}font-size:8px;padding:0 10mm;color:#0E7C66;"><div style="display:flex;justify-content:space-between;border-top:1px solid #A8DCCD;padding-top:2px;">
+        const pie = `<div style="${base}font-size:8px;padding:0 10mm;color:${c.pie};"><div style="display:flex;justify-content:space-between;border-top:1px solid ${c.rayaPie};padding-top:2px;">
     <span>${esc(doc.cabecera)} \xB7 ${esc(doc.titulo)}</span><span>P\xE1g. <span class="pageNumber"></span> / <span class="totalPages"></span></span></div></div>`;
         return { cabecera, pie };
       }
@@ -217933,15 +218963,15 @@ ${LEYENDA}`;
         const TEXTO_SIN_MEDICION = "Cobrado al cliente sin medici\xF3n de subcontrata todav\xEDa";
         function exportable(M, { medida = "unidad", abiertas = null, capAbierto = null, cobertura: cob = null, filtros = [] } = {}) {
           const c = medida === "eur" ? "v" : "q";
-          const o = c === "q" ? "v" : "q";
+          const o = c;
           const n = M.meses.length - 1;
-          const columnas = [{ t: "Disciplina / partida / l\xEDnea" }, { t: "Ud" }, ...M.meses.map((m) => ({ t: m.nombre, num: true })), { t: c === "q" ? "\u20AC a origen" : "Ud a origen", num: true }, { t: "Justificaci\xF3n" }];
+          const columnas = [{ t: "Disciplina / partida / l\xEDnea" }, { t: "Ud" }, ...M.meses.map((m) => ({ t: m.nombre, num: true })), { t: c === "q" ? "Ud a origen" : "\u20AC a origen", num: true }, { t: "Justificaci\xF3n" }];
           const val = (x) => x.hueco && M.modo === "mes" ? "sin cert." : x[c];
           const otra = (cs) => M.modo === "mes" ? r2(cs.reduce((s, x) => s + x[o], 0)) : n >= 0 ? cs[n][o] : 0;
           const esQ = c === "q";
           const soloCli = (k) => Boolean(M.meses[k] && M.meses[k].soloCliente);
           const kQ = (ud) => esQ ? `q:${ud}` : "v";
-          const kO = (ud) => `o${esQ ? "v" : `q:${ud}`}`;
+          const kO = (ud) => `o${kQ(ud)}`;
           const vale = (x, k) => !soloCli(k) && !x.hueco;
           const grupos = {};
           const anota = (k, v) => {
@@ -217957,14 +218987,18 @@ ${LEYENDA}`;
             anota(kO(f.unidad), otra(f.dif));
           }
           for (const g of M.A.nodos) anota(kO(g.unidad), otra(g.tot));
+          if (esQ) for (const x of [...M.partidas || [], ...M.A.nodos]) {
+            const cs = x.dif || x.tot;
+            anota("ov", M.modo === "mes" ? r2(cs.reduce((s, y) => s + y.v, 0)) : n >= 0 ? cs[n].v : 0);
+          }
           const topes = {};
           for (const k of Object.keys(grupos)) topes[k] = topeCalor(grupos[k]);
           const mesCal = (x, k, ud) => vale(x, k) ? conCalor(x[c], topes[kQ(ud)], esQ ? 5e-3 : 0.5) : x[c];
-          const otraCal = (cs, ud) => conCalor(otra(cs), topes[kO(ud)], esQ ? 0.5 : 5e-3);
+          const otraCal = (cs, ud) => conCalor(otra(cs), topes[kO(ud)], esQ ? 5e-3 : 0.5);
           const filas = [];
           const aOri = (cs, k) => M.modo === "mes" ? r2(cs.reduce((s, x) => s + x[k], 0)) : n >= 0 ? cs[n][k] : 0;
           const kc = esQ ? "aq" : "av";
-          const ko = esQ ? "av" : "aq";
+          const ko = kc;
           for (const g of M.A.nodos) {
             filas.push({ tipo: "capitulo", nivel: 0, signo: true, celdas: [g.nombre, g.unidad, ...g.tot.map((x, k) => mesCal(x, k, g.unidad)), otraCal(g.tot, g.unidad), ""] });
             if (capAbierto && !capAbierto(g)) continue;
@@ -217987,8 +219021,8 @@ ${LEYENDA}`;
           }
           const pieCal = (x, k) => vale(x, k) ? conCalor(x.v, topes[esQ ? "ov" : "v"], 0.5) : x.v;
           const pie = [
-            { signo: true, celdas: ["Diferencia de la obra, en \u20AC", "\u20AC", ...M.total.map(pieCal), c === "q" ? M.modo === "mes" ? r2(M.total.reduce((s, x) => s + x.v, 0)) : n >= 0 ? M.total[n].v : 0 : "", ""] },
-            { signo: false, celdas: [TEXTO_SIN_MEDICION, "\u20AC", ...M.total.map((x) => x.av), esQ ? aOri(M.total, "av") : "", ""] }
+            { signo: true, celdas: ["Diferencia de la obra, en \u20AC", "\u20AC", ...M.total.map(pieCal), M.modo === "mes" ? r2(M.total.reduce((s, x) => s + x.v, 0)) : n >= 0 ? M.total[n].v : 0, ""] },
+            { signo: false, celdas: [TEXTO_SIN_MEDICION, "\u20AC", ...M.total.map((x) => x.av), aOri(M.total, "av"), ""] }
           ];
           const nota = [`Le\xEDdo hasta \u2014 ${textoLeido(M)}.`, "Diferencia = cobrado al cliente \u2212 subcontratas; negativa: las subcontratas han certificado m\xE1s.", cob && cob.parcial ? cob.texto : ""].filter(Boolean).join(" ");
           return { titulo: "Medici\xF3n del desfase mes a mes", subtitulo: `${c === "q" ? "En su unidad" : "En \u20AC"} \xB7 ${M.modo === "mes" ? "del mes" : "a origen"}`, filtros, columnas, filas, total: null, pie, ceros: true, nota };
@@ -218526,389 +219560,6 @@ ${LEYENDA}`;
         return construir(extraer(M), opciones);
       }
       module.exports = { hojasDe, extraer, construir, SIN_PARTIDA };
-    }
-  });
-
-  // shared/obra/casarPartidas.js
-  var require_casarPartidas = __commonJS({
-    "shared/obra/casarPartidas.js"(exports, module) {
-      "use strict";
-      var import_buffer_global10 = __toESM(require_buffer_global());
-      var r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
-      var sinTildes = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
-      var claveDesc = (d) => sinTildes(d).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
-      var claveCod = (c) => String(c || "").toUpperCase().replace(/\s+/g, "");
-      var claveEmisor = (e) => sinTildes(e).toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim().split(/\s+/).filter((p, i) => i === 0 || !/^\d+$/.test(p)).slice(0, 2).join(" ");
-      var claveUd = (u) => sinTildes(u).toLowerCase().replace(/²/g, "2").replace(/[^a-z0-9]/g, "").replace(/^ml$/, "m").replace(/^(u|ud|uds|un|und|unidad|unidades)$/, "ud");
-      var claveSub = (l) => `${l.fase || ""}|${claveEmisor(l.emisor)}|${claveCod(l.codigo) || claveDesc(l.descripcion)}`;
-      var dentro = (m, desde, hasta) => (!desde || m >= desde) && (!hasta || m <= hasta);
-      function sumarMeses(dest, meses, desde, hasta) {
-        for (const [m, x] of Object.entries(meses || {})) {
-          if (!dentro(m, desde, hasta) || !x) continue;
-          const a = dest[m] || (dest[m] = { q: 0, v: 0 });
-          a.q += Number(x.q) || 0;
-          a.v += Number(x.v) || 0;
-        }
-      }
-      var totalDe = (meses) => Object.values(meses).reduce((s, x) => ({ q: s.q + x.q, v: s.v + x.v }), { q: 0, v: 0 });
-      function casar({ cliente = [], subcontratas = [], enlaces = [], desde = null, hasta = null } = {}) {
-        const partidas = [];
-        const porCod = /* @__PURE__ */ new Map();
-        const porDesc = /* @__PURE__ */ new Map();
-        const nueva = (l, conCliente) => {
-          const p = {
-            clave: `${l.fase || ""}|${claveCod(l.codigo) || claveDesc(l.descripcion)}`,
-            fase: l.fase || "",
-            codigo: l.codigo || "",
-            descripcion: l.descripcion || "",
-            unidad: l.unidad || "",
-            precioCliente: Number(l.precio) || 0,
-            conCliente,
-            cliente: { meses: {}, origenes: [] },
-            subs: /* @__PURE__ */ new Map()
-          };
-          partidas.push(p);
-          return p;
-        };
-        const apuntar = (p, l) => {
-          if (l.codigo && !porCod.has(`${p.fase}|${claveCod(l.codigo)}`)) porCod.set(`${p.fase}|${claveCod(l.codigo)}`, p);
-          if (l.descripcion && !porDesc.has(`${p.fase}|${claveDesc(l.descripcion)}`)) porDesc.set(`${p.fase}|${claveDesc(l.descripcion)}`, p);
-        };
-        for (const l of cliente) {
-          const p = l.codigo && porCod.get(`${l.fase || ""}|${claveCod(l.codigo)}`) || !l.codigo && porDesc.get(`${l.fase || ""}|${claveDesc(l.descripcion)}`) || nueva(l, true);
-          apuntar(p, l);
-          sumarMeses(p.cliente.meses, l.meses, desde, hasta);
-          if (l.origen) p.cliente.origenes.push(l.origen);
-        }
-        const porClave = new Map(partidas.map((p) => [p.clave, p]));
-        const fundida = /* @__PURE__ */ new Map();
-        const fin = (p) => {
-          while (p && fundida.has(p)) p = fundida.get(p);
-          return p;
-        };
-        const manual = /* @__PURE__ */ new Map();
-        for (const e of enlaces || []) {
-          const p = porClave.get(e.claveCliente);
-          if (!p) continue;
-          const a = manual.get(e.claveSub) || [];
-          if (!a.includes(p)) a.push(p);
-          manual.set(e.claveSub, a);
-        }
-        for (const ps of manual.values()) {
-          const d = fin(ps[0]);
-          for (const o0 of ps.slice(1)) {
-            const o = fin(o0);
-            if (o === d) continue;
-            if (!d.agrupa) d.agrupa = [{ clave: d.clave, codigo: d.codigo, descripcion: d.descripcion }];
-            d.agrupa.push(...o.agrupa || [{ clave: o.clave, codigo: o.codigo, descripcion: o.descripcion }]);
-            sumarMeses(d.cliente.meses, o.cliente.meses);
-            d.cliente.origenes.push(...o.cliente.origenes);
-            fundida.set(o, d);
-            partidas.splice(partidas.indexOf(o), 1);
-          }
-        }
-        const fases = [...new Set(cliente.map((l) => l.fase || ""))];
-        const buscar = (mapa, k, fase) => {
-          if (!k) return null;
-          if (fase) return fin(mapa.get(`${fase}|${k}`)) || null;
-          for (const f of fases) {
-            const p = mapa.get(`${f}|${k}`);
-            if (p) return fin(p);
-          }
-          return null;
-        };
-        for (const l of subcontratas) {
-          const kSub = claveSub(l);
-          let p = manual.has(kSub) ? fin(manual.get(kSub)[0]) : null;
-          let por = "mano";
-          if (!p) {
-            p = buscar(porCod, claveCod(l.codigo), l.fase);
-            por = "codigo";
-          }
-          if (!p) {
-            p = buscar(porDesc, claveDesc(l.descripcion), l.fase);
-            por = "descripcion";
-          }
-          if (!p) {
-            p = nueva(l, false);
-            apuntar(p, l);
-            por = "sinCliente";
-          }
-          const k = `${claveEmisor(l.emisor)}|${por === "codigo" || por === "descripcion" ? "" : kSub}`;
-          const s = p.subs.get(k) || { emisor: l.emisor, codigo: l.codigo || "", descripcion: l.descripcion || "", unidad: l.unidad || "", claveSub: kSub, por, meses: {}, origenes: [] };
-          p.subs.set(k, s);
-          sumarMeses(s.meses, l.meses, desde, hasta);
-          if (l.origen) s.origenes.push(l.origen);
-        }
-        const todos = /* @__PURE__ */ new Set();
-        const salida = partidas.map((p) => {
-          const subs = [...p.subs.values()].map((s) => ({ ...s, ...totalDe(s.meses) }));
-          const suma = { meses: {} };
-          subs.forEach((s) => sumarMeses(suma.meses, s.meses));
-          Object.assign(suma, totalDe(suma.meses));
-          const cli = { ...p.cliente, ...totalDe(p.cliente.meses) };
-          const meses = [.../* @__PURE__ */ new Set([...Object.keys(cli.meses), ...Object.keys(suma.meses)])].sort();
-          meses.forEach((m) => todos.add(m));
-          const acum = { cli: { q: 0, v: 0 }, sub: { q: 0, v: 0 } };
-          const filas = meses.map((m) => {
-            const c = cli.meses[m] || { q: 0, v: 0 };
-            const s = suma.meses[m] || { q: 0, v: 0 };
-            acum.cli.q += c.q;
-            acum.cli.v += c.v;
-            acum.sub.q += s.q;
-            acum.sub.v += s.v;
-            return {
-              mes: m,
-              cli: c,
-              sub: s,
-              dif: { q: s.q - c.q, v: s.v - c.v },
-              origen: { cli: { ...acum.cli }, sub: { ...acum.sub }, dif: { q: acum.sub.q - acum.cli.q, v: acum.sub.v - acum.cli.v } }
-            };
-          });
-          const precioSub = suma.q ? suma.v / suma.q : 0;
-          const precio = precioSub || p.precioCliente;
-          const difQ = suma.q - cli.q;
-          const unidadesDistintas = p.conCliente && p.unidad ? [...new Set(subs.map((s) => s.unidad).filter((u) => u && claveUd(u) !== claveUd(p.unidad)))] : [];
-          const estado = !p.conCliente ? "sinLigarSub" : !subs.length ? "sinLigarCliente" : unidadesDistintas.length ? "unidades" : difQ > 5e-3 ? "contra" : difQ < -5e-3 ? "favor" : "igual";
-          return {
-            clave: p.clave,
-            fase: p.fase,
-            codigo: p.codigo,
-            descripcion: p.descripcion,
-            unidad: p.unidad,
-            conCliente: p.conCliente,
-            cliente: cli,
-            subs,
-            suma,
-            filas,
-            precioSub,
-            precio,
-            estado,
-            unidadesDistintas,
-            agrupa: p.agrupa || null,
-            dif: { q: difQ, eur: difQ * precio, importe: suma.v - cli.v }
-          };
-        }).filter((p) => p.filas.length);
-        const ORDEN = { contra: 0, favor: 1, igual: 2, unidades: 3, sinLigarSub: 4, sinLigarCliente: 5 };
-        salida.sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || Math.abs(b.dif.q) - Math.abs(a.dif.q));
-        const comparan = (p) => p.estado === "contra" || p.estado === "favor" || p.estado === "igual";
-        const totales = salida.reduce(
-          (t, p) => ({ cliente: t.cliente + p.cliente.v, subcontratas: t.subcontratas + p.suma.v, difEur: t.difEur + (comparan(p) ? p.dif.eur : 0), difImporte: t.difImporte + p.dif.importe }),
-          { cliente: 0, subcontratas: 0, difEur: 0, difImporte: 0 }
-        );
-        const cuenta = (e) => {
-          const ps = salida.filter((p) => p.estado === e);
-          return { n: ps.length, eur: ps.reduce((s, p) => s + p.dif.eur, 0) };
-        };
-        totales.enContra = cuenta("contra");
-        totales.aFavor = cuenta("favor");
-        totales.sinLigar = { subs: salida.filter((p) => p.estado === "sinLigarSub").reduce((s, p) => s + p.subs.length, 0), cliente: salida.filter((p) => p.estado === "sinLigarCliente").length };
-        totales.unidadesDistintas = salida.filter((p) => p.estado === "unidades").length;
-        totales.manual = salida.filter((p) => p.subs.some((s) => s.por === "mano")).length;
-        totales.varias = salida.filter((p) => p.subs.length > 1).length;
-        totales.porDescripcion = salida.filter((p) => p.subs.some((s) => s.por === "descripcion")).length;
-        totales.sinCliente = salida.filter((p) => !p.conCliente).length;
-        return { meses: [...todos].sort(), partidas: salida, totales };
-      }
-      function enMes(p, mes) {
-        const cero = () => ({ q: 0, v: 0 });
-        const f = p.filas.find((x) => x.mes === mes);
-        const u = [...p.filas].reverse().find((x) => x.mes <= mes);
-        return { sub: f ? f.sub : cero(), cli: f ? f.cli : cero(), dif: f ? f.dif : cero(), origen: u ? u.origen : { sub: cero(), cli: cero(), dif: cero() } };
-      }
-      function porMes(R, { sinLeer = [] } = {}) {
-        const ac = { sub: 0, cli: 0 };
-        return R.meses.map((mes) => {
-          const x = { mes, sub: 0, cli: 0, contra: { n: 0, eur: 0 }, favor: { n: 0, eur: 0 }, origen: { contra: { n: 0, eur: 0 }, favor: { n: 0, eur: 0 } } };
-          const apunta = (d, q, precio) => {
-            const c = q > 5e-3 ? d.contra : q < -5e-3 ? d.favor : null;
-            if (c) {
-              c.n += 1;
-              c.eur += q * precio;
-            }
-          };
-          for (const p of R.partidas) {
-            const e = enMes(p, mes);
-            x.sub += e.sub.v;
-            x.cli += e.cli.v;
-            if (p.estado !== "contra" && p.estado !== "favor" && p.estado !== "igual") continue;
-            apunta(x, e.dif.q, p.precio);
-            apunta(x.origen, e.origen.dif.q, p.precio);
-          }
-          ac.sub += x.sub;
-          ac.cli += x.cli;
-          x.dif = x.sub - x.cli;
-          Object.assign(x.origen, { sub: ac.sub, cli: ac.cli, dif: ac.sub - ac.cli });
-          const sd = sinLeer.filter((s) => s.periodo === mes);
-          x.sinDesglose = { n: sd.length, importe: sd.reduce((s, d) => s + (Number(d.importe) || 0), 0) };
-          return x;
-        });
-      }
-      function lineaEn(texto, l) {
-        if (!texto) return null;
-        const filas = String(texto).split(/\r?\n/);
-        const cod = l.codigo ? String(l.codigo).trim() : "";
-        const des = claveDesc(l.descripcion).slice(0, 40);
-        let i = cod ? filas.findIndex((f) => f.split("	").some((c) => c.trim() === cod)) : -1;
-        if (i < 0 && des) i = filas.findIndex((f) => claveDesc(f).includes(des));
-        return i < 0 ? null : i + 1;
-      }
-      function contrastarDoc(d, g, esCli) {
-        const todas = (g.lineas || []).concat(g.otras || []);
-        const porMes2 = {};
-        let ext = 0;
-        let n = 0;
-        const lineasMal = [];
-        const comparadas = new Set(g.lineas || []);
-        const mira = (l, mes2, q, v) => {
-          const p = Number(l.precio) || 0;
-          n += 1;
-          if (comparadas.has(l) && p && q != null && Math.abs(q * p - v) > 0.02 + Math.abs(v) * 5e-3) lineasMal.push({ codigo: l.codigo || null, descripcion: l.descripcion, mes: mes2, q, precio: p, importe: r2(v), dif: r2(v - q * p) });
-        };
-        for (const l of todas) {
-          if (esCli) {
-            const v = Number(l.importe) || 0;
-            ext += v;
-            porMes2[d.periodo] = (porMes2[d.periodo] || 0) + (Number(l.importePeriodo) || 0);
-            mira(l, null, l.cantidad == null ? null : Number(l.cantidad) || 0, v);
-          } else for (const [m, x] of Object.entries(l.meses || {})) {
-            const v = Number(x && x.importe) || 0;
-            ext += v;
-            porMes2[m] = (porMes2[m] || 0) + v;
-            mira(l, m, x && x.cantidad != null ? Number(x.cantidad) || 0 : null, v);
-          }
-        }
-        const mes = Object.keys(porMes2).sort().pop() || d.periodo || null;
-        const tol = 0.01 + 5e-3 * n;
-        const num = (v) => v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
-        const parcial = !!g.cortada;
-        const docMes = parcial ? null : num(d.importeDeclarado);
-        const docOri = parcial ? null : num(d.importeOrigenDeclarado);
-        const lado = (doc, e) => ({ doc, ext: r2(e), dif: doc == null ? null : r2(e - doc) });
-        const c = { docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, cliente: esCli, lineas: todas.length, mes, delMes: lado(docMes, porMes2[mes] || 0), origen: lado(docOri, ext), lineasMal };
-        const mal = (x) => x.doc != null && Math.abs(x.dif) > tol;
-        if (docMes == null && docOri == null) {
-          c.estado = "sinTotal";
-          c.motivo = parcial ? "el documento se ley\xF3 a medias: no hay total con el que comparar" : "el documento no trae total con el que comparar";
-        } else if (mal(c.delMes) || mal(c.origen) || lineasMal.length) {
-          c.estado = "noCuadra";
-          c.motivo = [mal(c.delMes) ? "el total del mes no cuadra" : "", mal(c.origen) ? "el total a origen no cuadra" : "", lineasMal.length ? `${lineasMal.length} l\xEDneas donde medici\xF3n \xD7 precio no da su importe` : ""].filter(Boolean).join(" \xB7 ");
-        } else {
-          c.estado = "cuadra";
-          c.motivo = "";
-        }
-        return c;
-      }
-      function desdeLecturas(docs, { textos = null } = {}) {
-        const ultimo = /* @__PURE__ */ new Map();
-        const sinLeer = [];
-        for (const d of docs || []) {
-          let g = d.gapLectura;
-          if (typeof g === "string") {
-            try {
-              g = JSON.parse(g);
-            } catch {
-              g = null;
-            }
-          }
-          if (!g) continue;
-          const fase = d.fase || g.ambito || "";
-          if (g.clase === "cliente" && d.sentido === "cliente" && fase) {
-            const k = `cliente|${fase}`;
-            const a = ultimo.get(k);
-            if (!a || String(d.periodo) >= String(a.d.periodo)) ultimo.set(k, { d, g, fase, cliente: true });
-          } else if (g.clase === "tabla" && d.sentido !== "cliente") {
-            const k = `${claveEmisor(d.emisor)}|${fase}`;
-            const a = ultimo.get(k);
-            if (!a || String(d.periodo) >= String(a.d.periodo)) ultimo.set(k, { d, g, fase, cliente: false });
-          } else if (g.clase === "entero" && d.sentido !== "cliente" && d.tipo === "certificacion") sinLeer.push({ docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, importe: d.importe == null ? null : Number(d.importe) || 0 });
-        }
-        const cliente = [];
-        const subcontratas = [];
-        const usados = [];
-        const contraste = [];
-        const texto = (f) => textos ? textos instanceof Map ? textos.get(f) : textos[f] : null;
-        for (const { d, g, fase, cliente: esCli } of ultimo.values()) {
-          usados.push({ docId: d.id, emisor: d.emisor, periodo: d.periodo, fichero: d.fichero, fase, cliente: esCli });
-          contraste.push({ fase, ...contrastarDoc(d, g, esCli) });
-          for (const l of g.lineas || []) {
-            const origen = { docId: d.id, fichero: d.fichero, linea: lineaEn(texto(d.fichero), l) };
-            const meses = {};
-            if (esCli) {
-              const precio = Number(l.precio) || 0;
-              let antes = 0;
-              for (const [m, q] of Object.entries(l.meses || {})) {
-                if (m === d.periodo) continue;
-                meses[m] = { q: Number(q) || 0, v: (Number(q) || 0) * precio };
-                antes += Number(q) || 0;
-              }
-              const aOrigen = l.cantidad != null ? (Number(l.cantidad) || 0) - (Number(l.previo) || 0) : null;
-              const qMes = aOrigen != null ? aOrigen - antes : Number(l.cantidadPeriodo) || 0;
-              if (Math.abs(qMes) > 1e-9 && d.periodo) meses[d.periodo] = { q: qMes, v: qMes * precio };
-              cliente.push({ fase, codigo: l.codigo, descripcion: l.descripcion, unidad: l.unidad || l.unidadDeducida || "", precio, meses, origen });
-            } else {
-              for (const [m, x] of Object.entries(l.meses || {})) meses[m] = { q: Number(x && x.cantidad) || 0, v: Number(x && x.importe) || 0 };
-              subcontratas.push({ emisor: d.emisor, fase, codigo: l.codigo, descripcion: l.descripcion, unidad: l.unidad || "", precio: Number(l.precio) || 0, meses, origen });
-            }
-          }
-        }
-        return { cliente, subcontratas, usados, sinLeer, contraste };
-      }
-      var VERDE = { fondo: "#B5DCC4", tinta: "#1F3333" };
-      var ROJO = { fondo: "#F2BAB2", tinta: "#1F3333" };
-      var pint = (x) => {
-        const v = r2(x);
-        return Math.abs(v) < 5e-3 ? 0 : { v, e: 8, ...v > 0 ? ROJO : VERDE };
-      };
-      var origenTxt = (os) => os.map((o) => `${o.fichero}${o.linea ? ` (l\xEDnea ${o.linea})` : ""}`).join("; ");
-      var ESTADO_TXT = { contra: "en contra", favor: "a favor", igual: "igual", unidades: "unidades distintas \xB7 no suma", sinLigarSub: "sin ligar \xB7 subcontrata sin partida del cliente", sinLigarCliente: "sin ligar \xB7 cliente sin subcontrata" };
-      var POR_TXT = { codigo: "c\xF3digo", descripcion: "descripci\xF3n", mano: "a mano", sinCliente: "sin ligar" };
-      function hojas(R, { obra = "" } = {}) {
-        const res = [["Fase", "C\xF3digo", "Partida", "Ud", "Estado (por medici\xF3n)", "Casada por", "Subcontratas", "Diferencia (ud)", "Subcontratas (ud)", "Cliente (ud)", "Diferencia (\u20AC a precio medio subcontrata)", "Subcontratas (\u20AC)", "Cliente (\u20AC)", "Diferencia de importes (\u20AC)"]];
-        for (const p of R.partidas) {
-          const por = [...new Set(p.subs.map((s) => POR_TXT[s.por] || s.por))].join(" y ") || "\u2014";
-          const cod = p.agrupa ? p.agrupa.map((a) => a.codigo).join(" + ") : p.codigo;
-          res.push([p.fase, cod, p.descripcion, p.unidad, ESTADO_TXT[p.estado], por, p.subs.map((s) => s.emisor).join(", "), pint(p.dif.q), r2(p.suma.q), r2(p.cliente.q), pint(p.dif.eur), r2(p.suma.v), r2(p.cliente.v), pint(p.dif.importe)]);
-        }
-        const t = R.totales;
-        res.push([]);
-        res.push([{ v: "TOTAL", e: 9 }, "", "", "", "", "", "", "", "", "", pint(t.difEur), r2(t.subcontratas), r2(t.cliente), pint(t.difImporte)]);
-        res.push([`Obra ${obra}${R.meses.length ? ` \xB7 ${R.meses[0]} a ${R.meses[R.meses.length - 1]}` : ""}. Diferencia = subcontratas \u2212 cliente, y manda la MEDICI\xD3N: rojo, se ha medido m\xE1s a las subcontratas que al cliente (en contra); verde, m\xE1s al cliente (a favor). El total en \u20AC a precio de subcontrata no suma lo que est\xE1 sin ligar ni lo de unidades distintas.`]);
-        const det = [["Fase", "C\xF3digo", "Partida", "Ud", "Qui\xE9n", "Mes", "Del mes (ud)", "Del mes (\u20AC)", "A origen (ud)", "A origen (\u20AC)", "Origen (fichero y l\xEDnea)"]];
-        for (const p of R.partidas) {
-          const quien = [
-            ...p.subs.map((s) => ({ nombre: s.emisor, meses: s.meses, os: s.origenes })),
-            { nombre: "Suma subcontratas", meses: p.suma.meses, os: [] },
-            { nombre: "Cliente", meses: p.cliente.meses, os: p.cliente.origenes }
-          ];
-          for (const x of quien) {
-            let aq = 0;
-            let av = 0;
-            for (const f of p.filas) {
-              const c = x.meses[f.mes] || { q: 0, v: 0 };
-              aq += c.q;
-              av += c.v;
-              det.push([p.fase, p.codigo, p.descripcion, p.unidad, x.nombre, f.mes, r2(c.q), r2(c.v), r2(aq), r2(av), origenTxt(x.os)]);
-            }
-          }
-          for (const f of p.filas) det.push([p.fase, p.codigo, p.descripcion, p.unidad, "Diferencia (subcontratas \u2212 cliente)", f.mes, pint(f.dif.q), pint(f.dif.v), pint(f.origen.dif.q), pint(f.origen.dif.v), ""]);
-        }
-        const mes = [["Mes", "Subcontratas (\u20AC)", "Cliente (\u20AC)", "Diferencia (\u20AC)", "Partidas en contra (medici\xF3n)", "En contra (\u20AC a precio subcontrata)", "Partidas a favor (medici\xF3n)", "A favor (\u20AC)", "Sin desglose por partidas (n\xBA)", "Sin desglose (\u20AC)", "A origen: subcontratas (\u20AC)", "A origen: cliente (\u20AC)", "A origen: diferencia (\u20AC)", "A origen: partidas en contra", "A origen: en contra (\u20AC)", "A origen: partidas a favor", "A origen: a favor (\u20AC)"]];
-        for (const x of R.porMes || porMes(R)) mes.push([x.mes, r2(x.sub), r2(x.cli), pint(x.dif), x.contra.n, pint(x.contra.eur), x.favor.n, pint(x.favor.eur), x.sinDesglose.n, r2(x.sinDesglose.importe), r2(x.origen.sub), r2(x.origen.cli), pint(x.origen.dif), x.origen.contra.n, pint(x.origen.contra.eur), x.origen.favor.n, pint(x.origen.favor.eur)]);
-        const sin = [["Qu\xE9", "Fase", "Subcontrata", "C\xF3digo", "Partida", "Ud", "Medici\xF3n", "Importe (\u20AC)"]];
-        for (const p of R.partidas) if (p.estado === "sinLigarSub") for (const s of p.subs) sin.push(["Subcontrata sin partida del cliente", p.fase, s.emisor, s.codigo, s.descripcion, s.unidad, r2(s.q), r2(s.v)]);
-        for (const p of R.partidas) if (p.estado === "sinLigarCliente") sin.push(["Cliente sin subcontrata", p.fase, "", p.codigo, p.descripcion, p.unidad, r2(p.cliente.q), r2(p.cliente.v)]);
-        return [
-          { nombre: "Por partida", filas: res, anchos: [6, 16, 60, 6, 22, 14, 30, 14, 14, 14, 18, 14, 14, 16], cabecera: 1, marca: true },
-          { nombre: "Mes a mes", filas: det, anchos: [6, 16, 50, 6, 28, 9, 12, 12, 12, 12, 60], cabecera: 1, marca: true },
-          { nombre: "Resumen por mes", filas: mes, anchos: [9, 16, 16, 16, 14, 18, 14, 14, 14, 14, 16, 16, 16, 14, 16, 14, 14], cabecera: 1, marca: true },
-          { nombre: "Sin ligar", filas: sin, anchos: [34, 6, 22, 16, 60, 6, 12, 14], cabecera: 1, marca: true }
-        ];
-      }
-      (function exportar(API) {
-        if (typeof module !== "undefined" && module.exports) module.exports = API;
-        if (typeof window !== "undefined") window.CASAR_PARTIDAS = API;
-      })({ casar, desdeLecturas, contrastarDoc, hojas, lineaEn, claveDesc, claveCod, claveSub, enMes, porMes });
     }
   });
 
@@ -219472,6 +220123,7 @@ ${LEYENDA}`;
           codigo: obra.codigo || obra.nombre || "obra",
           ...R,
           porMes: CP.porMes(R, { sinLeer: L.sinLeer }),
+          fuera: CP.fueraDePresupuesto(R),
           enlaces,
           puedeLigar: require_roles().puede(yo.rol, "certificaciones", "editar"),
           usados: L.usados,
@@ -219612,6 +220264,417 @@ ${LEYENDA}`;
         return fila(pregunta, { respuesta, acciones });
       }
       module.exports = { entender, responder };
+    }
+  });
+
+  // shared/ia/consultaDatos.js
+  var require_consultaDatos = __commonJS({
+    "shared/ia/consultaDatos.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var { atributos } = require_gapDisciplina();
+      var PROHIBIDAS = /\b(insert|update|delete|create|drop|alter|attach|detach|pragma|vacuum|reindex|analyze|recursive|load_extension|begin|commit|rollback|savepoint|release)\b|\breplace\s+into\b/i;
+      function sinTextos(sql) {
+        return String(sql || "").replace(/'(?:[^']|'')*'/g, "''").replace(/"(?:[^"]|"")*"/g, '""').replace(/--[^\n]*/g, " ").replace(/\/\*[\s\S]*?\*\//g, " ");
+      }
+      function validarSelect(sql) {
+        const limpio = sinTextos(sql).trim().replace(/;\s*$/, "");
+        if (!limpio) return { ok: false, motivo: "La consulta est\xE1 vac\xEDa." };
+        if (limpio.includes(";")) return { ok: false, motivo: "Solo una consulta cada vez." };
+        if (!/^(select|with)\b/i.test(limpio)) return { ok: false, motivo: "Solo consultas de lectura (SELECT)." };
+        const m = limpio.match(PROHIBIDAS);
+        if (m) return { ok: false, motivo: `No se puede usar \xAB${m[0]}\xBB: solo lectura.` };
+        return { ok: true, sql: String(sql).trim().replace(/;\s*$/, "") };
+      }
+      var TABLAS = {
+        obras: "La obra (codigo, nombre, presupuestoId).",
+        presupuestos: "Presupuestos de la obra (presupuestos.obraId).",
+        lineas: "Partidas del presupuesto: cap\xEDtulos y partidas (tipo, codigo, resumen, unidad, cantidad, precio). lineas.presupuestoId \u2192 presupuestos.id.",
+        certificaciones: "Certificaciones mensuales al cliente (numero, periodo, estado).",
+        lineasCertificacion: "L\xEDneas de cada certificaci\xF3n al cliente: cantidad e importe del mes y a origen. certificacionId \u2192 certificaciones.id.",
+        proveedores: "Empresas: subcontratas y proveedores (nombre).",
+        subcontratasObra: "Subcontratas dadas de alta en la obra. proveedorId \u2192 proveedores.id.",
+        certSubcontratas: "Certificaciones mensuales de cada subcontrata (proveedorId, lote, numero, periodo, importeMes, importeOrigen).",
+        lineasCertSubcontrata: "L\xEDneas de cada certificaci\xF3n de subcontrata: capitulo, codigo, resumen, unidad, precio, cantidadMes, aOrigen, importeMes, importeOrigen, fueraPedido. certSubcontrataId \u2192 certSubcontratas.id.",
+        equiposObra: "Equipos de la obra (tag, planta, sala, familia, marca, modelo, estado, estadoPM, balanceoEstado).",
+        planesConcretos: "Planificaciones de la obra (nombre, estado).",
+        planConcretoTareas: "Tareas de cada planificaci\xF3n (nombre, inicio, fin, proveedorId, hechaEn). planId \u2192 planesConcretos.id."
+      };
+      function tablasDe(sql) {
+        const t = sinTextos(sql);
+        return Object.keys(TABLAS).filter((n) => new RegExp(`\\b${n}\\b`, "i").test(t));
+      }
+      var llano = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+      var TIPOS = ["Chapa rectangular e=0,6 mm", "Chapa rectangular e=0,8 mm", "Chapa rectangular e=1 mm", "Chapa rectangular e=1,2 mm", "Chapa rectangular aislada (espesor no indicado)", "Chapa rectangular (espesor no indicado)", "Chapa circular", "Fibra / panel (Climaver)", "Flexible", "Aislamiento de conducto", "Piezas y accesorios", "Otros"];
+      function tipoConducto(codigo, resumen) {
+        const d = llano(resumen);
+        if (/TRABAJO|\bHORAS?\b|ADMINISTRACI|REPARACI|DESMONT|RETIRA/.test(d)) return "Otros";
+        if (/REJ|COMPUERTA|REGULADOR|DIFUSOR|TOLVA|PLENUM|TAPA|TAPON|INJERTO|\bTE\b|CUELLO|LONA|ROTACIONAL|TOBERA|VENTILADOR|\bRD\b/.test(d)) return "Piezas y accesorios";
+        if (/FLEXIBLE/.test(d)) return "Flexible";
+        if (/CLIMAVER|PANEL|FIBRA/.test(d)) return "Fibra / panel (Climaver)";
+        if (/FORRADO/.test(d) || /AISLAMIENTO|CLIMCOVER/.test(d) && !/CONDUCTO|CHAPA|TUBO/.test(d)) return "Aislamiento de conducto";
+        if (/CIRCULA|HELICOIDAL|\bDN\s?\d|\bTUBO\b/.test(d)) return "Chapa circular";
+        if (/RECTANGULAR|CONDUCTOS? DE CHAPA|CHAPA (AISLADA|GALVANIZADA)|M2 DE CHAPA/.test(d)) {
+          const a = atributos(resumen);
+          const m = d.match(/ESPESOR\s*(\d+(?:[.,']\d+)?)/);
+          const e = a.espesor != null ? a.espesor : m ? Number(m[1].replace(/[,']/, ".")) : null;
+          if (e != null && e < 3) return `Chapa rectangular e=${String(e).replace(".", ",")} mm`;
+          return /AISLAD/.test(d) ? "Chapa rectangular aislada (espesor no indicado)" : "Chapa rectangular (espesor no indicado)";
+        }
+        return "Otros";
+      }
+      function unidadEfectiva(unidad, resumen, tipo) {
+        const u = llano(unidad).replace(/[²]/g, "2").trim();
+        const d = llano(resumen);
+        if (u === "%") return "%";
+        if (/^M2$/.test(u) || /^M2\b/.test(d)) return "m2";
+        if (/^ML\b/.test(d)) return "m";
+        if (/^Chapa rectangular|^Fibra|^Aislamiento/.test(tipo)) return "m2";
+        if (tipo === "Chapa circular" || tipo === "Flexible") return "m";
+        if (tipo === "Piezas y accesorios") return "ud";
+        return u ? u.toLowerCase() : "sin unidad";
+      }
+      var r2 = (n) => Math.round(n * 100) / 100;
+      var ES_CONDUCTO = /CONDUCTO (RECTANGULAR|CIRCULA)|CLIMAVER|HELICOIDAL/;
+      function comparativaConductos(lineas) {
+        const celdas = {};
+        const aparte = /* @__PURE__ */ new Map();
+        const otros = /* @__PURE__ */ new Map();
+        const empresas = /* @__PURE__ */ new Set();
+        const lote = (l) => `${l.empresa} \xB7 ${l.lote || "sin lote"}`;
+        const lotes = new Set(lineas.filter((l) => /CONDUCT/.test(llano(l.lote)) || ES_CONDUCTO.test(llano(l.resumen))).map(lote));
+        let deducidas = 0;
+        for (const l of lineas) {
+          if (!lotes.has(lote(l))) continue;
+          const tipo = tipoConducto(l.codigo, l.resumen);
+          const unidad = unidadEfectiva(l.unidad, l.resumen, tipo);
+          const cant = Number(l.cantidadMes) || 0;
+          const eur = Number(l.importeMes) || 0;
+          empresas.add(l.empresa);
+          if (tipo === "Otros") {
+            const k = `${l.empresa}|${l.codigo || ""}|${l.resumen}`;
+            const o = otros.get(k) || { empresa: l.empresa, codigo: l.codigo || "", resumen: l.resumen, unidad, lineas: 0, euros: 0 };
+            o.lineas += Number(l.n) || 1;
+            o.euros += eur;
+            otros.set(k, o);
+            continue;
+          }
+          if (unidad !== "m2") {
+            const k = `${l.empresa}|${tipo}|${unidad}`;
+            const a = aparte.get(k) || { empresa: l.empresa, tipo, unidad, lineas: 0, cantidad: 0, euros: 0 };
+            a.lineas += Number(l.n) || 1;
+            a.cantidad += cant;
+            a.euros += eur;
+            aparte.set(k, a);
+            continue;
+          }
+          if (!/^M2$/.test(llano(l.unidad).replace("\xB2", "2").trim())) deducidas += Number(l.n) || 1;
+          const c = (celdas[tipo] = celdas[tipo] || {})[l.empresa] = celdas[tipo][l.empresa] || { m2: 0, euros: 0 };
+          c.m2 += cant;
+          c.euros += eur;
+        }
+        for (const t of Object.keys(celdas)) for (const e of Object.keys(celdas[t])) {
+          const c = celdas[t][e];
+          c.m2 = r2(c.m2);
+          c.euros = r2(c.euros);
+          c.eurosM2 = c.m2 ? r2(c.euros / c.m2) : null;
+        }
+        const fin = (m) => [...m.values()].map((x) => ({ ...x, cantidad: x.cantidad == null ? void 0 : r2(x.cantidad), euros: r2(x.euros) }));
+        return {
+          empresas: [...empresas].sort(),
+          lotes: [...lotes].sort(),
+          tipos: [...TIPOS.filter((t) => celdas[t]), ...Object.keys(celdas).filter((t) => !TIPOS.includes(t))],
+          celdas,
+          aparte: fin(aparte),
+          otros: fin(otros),
+          deducidas
+        };
+      }
+      module.exports = { validarSelect, TABLAS, tablasDe, tipoConducto, unidadEfectiva, comparativaConductos, TIPOS };
+    }
+  });
+
+  // electron/data/iarvisConsulta.js
+  var require_iarvisConsulta = __commonJS({
+    "electron/data/iarvisConsulta.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var uuid = () => globalThis.crypto.randomUUID();
+      var { puede, campoVetado } = require_roles();
+      var alcance = require_alcance();
+      var { esCampoDinero } = require_contexto();
+      var CD = require_consultaDatos();
+      var MAX_FILAS = 500;
+      var MAX_MS = 3e3;
+      var fila = (pregunta, extra) => ({ id: uuid(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), acciones: [], ...extra });
+      var veDinero = (ses) => !campoVetado(ses.rol, "precioCoste");
+      var obraPermitida = (ses, obraId) => !Array.isArray(ses.soloObras) || ses.soloObras.includes(obraId);
+      var lista = (ids) => ids.map(() => "?").join(",") || "NULL";
+      function filasDe(repo, ses, obra, t) {
+        const db = repo.db;
+        const porObra = { condicion: "obraId = ?", params: [obra.id] };
+        try {
+          if (t === "obras") return [obra];
+          if (t === "certSubcontratas" || t === "lineasCertSubcontrata") {
+            if (!puede(ses.rol, "certificaciones", "ver")) return null;
+            return alcance.recortarLista(db.prepare(`SELECT * FROM ${t} WHERE obraId = ?`).all(obra.id), ses.rol);
+          }
+          if (t === "presupuestos") return repo.listar(t, ses, { condicion: "id = ? OR obraId = ?", params: [obra.presupuestoId || "", obra.id] });
+          if (t === "lineas") {
+            const ids = filasDe(repo, ses, obra, "presupuestos");
+            if (!ids) return null;
+            return repo.listar(t, ses, { condicion: `presupuestoId IN (${lista(ids)})`, params: ids.map((p) => p.id) });
+          }
+          if (t === "proveedores") {
+            const ids = db.prepare(`SELECT proveedorId id FROM subcontratasObra WHERE obraId = ? UNION SELECT proveedorId FROM certSubcontratas WHERE obraId = ?
+        UNION SELECT proveedorId FROM planConcretoTareas WHERE obraId = ?`).all(obra.id, obra.id, obra.id).map((r) => r.id).filter(Boolean);
+            return repo.listar(t, ses, { condicion: `id IN (${lista(ids)})`, params: ids });
+          }
+          return repo.listar(t, ses, porObra);
+        } catch {
+          return null;
+        }
+      }
+      function columnasDe(repo, ses, t) {
+        return repo.db.prepare(`SELECT name, type FROM pragma_table_info('${t}')`).all().filter((c) => !campoVetado(ses.rol, c.name) && (veDinero(ses) || /Id$/.test(c.name) || !esCampoDinero(c.name)));
+      }
+      function copia(repo, ses, obra, tablas) {
+        const mem = new repo.db.constructor(":memory:");
+        const sinPermiso = [];
+        for (const t of tablas) {
+          const filas = filasDe(repo, ses, obra, t);
+          if (!filas) {
+            sinPermiso.push(t);
+            continue;
+          }
+          const cols = columnasDe(repo, ses, t);
+          mem.exec(`CREATE TABLE ${t} (${cols.map((c) => `"${c.name}" ${c.type || ""}`).join(", ")})`);
+          const ins = mem.prepare(`INSERT INTO ${t} VALUES (${cols.map(() => "?").join(",")})`);
+          for (const f of filas) ins.run(...cols.map((c) => f[c.name] === void 0 ? null : f[c.name]));
+        }
+        mem.exec("PRAGMA query_only = ON");
+        return { mem, sinPermiso };
+      }
+      function consultar(repo, ses, { obraId, sql }, { maxFilas = MAX_FILAS, maxMs = MAX_MS } = {}) {
+        const v = CD.validarSelect(sql);
+        if (!v.ok) return { ok: false, error: v.motivo };
+        if (!obraId) return { ok: false, error: "Elige primero la obra arriba y te lo miro." };
+        if (!obraPermitida(ses, obraId)) return { ok: false, error: "Esa obra no es de las que tu puesto ve." };
+        let obra = null;
+        try {
+          obra = repo.leer("obras", ses, obraId);
+        } catch {
+          obra = null;
+        }
+        if (!obra) return { ok: false, error: "Esa obra no es de las que tu puesto ve." };
+        const tablas = CD.tablasDe(v.sql);
+        if (!tablas.length) return { ok: false, error: `Solo puedo consultar estas tablas: ${Object.keys(CD.TABLAS).join(", ")}.` };
+        const { mem, sinPermiso } = copia(repo, ses, obra, tablas);
+        try {
+          if (sinPermiso.length) return { ok: false, error: `Tu puesto no ve ${sinPermiso.join(", ")}, as\xED que yo tampoco.` };
+          const st = mem.prepare(v.sql);
+          const filas = [];
+          const hasta = Date.now() + maxMs;
+          let truncado = false;
+          for (const r of st.iterate()) {
+            if (filas.length >= maxFilas || Date.now() > hasta) {
+              truncado = true;
+              break;
+            }
+            filas.push(r);
+          }
+          let columnas = filas.length ? Object.keys(filas[0]) : [];
+          if (!columnas.length) {
+            try {
+              columnas = st.columns().map((c) => c.name);
+            } catch {
+              columnas = [];
+            }
+          }
+          return { ok: true, columnas, filas, truncado, obra };
+        } catch (e) {
+          return { ok: false, error: `La consulta no sale: ${e.message}` };
+        } finally {
+          try {
+            mem.close();
+          } catch {
+          }
+        }
+      }
+      function esquema(repo, ses) {
+        return Object.entries(CD.TABLAS).filter(([t]) => t === "certSubcontratas" || t === "lineasCertSubcontrata" ? puede(ses.rol, "certificaciones", "ver") : t === "obras" || puede(ses.rol, require_repositorio().MODULO_DE[t], "ver")).map(([t, d]) => `- ${t}: ${d} Columnas: ${columnasDe(repo, ses, t).map((c) => c.name).join(", ")}.`).join("\n");
+      }
+      function responderConsulta(repo, ses, { pregunta, obraId, sql, titulo }) {
+        const r = consultar(repo, ses, { obraId, sql });
+        if (!r.ok) return fila(pregunta, { respuesta: r.error, herramienta: "consultarDatos" });
+        if (!r.filas.length) return fila(pregunta, { respuesta: "La consulta no devuelve nada en esta obra.", herramienta: "consultarDatos" });
+        const celda = (v) => typeof v === "number" ? num(v, Number.isInteger(v) ? 0 : 2) : String(v ?? "").replace(/\|/g, "/");
+        const vistas = r.filas.slice(0, 50);
+        const tabla = `| ${r.columnas.join(" | ")} |
+|${r.columnas.map(() => "---").join("|")}|
+${vistas.map((f) => `| ${r.columnas.map((c) => celda(f[c])).join(" | ")} |`).join("\n")}`;
+        const mas = r.filas.length > vistas.length || r.truncado ? `
+
+Salen ${vistas.length} filas${r.truncado ? ` (la consulta tiene m\xE1s de ${MAX_FILAS})` : ` de ${r.filas.length}`}.` : "";
+        return fila(pregunta, { respuesta: `${titulo ? `**${titulo}**
+
+` : ""}${tabla}${mas}`, herramienta: "consultarDatos" });
+      }
+      var SQL_CONDUCTOS = `SELECT p.nombre AS empresa, c.lote, l.codigo, l.resumen, l.unidad,
+  SUM(l.cantidadMes) AS cantidadMes, SUM(l.importeMes) AS importeMes, COUNT(*) AS n
+FROM lineasCertSubcontrata l JOIN certSubcontratas c ON c.id = l.certSubcontrataId
+LEFT JOIN proveedores p ON p.id = c.proveedorId
+GROUP BY p.nombre, c.lote, l.codigo, l.resumen, l.unidad`;
+      var PIDE_CONDUCTOS = (t) => /m2|m²|metros? cuadrados?/.test(t) && /subcontrat/.test(t) && /conduct/.test(t);
+      var num = (n, d = 2) => n == null ? "\u2014" : Number(n).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+      function hojas(c, dinero) {
+        const cab = ["Tipo de partida", ...c.empresas.flatMap((e) => [`${e} m\xB2`, `${e} \u20AC`, `${e} \u20AC/m\xB2`])];
+        const filas = c.tipos.map((t) => [t, ...c.empresas.flatMap((e) => {
+          const x = c.celdas[t][e];
+          return x ? [x.m2, dinero ? x.euros : "", dinero ? x.eurosM2 ?? "" : ""] : ["", "", ""];
+        })]);
+        return [
+          { nombre: "Comparativa m2", marca: true, filtro: true, filas: [cab, ...filas], anchos: [44, ...c.empresas.flatMap(() => [12, 14, 10])] },
+          { nombre: "Aparte (m, ud)", filtro: true, filas: [["Empresa", "Tipo", "Unidad", "L\xEDneas", "Cantidad", "\u20AC"], ...c.aparte.map((a) => [a.empresa, a.tipo, a.unidad, a.lineas, a.cantidad, dinero ? a.euros : ""])], anchos: [24, 40, 10, 8, 12, 14] },
+          { nombre: "Otros", filtro: true, filas: [["Empresa", "C\xF3digo", "Descripci\xF3n", "Unidad", "L\xEDneas", "\u20AC"], ...c.otros.map((o) => [o.empresa, o.codigo, o.resumen, o.unidad, o.lineas, dinero ? o.euros : ""])], anchos: [24, 12, 70, 10, 8, 14] },
+          { nombre: "Lotes", filas: [["Lotes que entran"], ...c.lotes.map((l) => [l])], anchos: [70] }
+        ];
+      }
+      async function responder(repo, ses, { pregunta, obraId }, opciones = {}) {
+        const t = String(pregunta || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+        if (!PIDE_CONDUCTOS(t)) return null;
+        const r = consultar(repo, ses, { obraId, sql: SQL_CONDUCTOS }, { maxFilas: 2e4, maxMs: 1e4 });
+        if (!r.ok) return fila(pregunta, { respuesta: r.error });
+        const c = CD.comparativaConductos(r.filas);
+        if (!c.tipos.length) return fila(pregunta, { respuesta: "No encuentro partidas de conducto en m\xB2 en las certificaciones de subcontratas de esta obra." });
+        const dinero = veDinero(ses);
+        const cab = `| Tipo de partida | ${c.empresas.join(" | ")} |
+|---|${c.empresas.map(() => "---").join("|")}|`;
+        const tabla = (f) => `${cab}
+${c.tipos.map((tp) => `| ${tp} | ${c.empresas.map((e) => c.celdas[tp][e] ? f(c.celdas[tp][e]) : "").join(" | ")} |`).join("\n")}`;
+        const lineasOtros = c.otros.reduce((s, o) => s + o.lineas, 0);
+        const lineasAparte = c.aparte.reduce((s, a) => s + a.lineas, 0);
+        let respuesta = `**m\xB2 certificados por subcontrata y tipo de conducto** (suma de lo certificado mes a mes; lotes: ${c.lotes.join("; ")}).
+
+${tabla((x) => `${num(x.m2)} m\xB2`)}`;
+        respuesta += dinero ? `
+
+**\u20AC/m\xB2 medio**
+
+${tabla((x) => x.eurosM2 == null ? "\u2014" : `${num(x.eurosM2)} \u20AC`)}` : "\n\nLos importes no los ve tu puesto, as\xED que van sin \u20AC ni \u20AC/m\xB2.";
+        respuesta += `
+
+No suman: ${lineasAparte} l\xEDneas en m o ud (circular, flexible, piezas), en la hoja \xABAparte\xBB. En \xABOtros\xBB quedan ${c.otros.length} partidas distintas (${lineasOtros} l\xEDneas): m\xEDralas en la hoja \xABOtros\xBB.`;
+        respuesta += `
+
+Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m\xB2 por su tipo (chapa rectangular, fibra o aislamiento) aunque la l\xEDnea no diga \xABm2\xBB. La chapa aislada exteriormente sin espesor va en su propia fila. \xBFQuieres otro reparto?`;
+        const acciones = [];
+        if (opciones.sacarArchivo) {
+          try {
+            const FU = require_formatoUsuario();
+            const H = hojas(c, dinero);
+            const bytes = require_xlsxEscribir().escribirXlsx(require_papel().excelConLogo(H, FU.conFormato(r.obra, opciones.formato || null)), FU.opcionesExcel(opciones.formato || null));
+            const a = await opciones.sacarArchivo({ nombre: `${r.obra.codigo || "Obra"} m2 conductos por subcontrata.xlsx`, bytes, tipo: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+            if (a) {
+              acciones.push(a);
+              respuesta += "\n\nAqu\xED tienes el Excel con m\xB2, \u20AC y \u20AC/m\xB2 lado a lado.";
+            }
+          } catch (e) {
+            console.error("[iarvisConsulta] excel:", e.message);
+          }
+        }
+        return fila(pregunta, { respuesta, acciones, herramienta: "consultarDatos:conductos" });
+      }
+      module.exports = { consultar, responderConsulta, esquema, responder, SQL_CONDUCTOS, MAX_FILAS };
+    }
+  });
+
+  // electron/data/iarvisPdfMedida.js
+  var require_iarvisPdfMedida = __commonJS({
+    "electron/data/iarvisPdfMedida.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var crypto2 = require_crypto();
+      var CAT = require_catalogo3();
+      var EXP = require_exportarTabla();
+      var r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+      var fila = (pregunta, extra) => ({ id: crypto2.randomUUID(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), ...extra });
+      var NOMBRE = { conductos: "Conductos", tuberias: "Tuber\xEDas" };
+      var etiqueta = (mes) => mes === "anterior" ? "Anterior" : /^\d{4}-\d{2}$/.test(mes) ? `${mes.slice(5)}/${mes.slice(0, 4)}` : String(mes);
+      function tabla(m, { disciplina = "ambas", modo = "mes" } = {}) {
+        const discs = disciplina === "conductos" || disciplina === "tuberias" ? [disciplina] : ["conductos", "tuberias"];
+        const G = /* @__PURE__ */ new Map();
+        for (const p of m && m.partidas || []) {
+          if (!discs.includes(p.disciplina)) continue;
+          const k = `${p.disciplina}|${p.unidad || ""}`;
+          let g = G.get(k);
+          if (!g) G.set(k, g = { disciplina: p.disciplina, unidad: p.unidad || "", subs: /* @__PURE__ */ new Map(), cliente: {} });
+          for (const x of p.meses || []) {
+            if (x.cliente) g.cliente[x.mes] = (g.cliente[x.mes] || 0) + x.cliente;
+            for (const [emisor, q] of Object.entries(x.industriales || {})) {
+              const s = g.subs.get(emisor) || {};
+              s[x.mes] = (s[x.mes] || 0) + q;
+              g.subs.set(emisor, s);
+            }
+          }
+        }
+        const usados = /* @__PURE__ */ new Set();
+        for (const g of G.values()) {
+          Object.keys(g.cliente).forEach((x) => usados.add(x));
+          for (const s of g.subs.values()) Object.keys(s).forEach((x) => usados.add(x));
+        }
+        const todos = (m && m.meses || []).map((x) => x.mes);
+        const dentro = todos.map((x, i) => usados.has(x) ? i : -1).filter((i) => i >= 0);
+        const meses = dentro.length ? todos.slice(dentro[0], dentro[dentro.length - 1] + 1) : [];
+        const celdas = (porMes) => {
+          let a = 0;
+          return meses.map((mes) => {
+            a += porMes[mes] || 0;
+            return r2(modo === "origen" ? a : porMes[mes] || 0);
+          });
+        };
+        const total = (porMes) => r2(meses.reduce((s, mes) => s + (porMes[mes] || 0), 0));
+        const filas = [];
+        const grupos = [...G.values()].sort((a, b) => discs.indexOf(a.disciplina) - discs.indexOf(b.disciplina) || a.unidad.localeCompare(b.unidad));
+        for (const g of grupos) {
+          filas.push({ tipo: "capitulo", celdas: [`${NOMBRE[g.disciplina]}${g.unidad ? ` (${g.unidad})` : ""}`] });
+          for (const [emisor, s] of [...g.subs].sort((a, b) => total(b[1]) - total(a[1]))) filas.push({ tipo: "partida", nivel: 1, celdas: [emisor, ...celdas(s), total(s)] });
+          filas.push({ tipo: "linea", nivel: 1, celdas: ["Cliente", ...celdas(g.cliente), total(g.cliente)] });
+        }
+        return { meses, columnas: [{ t: "Subcontrata" }, ...meses.map((x) => ({ t: etiqueta(x), num: true })), { t: "Total", num: true }], filas };
+      }
+      async function responder(repo, yo, { pregunta = "", obraId = null, parametros = null } = {}, opciones = {}) {
+        const a = parametros ? { id: "pdfAMedida", parametros } : CAT.entenderGeneral(pregunta);
+        if (!a || a.id !== "pdfAMedida") return null;
+        if (!obraId) return fila(pregunta, { respuesta: "Abre la obra primero.", acciones: [] });
+        if (!CAT.permitidaPara(yo.rol, "pdfAMedida", a.parametros)) return fila(pregunta, { respuesta: "Tu puesto no puede ver eso.", acciones: [] });
+        const c = require_gapDisciplina2().cuadro(repo, yo, obraId);
+        if (!c.ok) return fila(pregunta, { respuesta: c.error, acciones: [] });
+        const p = a.parametros || {};
+        const t = tabla(c.medicion, p);
+        if (!t.filas.length) return fila(pregunta, { respuesta: "No hay medici\xF3n de conductos ni de tuber\xEDas casada con el cliente en esta obra.", acciones: [], herramienta: "pdfAMedida" });
+        const que = p.disciplina === "conductos" ? "conductos" : p.disciplina === "tuberias" ? "tuber\xEDas" : "conductos y tuber\xEDas";
+        const x = await EXP.exportar({
+          formato: "pdf",
+          titulo: `Medici\xF3n de ${que} mes a mes`,
+          subtitulo: p.modo === "origen" ? "A origen" : "De cada mes",
+          columnas: t.columnas,
+          filas: t.filas,
+          nota: "Cada subcontrata en una fila y el cliente debajo. Solo las partidas casadas con el cliente."
+        }, { obra: c.obra });
+        let archivo = null;
+        if (x.ok && opciones.sacarArchivo) {
+          try {
+            archivo = await opciones.sacarArchivo({ nombre: x.nombre, bytes: x.bytes, tipo: "application/pdf" });
+          } catch {
+            archivo = null;
+          }
+        }
+        const desde = t.meses.length ? `de ${etiqueta(t.meses[0])} a ${etiqueta(t.meses[t.meses.length - 1])}` : "";
+        const respuesta = `Medici\xF3n de ${que} ${desde}: ${t.filas.filter((f) => f.tipo === "partida").length} filas de subcontrata y el cliente debajo de cada bloque.${archivo ? "\n\nAqu\xED tienes el PDF." : "\n\nNo he podido sacar el PDF aqu\xED; p\xEDdemelo en el escritorio."}`;
+        return fila(pregunta, { respuesta, acciones: archivo ? [archivo] : [], herramienta: "pdfAMedida" });
+      }
+      module.exports = { tabla, responder };
     }
   });
 
@@ -222973,7 +224036,9 @@ ${texto.slice(0, 4e3)}`, (r.mes || "").slice(0, 4) || null),
         columnasVisibles: "notas",
         visitasConversacion: "presupuestos",
         ayudaApp: "obras",
-        costePrograma: "estadisticas"
+        costePrograma: "estadisticas",
+        accesosSubcontrata: "portalSubcontratas",
+        horasCertificadasSubcontrata: "portalSubcontratas"
       };
       var DE_LA_EMPRESA_SIN_MODULO = /* @__PURE__ */ new Set(["proveedores", "pedidosCompra", "certIndustriales", "jornadaConfig", "festivos"]);
       var tieneModulo = (t) => Boolean(MODULO_DE[t] || MODULO_FUERA_DEL_REPO[t]);
@@ -228125,6 +229190,7 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
       var MINIMO = 1;
       var r2 = (n2) => Math.round((Number(n2) || 0) * 100) / 100;
       var eur = (x) => `${Number(x || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" })} \u20AC`;
+      var cse = (x) => `${x > 5e-3 ? "\u2212" : x < -5e-3 ? "+" : ""}${eur(Math.abs(x || 0))}`;
       var num = (x) => Number(x || 0).toLocaleString("es-ES", { maximumFractionDigits: 2, useGrouping: "always" });
       var pct = (a, b) => b ? `${Math.round(a / b * 1e3) / 10}`.replace(".", ",") : "0";
       var P = {
@@ -228187,7 +229253,7 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
             { k: "cantidad", importe: r2((tp.desfase || 0) - (tp.porPrecio || 0)), txt: "obra pagada al industrial y a\xFAn no certificada al cliente" }
           ].filter((x) => x.importe > MINIMO).sort((a, b) => b.importe - a.importe);
           const mayor = piezas[0];
-          conclusion = `La obra est\xE1 financiando a los industriales: se les ha pagado **${eur(t.desfase)}** que a\xFAn no se ha cobrado del cliente (el ${pct(t.desfase, t.pagado)} % de lo pagado).`;
+          conclusion = `La obra est\xE1 financiando a los industriales: cliente \u2212 subcontratas da **${cse(t.desfase)}**, pagado a los industriales y a\xFAn no cobrado del cliente (el ${pct(t.desfase, t.pagado)} % de lo pagado).`;
           if (mayor) conclusion += ` Lo que m\xE1s pesa es ${mayor.txt}: ${eur(mayor.importe)}, el ${pct(mayor.importe, t.desfase)} % del desfase.`;
           if (mayor && mayor.k === "cantidad") conclusion += " Es sobre todo un problema de caja, no de margen: se recupera certific\xE1ndolo al cliente.";
           if (mayor && mayor.k === "horas") conclusion += " Si esas horas no se repercuten, es margen perdido, no solo caja.";
@@ -228200,7 +229266,7 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
         }
         if (t.desfase > MINIMO) {
           const pico = mesQueMasSube(d);
-          if (pico) conclusion += ` El mes que m\xE1s sube es ${pico.nombre}: +${eur(pico.sube)}.`;
+          if (pico) conclusion += ` El mes que peor va es ${pico.nombre}: ${cse(pico.sube)}.`;
           const C = porCapitulos(d);
           const top = C.lista[0];
           if (top && tp.desfase > MINIMO) conclusion += ` Por cap\xEDtulos, donde m\xE1s se concentra es ${[top.codigo, top.nombre].filter(Boolean).join(" ")} (${eur(top.importe)}, el ${pct(top.importe, tp.desfase)} % del desfase de partidas)${C.lista[1] ? `, seguido de ${[C.lista[1].codigo, C.lista[1].nombre].filter(Boolean).join(" ")} (${eur(C.lista[1].importe)})` : ""}.`;
@@ -228213,12 +229279,12 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
         }
         const ultimo = ms[ms.length - 1];
         if (ultimo && Math.abs(r2((ultimo.desfaseOrigen || 0) - (t.desfase || 0))) > MINIMO) {
-          dudas.push(`La cifra de arriba (${eur(t.desfase)}) no cuadra con el desfase a origen del \xFAltimo mes de la tabla (${ultimo.nombre}: ${eur(ultimo.desfaseOrigen)}); son ${eur(Math.abs(r2(ultimo.desfaseOrigen - t.desfase)))} de diferencia. Suele ser una partida que el cliente ha certificado de m\xE1s en un mes y de menos en otro: la de arriba solo suma las que van por delante.`);
+          dudas.push(`La cifra de arriba (${cse(t.desfase)}) no cuadra con cliente \u2212 subcontratas a origen del \xFAltimo mes de la tabla (${ultimo.nombre}: ${cse(ultimo.desfaseOrigen)}); son ${eur(Math.abs(r2(ultimo.desfaseOrigen - t.desfase)))} de diferencia. Suele ser una partida que el cliente ha certificado de m\xE1s en un mes y de menos en otro: la de arriba solo suma las que van por delante.`);
           pasos.push(paso("Mira mes a mes qu\xE9 partida cambia de signo en el \xFAltimo mes", `${P.desfase} \u203A Mes a mes`));
         }
         const I = d.desdeInicio && d.desdeInicio.totales;
         if (I && Math.abs(r2((I.desfase || 0) - (t.desfase || 0))) > Math.max(MINIMO, 0.01 * Math.abs(t.desfase || 0))) {
-          dudas.push(`\xABDesde el inicio\xBB da ${eur(I.desfase)} y el cuadro partida a partida ${eur(t.desfase)}. No es un error: el primero va por el total de cada documento y el segundo solo por las partidas casadas, pero los ${eur(Math.abs(r2(I.desfase - t.desfase)))} de diferencia hay que saber explicarlos antes de llevar la cifra a nadie.`);
+          dudas.push(`\xABDesde el inicio\xBB da ${cse(I.desfase)} y el cuadro partida a partida ${cse(t.desfase)}. No es un error: el primero va por el total de cada documento y el segundo solo por las partidas casadas, pero los ${eur(Math.abs(r2(I.desfase - t.desfase)))} de diferencia hay que saber explicarlos antes de llevar la cifra a nadie.`);
           pasos.push(paso("Compara los dos meses donde m\xE1s se separan y casa lo que falte", P.inicio));
         }
         if ((th.horasSinReconocer || 0) > 0 && th.desfase > MINIMO) {
@@ -228231,7 +229297,7 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
           pasos.push(paso("Revisa el precio pedido de esas partidas frente al de venta", P.ventaCoste));
         }
         if ((t.porCasar || 0) > 0) {
-          dudas.push(`Hay ${n(t.porCasar, "partida", "partidas")} de industriales por casar (${eur(t.porCasarImporte)}): est\xE1${t.porCasar === 1 ? "" : "n"} fuera de la cuenta, as\xED que el desfase real puede ser mayor.`);
+          dudas.push(`Hay ${n(t.porCasar, "partida", "partidas")} de industriales por casar (${eur(t.porCasarImporte)}): ${t.fueraPresupuesto ? `suma${t.porCasar === 1 ? "" : "n"} al desfase como fuera de presupuesto; casarla${t.porCasar === 1 ? "" : "s"} puede bajarlo.` : `est\xE1${t.porCasar === 1 ? "" : "n"} fuera de la cuenta, as\xED que el desfase real puede ser mayor.`}`);
           pasos.push(paso("Casa cada partida del industrial con la del presupuesto", P.porCasar));
         }
         const secos = ms.filter((m) => (m.pagado || 0) > MINIMO && !((m.cobrado || 0) > MINIMO)).slice(-3);
@@ -228274,7 +229340,7 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
           if (t.total > 0 && horas / t.total >= 0.1) conclusion += ` Las horas de administraci\xF3n pesan el ${pct(horas, t.total)} % de lo que certifican las subcontratas: es mucho para obra a precio cerrado.`;
         }
         if (desfase && desfase.totales && desfase.totales.desfase > MINIMO && ult && (t.desviacionAcumulada || 0) > 0) {
-          dudas.push(`Aqu\xED el cliente va por delante (${eur(t.desviacionAcumulada)}) y en el Desfase pagado / cobrado se ha pagado ${eur(desfase.totales.desfase)} m\xE1s de lo cobrado. No se contradicen: este cuadro compara totales del mes con el material dentro; el desfase compara partida a partida solo la mano de obra del industrial. Para hablar de dinero adelantado, la buena es la del desfase.`);
+          dudas.push(`Aqu\xED el cliente va por delante (${eur(t.desviacionAcumulada)}) y en el Desfase pagado / cobrado, cliente \u2212 subcontratas da ${cse(desfase.totales.desfase)}. No se contradicen: este cuadro compara totales del mes con el material dentro; el desfase compara partida a partida solo la mano de obra del industrial. Para hablar de dinero adelantado, la buena es la del desfase.`);
           pasos.push(paso("Para saber qu\xE9 partidas van pagadas por delante, mira el desfase por causa", P.causas));
         }
         const sinCli = (c.meses || []).filter((m) => m.sinAceptado && m.total > 0);
@@ -228329,6 +229395,7 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
       var fila = (pregunta, extra) => ({ id: uuid(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), acciones: [], herramienta: "certMesAMes", ...extra });
       var eur = (x) => `${Number(x || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" })} \u20AC`;
       var num = (x) => Number(x || 0).toLocaleString("es-ES", { maximumFractionDigits: 2, useGrouping: "always" });
+      var cse = (x) => `${x > 5e-3 ? "\u2212" : x < -5e-3 ? "+" : ""}${eur(Math.abs(x || 0))}`;
       var llanoCm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
       var nombreDoc = (f) => String(f || "").split("/").pop().replace(/\.(xlsx|xlsm|xls|pdf|eml)?\.?txt$/i, "");
       var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -228484,24 +229551,24 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
           const s = D.porQueSube(d, e.periodo);
           if (!s) return { respuesta: `En ${MM.nombreMes(e.periodo)} no hay nada pagado ni cobrado en esta obra.`, acciones: [accion] };
           const f = s.fila;
-          l.push(`En **${MM.nombreMes(e.periodo)}** el desfase ${f.sube >= 0 ? "sube" : "baja"} **${eur(Math.abs(f.sube))}** y queda en **${eur(f.desfaseOrigen)}** a origen (${eur(f.desfasePartidas)} en partidas y ${eur(f.desfaseHoras)} en horas).`);
+          l.push(`En **${MM.nombreMes(e.periodo)}**, cliente \u2212 subcontratas del mes: **${cse(f.sube)}**; a origen queda en **${cse(f.desfaseOrigen)}** (${cse(f.desfasePartidas)} en partidas y ${cse(f.desfaseHoras)} en horas).`);
           l.push(`Ese mes se paga a los industriales ${eur(f.pagado)} (${eur(f.pagadoPartidas)} en partidas y ${eur(f.pagadoHoras)} en ${f.horasPagadas ? `${num(f.horasPagadas)} h` : "horas"}) y se cobra al cliente ${eur(f.cobrado)}.`);
           if (s.partidas.length) l.push("", "Partidas donde lo pagado se adelanta a lo cobrado:", ...s.partidas.slice(0, 5).map((p) => `- ${p.codigo || ""} ${String(p.descripcion).slice(0, 56)}: +${eur(p.sube)} (pagado ${eur(p.pagado)}${p.industriales.length ? ` a ${p.industriales.map((i) => i.emisor).join(", ")}` : ""}; cobrado ${eur(p.cobrado)}).`));
           if (s.horas.length) l.push("", "Horas pasadas ese mes y no reconocidas por el cliente:", ...s.horas.slice(0, 6).map((h) => `- ${h.emisor}: ${h.horas ? `${num(h.horas)} h, ` : ""}${eur(h.pagado)}.`));
           if (s.bajan.length) l.push("", `Lo recuperan ${num(s.bajan.length)} partidas que el cliente certifica ese mes: ${s.bajan.slice(0, 3).map((p) => `${p.codigo || String(p.descripcion).slice(0, 30)} (${eur(p.sube)})`).join("; ")}.`);
           return { respuesta: l.join("\n").trim(), acciones: [accion] };
         }
-        l.push(`En esta obra se ha pagado **${eur(t.desfase)}** m\xE1s de lo que se ha cobrado al cliente.`);
+        l.push(`En esta obra, cliente \u2212 subcontratas: **${cse(t.desfase)}** (pagado de m\xE1s sobre lo que se ha cobrado al cliente).`);
         l.push(`- **Partidas: ${eur(t.partidas.desfase)}** en ${num(t.partidas.conDesfase)} de ${num(t.partidas.n)} partidas casadas (pagado a los industriales por encima de lo certificado al cliente, en importe).${t.partidas.porPrecio ? ` De eso, ${eur(t.partidas.porPrecio)} es precio del industrial por encima del de venta.` : " En ninguna el precio del industrial pasa del de venta: es cantidad pagada y a\xFAn no cobrada."}`);
         l.push(`- **Horas: ${eur(t.horas.desfase)}**: los industriales pasan ${num(t.horas.horas)} h (${eur(t.horas.pagado)}) y el cliente ha reconocido ${num(t.horas.horasCobradas)} h (${eur(t.horas.cobrado)}).`);
         for (const n of t.horas.notas) l.push(`  \xB7 ${n}`);
-        if (!e.soloHoras && d.peores.length) l.push("", "Donde m\xE1s, en partidas:", ...d.peores.map((p) => `- ${p.codigo || ""} ${String(p.descripcion).slice(0, 56)}${p.ambito ? ` (${p.ambito})` : ""}: ${eur(p.desfase)} (pagado ${eur(p.pagado)}, cobrado ${eur(p.cobrado)}).`));
+        if (!e.soloHoras && d.peores.length) l.push("", "Donde m\xE1s, en partidas:", ...d.peores.map((p) => `- ${p.codigo || ""} ${String(p.descripcion).slice(0, 56)}${p.ambito ? ` (${p.ambito})` : ""}: ${cse(p.desfase)} (pagado ${eur(p.pagado)}, cobrado ${eur(p.cobrado)}).`));
         const hs = d.horas.filter((h) => h.desfase > 0).slice(0, e.soloHoras ? 12 : 5);
         if (hs.length) l.push("", "Horas por industrial:", ...hs.map((h) => `- ${h.emisor}: ${h.horas ? `${num(h.horas)} h, ` : ""}${eur(h.pagado)}.`));
         const ms = d.meses.filter((m) => m.mes !== "anterior");
-        if (ms.length) l.push("", `Mes a mes, desfase a origen: ${ms.map((m) => `${m.nombre} ${eur(m.desfaseOrigen)}`).join("; ")}.`);
+        if (ms.length) l.push("", `Mes a mes, cliente \u2212 subcontratas a origen: ${ms.map((m) => `${m.nombre} ${cse(m.desfaseOrigen)}`).join("; ")}.`);
         if (t.partidas.aFavor) l.push("", `En las otras ${num(t.partidas.aFavorPartidas)} partidas lo cobrado supera a lo pagado en ${eur(t.partidas.aFavor)}; no se resta, porque el precio de venta lleva m\xE1s cosas que la mano de obra del industrial.`);
-        if (t.porCasar) l.push(`Fuera de la cuenta: ${num(t.porCasar)} partidas de industriales por casar (${eur(t.porCasarImporte)}).`);
+        if (t.porCasar) l.push(`${t.fueraPresupuesto ? "Sumadas al desfase, fuera de presupuesto" : "Fuera de la cuenta"}: ${num(t.porCasar)} partidas de industriales por casar (${eur(t.porCasarImporte)}).`);
         l.push(...LE.bloque(LE.deDesfase(d, { mirando: e && e.mirando })));
         return { respuesta: l.join("\n").trim(), acciones: [accion] };
       }
@@ -228517,9 +229584,9 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
         const o = C.objetivo;
         if (o) {
           if (o.cuadra) l.push(`Los **${eur(o.cifra)}** cuadran al c\xE9ntimo con el desfase pagado / cobrado de la obra.`);
-          else l.push(`Los **${eur(o.cifra)}** no salen al c\xE9ntimo de los documentos. Lo que sale es un desfase pagado / cobrado de **${eur(C.total)}** (${o.falta < 0 ? `${eur(-o.falta)} m\xE1s` : `${eur(o.falta)} menos`} que la cifra dicha).`);
+          else l.push(`Los **${eur(o.cifra)}** no salen al c\xE9ntimo de los documentos. Lo que sale es cliente \u2212 subcontratas **${cse(C.total)}** (${o.falta < 0 ? `${eur(-o.falta)} m\xE1s` : `${eur(o.falta)} menos`} que la cifra dicha).`);
           if (!o.cuadra && o.mejor) l.push(`- Lo que m\xE1s se acerca: ${o.mejor.piezas.map((x) => `${x.etiqueta.toLowerCase()} (${eur(x.importe)})`).join(" + ")} = **${eur(o.mejor.importe)}**, ${Math.abs(o.mejor.falta) < 5e-3 ? "cuadra" : `a ${eur(Math.abs(o.mejor.falta))} ${o.mejor.falta > 0 ? "por debajo" : "por encima"}`}.`);
-          if (!o.cuadra && o.mes) l.push(`- El mes en que el desfase a origen estuvo m\xE1s cerca: **${o.mes.nombre}**, con ${eur(o.mes.total)}.`);
+          if (!o.cuadra && o.mes) l.push(`- El mes en que el desfase a origen estuvo m\xE1s cerca: **${o.mes.nombre}**, con ${cse(o.mes.total)}.`);
           l.push("");
         } else l.push(`En esta obra se ha pagado a los industriales **${eur(C.total)}** m\xE1s de lo que se ha cobrado al cliente.`, "");
         l.push("**Por causa:**");
@@ -228549,6 +229616,24 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
         }
         return { respuesta: l.join("\n").trim(), acciones: [accion] };
       }
+      function porNombre(partidas, q) {
+        const cifras = (s) => (String(s || "").match(/\d+(?:[.,]\d+)?/g) || []).map((x) => x.replace(",", "."));
+        const raiz = (w) => w.replace(/S$/, "");
+        const pq = GD.claveDesc(q).split(" ").filter((w) => w.length > 3 && !/\d/.test(w)).map(raiz);
+        const cq = cifras(q);
+        let mejor = 0;
+        let r = [];
+        for (const p of partidas) {
+          if (!cq.every((c) => cifras(p.descripcion).includes(c))) continue;
+          const pd = GD.claveDesc(p.descripcion).split(" ").map(raiz);
+          const n = pq.filter((w) => pd.includes(w)).length;
+          if (n > mejor) {
+            mejor = n;
+            r = [p];
+          } else if (n && n === mejor) r.push(p);
+        }
+        return r;
+      }
       function responderPruebas(repo, yo, obraId, e) {
         const DF = require_desfase2();
         const D = require_desfase();
@@ -228568,8 +229653,10 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
         for (const c of C.causas) if (c.clave !== "horas") {
           for (const p of c.partidas) if (!partidas.some((x) => x.clave === p.clave)) partidas.push(p);
         }
-        let pts = e.codigo ? partidas.filter((p) => String(p.codigo || "").toUpperCase() === e.codigo) : partidas;
-        if (!e.codigo && partidas.some((p) => p.industriales.some((i) => delIndustrial(i.emisor)))) pts = partidas.filter((p) => p.industriales.some((i) => delIndustrial(i.emisor)));
+        const porCodigo = e.codigo ? partidas.filter((p) => String(p.codigo || "").toUpperCase() === e.codigo) : [];
+        const nombradas = porCodigo.length ? [] : porNombre(partidas, e.q);
+        let pts = porCodigo.length ? porCodigo : nombradas.length ? nombradas : e.codigo ? [] : partidas;
+        if (!e.codigo && !nombradas.length && partidas.some((p) => p.industriales.some((i) => delIndustrial(i.emisor)))) pts = partidas.filter((p) => p.industriales.some((i) => delIndustrial(i.emisor)));
         const verHoras = !e.dePartidas || e.deHoras;
         const verPartidas = e.dePartidas || !e.deHoras;
         if (verHoras) {
@@ -228612,13 +229699,13 @@ ${pend.map((d, i) => `${i + 1}. ${TIPO[d.tipo] || "Duda"} \xB7 ${de(d) || "sin i
         if (e.periodo) {
           const m = I.meses.find((x) => x.mes === e.periodo);
           if (!m) return { respuesta: `${MM.nombreMes(e.periodo)} cae fuera de la obra.`, acciones: [accion] };
-          l.push(`En **${MM.nombreMes(m.mes)}** se paga a las subcontratas ${m.sinPagado ? "**sin documento**" : `**${eur(m.pagado)}**`} y se cobra al cliente ${m.sinCobrado ? "**sin documento**" : `**${eur(m.cobrado)}**`}; el desfase a origen queda en **${eur(m.desfaseOrigen)}**.`);
+          l.push(`En **${MM.nombreMes(m.mes)}** se paga a las subcontratas ${m.sinPagado ? "**sin documento**" : `**${eur(m.pagado)}**`} y se cobra al cliente ${m.sinCobrado ? "**sin documento**" : `**${eur(m.cobrado)}**`}; cliente \u2212 subcontratas a origen queda en **${cse(m.desfaseOrigen)}**.`);
           if (m.documentos.length) l.push("", "Documentos de ese mes:", ...m.documentos.map((x) => `- ${x.sentido === "cliente" ? `IPC ${x.fase || ""} n\xBA ${x.numero || "?"}` : `${x.emisor}${x.numero ? ` n\xBA ${x.numero}` : ""}`}: ${x.importe == null ? "**sin documento** (el importe no se ha podido leer; no suma)" : eur(x.importe)} (${x.fichero}).`));
           return { respuesta: l.join("\n").trim(), acciones: [accion] };
         }
-        l.push(`Desde el inicio de la obra (${MM.nombreMes(I.desde)} a ${MM.nombreMes(I.hasta)}, ${num(I.meses.length)} meses) se ha pagado a las subcontratas **${eur(t.pagado)}** y se ha cobrado al cliente **${eur(t.cobrado)}**; el desfase a origen es **${eur(t.desfase)}**.`);
+        l.push(`Desde el inicio de la obra (${MM.nombreMes(I.desde)} a ${MM.nombreMes(I.hasta)}, ${num(I.meses.length)} meses) se ha pagado a las subcontratas **${eur(t.pagado)}** y se ha cobrado al cliente **${eur(t.cobrado)}**; cliente \u2212 subcontratas a origen es **${cse(t.desfase)}**.`);
         if (I.primerMesPorPartida) l.push(`- Hasta ${MM.nombreMes(I.primerMesPorPartida)} va por el total de cada documento (${eur(t.pagadoTotales)} pagado, ${eur(t.cobradoTotales)} cobrado); desde ah\xED, partida a partida.`);
-        if (I.peores.length) l.push("", "Los meses en que m\xE1s se paga por delante de lo cobrado:", ...I.peores.map((m) => `- ${m.nombre}: ${eur(m.desfaseMes)} (pagado ${eur(m.pagado)}, cobrado ${eur(m.cobrado)}).`));
+        if (I.peores.length) l.push("", "Los meses en que m\xE1s se paga por delante de lo cobrado:", ...I.peores.map((m) => `- ${m.nombre}: ${cse(m.desfaseMes)} (pagado ${eur(m.pagado)}, cobrado ${eur(m.cobrado)}).`));
         if (I.sinDocumento.length) l.push("", `Meses con algo sin documento (${num(I.sinDocumento.length)}): ${I.sinDocumento.map((m) => `${m.nombre}${!m.pagado && !m.cobrado ? "" : !m.pagado ? " (pagado)" : !m.cobrado ? " (cobrado)" : ""}${m.sinImporte ? ` (${m.sinImporte} sin importe legible)` : ""}`).join(", ")}. No se rellenan con estimaciones.`);
         l.push(...LE.bloque(LE.deDesfase(d, { mirando: e && e.mirando })));
         return { respuesta: l.join("\n").trim(), acciones: [accion] };
@@ -242301,6 +243388,11 @@ ${cuerpo}` : cuerpo;
         const m = /\b(?:planta|nivel|piso)\s+(-?[a-z]?-?\d{1,3}[a-z]?|baja|sotano(?:\s*-?\d)?)\b/.exec(t) || /\b([nps]-?\d{1,2})\b/.exec(t);
         return m ? m[1].toUpperCase() : null;
       }
+      function plantasDe(t) {
+        const varias = [...new Set([...t.matchAll(/\b([nps]-?\d{1,2})\b/g)].map((m) => m[1].toUpperCase()))];
+        return varias.length > 1 ? varias : plantaDe(t);
+      }
+      var responsableDe = (t) => /\bterceros\b/.test(t) ? "terceros" : /\b(nuestras|propias|de vidaire)\b/.test(t) ? "nuestra" : null;
       function entender(pregunta) {
         const t = sin(pregunta);
         if (!t) return null;
@@ -242311,7 +243403,8 @@ ${cuerpo}` : cuerpo;
         if (NO_ES_LISTA.test(t)) return null;
         if (!PIDE_LISTA.test(t) && !(tipo && conEstado)) return null;
         const formato = /\b(excel|xlsx|hoja de calculo)\b/.test(t) ? "excel" : "pdf";
-        return { modulo: "incidencias", tipo, estado: estadoDe(t), planta: plantaDe(t), formato };
+        const responsable = responsableDe(t);
+        return { modulo: "incidencias", tipo, estado: estadoDe(t), planta: plantasDe(t), formato, ...responsable ? { responsable } : {} };
       }
       var normPlanta = (p) => llano(p).toUpperCase().replace(/[^A-Z0-9-]/g, "");
       var digitos = (p) => {
@@ -242363,20 +243456,25 @@ ${cuerpo}` : cuerpo;
         const d = require_incidencias().obra(repo, yo, obraId);
         if (!d) return { ok: false, error: "Esa obra no es de las que tu puesto ve.", fuera: true };
         const estado = filtro.estado || "activas";
-        const delTipo = d.filas.filter((f) => (!filtro.tipo || TE.tipoDe(f.equipo).id === filtro.tipo) && mismaPlanta(filtro.planta, f.equipo && f.equipo.planta));
-        const elegidas = delTipo.filter((f) => cumpleEstado(f, estado));
+        const plantas = [].concat(filtro.planta || null);
+        const delTipo = d.filas.filter((f) => (!filtro.tipo || TE.tipoDe(f.equipo).id === filtro.tipo) && plantas.some((p) => mismaPlanta(p, f.equipo && f.equipo.planta)));
+        const conEstado = delTipo.filter((f) => cumpleEstado(f, estado));
+        const elegidas = filtro.responsable ? conEstado.filter((f) => f.responsable === filtro.responsable) : conEstado;
+        const sinResponsable = filtro.responsable ? conEstado.filter((f) => !f.responsable).length : 0;
         const porEstado = {};
         for (const f of elegidas) porEstado[f.estado] = (porEstado[f.estado] || 0) + 1;
         const otrosEstados = {};
         for (const f of delTipo) if (!elegidas.includes(f)) otrosEstados[f.estado] = (otrosEstados[f.estado] || 0) + 1;
-        return { ok: true, obra: d.obra, total: elegidas.length, filas: elegidas.slice(0, MAX_ARCHIVO).map(filaSegura), porEstado, otrosEstados, exporta: Boolean(d.puede && d.puede.exportar) };
+        return { ok: true, obra: d.obra, total: elegidas.length, sinResponsable, filas: elegidas.slice(0, MAX_ARCHIVO).map(filaSegura), porEstado, otrosEstados, exporta: Boolean(d.puede && d.puede.exportar) };
       }
       var ESTADO_TXT = { activas: "sin cerrar", abierta: "en estado Abierta", enCurso: "en curso", terminada: "por revisar", cerrada: "cerradas", anulada: "anuladas", todas: "" };
       var QUE_PDF = { activas: "abiertas", cerrada: "cerradas", todas: "todas" };
       function describir(filtro) {
         const tipo = filtro.tipo ? TE.nombreDeTipo(filtro.tipo).toLowerCase() : "";
         const que = filtro.tipo ? `incidencias de ${tipo}` : "incidencias";
-        return [que, ESTADO_TXT[filtro.estado || "activas"], filtro.planta ? `en la planta ${filtro.planta}` : ""].filter(Boolean).join(" ");
+        const resp = { terceros: "de terceros", nuestra: "nuestras" }[filtro.responsable] || "";
+        const planta = Array.isArray(filtro.planta) ? `en las plantas ${filtro.planta.slice(0, -1).join(", ")} y ${filtro.planta[filtro.planta.length - 1]}` : filtro.planta ? `en la planta ${filtro.planta}` : "";
+        return [que, resp, ESTADO_TXT[filtro.estado || "activas"], planta].filter(Boolean).join(" ");
       }
       function nombreArchivo(obra, filtro, ext) {
         return `${obra.codigo || "Obra"} ${describir(filtro)} ${hoy()}.${ext}`.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ");
@@ -242386,7 +243484,8 @@ ${cuerpo}` : cuerpo;
           que: QUE_PDF[filtro.estado] || "seleccion",
           ids: r.filas.map((f) => f.id),
           alcance: describir(filtro),
-          formato
+          formato,
+          responsable: filtro.responsable || ""
         });
         return d && !d.error && d.n ? d.html : null;
       }
@@ -242433,8 +243532,11 @@ ${cuerpo}` : cuerpo;
 
 \u2026 y ${r.total - MAX_CHAT} m\xE1s: van todas en el ${filtro.formato === "excel" ? "Excel" : "PDF"}.` : "";
         const recorte = r.total > MAX_ARCHIVO ? ` (en el archivo, las ${MAX_ARCHIVO} primeras: para el resto, abre la pantalla)` : "";
+        const sinMarcar = r.sinResponsable ? `
+
+Otras ${r.sinResponsable} no tienen el responsable marcado y no van en el listado.` : "";
         let respuesta = `Hay **${r.total}** ${que} en ${obra}${cuentaDe(filtro, r.porEstado)}:
-${lineas.join("\n")}${mas}`;
+${lineas.join("\n")}${mas}${sinMarcar}`;
         const acciones = [];
         if (!r.exporta) {
           respuesta += "\n\nTu puesto no exporta las incidencias, as\xED que no te saco el archivo; el listado lo tienes en la pantalla.";
@@ -242661,7 +243763,7 @@ ${dudas.join("\n")}`);
         let m = /#\s*(\d{1,5})\b/.exec(t);
         if (m) return Number(m[1]);
         const sing = sin(fuente.singular || "").split(/\s+/).pop();
-        m = new RegExp(`\\b(?:${sing ? `${sing}|` : ""}numero|num|n[\xBAo\xB0]?\\.?)\\s*(?:n[\xBAo\xB0]\\.?\\s*)?(\\d{1,5})\\b`).exec(t);
+        m = new RegExp(`\\b(?:${sing ? `${sing}|` : ""}numero|num|n(?:[\xBAo\xB0]\\.?|\\.))\\s*(?:n[\xBAo\xB0]\\.?\\s*)?(\\d{1,5})\\b`).exec(t);
         return m ? Number(m[1]) : null;
       }
       var plantaDe = (t) => {
@@ -252941,7 +254043,7 @@ Aqu\xED tienes el ${nombreFormato}${recorte}.` : "\n\nNo he podido sacar el arch
         const sesiones = m.sesiones.filter((s) => s.fecha >= h.desde && s.fecha <= h.hasta && s.items.some((i) => ids.has(i)));
         const equipos = new Set(sesiones.flatMap((s) => s.items.filter((i) => ids.has(i)))).size;
         const dias = [...new Set(sesiones.map((s) => s.fecha))].sort();
-        const pendientes = m.lineas.filter((l) => !["firmada", "completa"].includes(l.pm)).length;
+        const pendientes = m.lineas.filter((l) => !["firmada", "completa"].includes(l.pm) && !l.tomaDatos).length;
         const obra = m.obra ? m.obra.codigo ? `${String(m.obra.codigo).replace(/^OBR-/, "")}${m.obra.nombre ? ` \xB7 ${m.obra.nombre}` : ""}` : m.obra.nombre : "";
         const puedePlanificar = planifica(yo.rol, "commissioning");
         let respuesta = HERR.respuestaPlanificacion({ que: h.que, periodo: h.periodo, obra, sesiones, equipos, dias, pendientes, puedePlanificar });
@@ -253091,6 +254193,24 @@ Lo otro, las cuentas de la empresa, solo lo ve Direcci\xF3n.` };
             mt = null;
           }
           if (mt) return mt;
+        }
+        if (repo) {
+          let cq = null;
+          try {
+            cq = await require_iarvisConsulta().responder(repo, yo, { pregunta, obraId }, { sacarArchivo: opciones.sacarArchivo || null, formato });
+          } catch {
+            cq = null;
+          }
+          if (cq) return cq;
+        }
+        if (repo) {
+          let pm = null;
+          try {
+            pm = await require_iarvisPdfMedida().responder(repo, yo, { pregunta, obraId }, opciones);
+          } catch {
+            pm = null;
+          }
+          if (pm) return pm;
         }
         if (repo) {
           let pe = null;
@@ -254794,8 +255914,9 @@ En el claim, esta l\xEDnea suma su venta: ${eur(venta)}. El plazo (coste indirec
           }
           let nc = null;
           if (ncr) {
+            const motorNcr = typeof __require === "function" ? require_motor() : window.NCR_MOTOR;
             nc = {
-              activas: ncr.activas || 0,
+              activas: motorNcr.abiertasUnica(ncr),
               vencidas: ncr.vencidas || 0,
               proximas: ncr.proximas || 0,
               bloqueados: ncr.equiposBloqueados || 0,
@@ -259614,14 +260735,18 @@ ${lineas.join("\n")}${mas}`,
       async function consultarReparaciones(ctx, accion, pregunta) {
         if (!ctx.obraId) return fila(pregunta, { respuesta: SIN_OBRA });
         const filtro = ctx.repo ? require_iarvisListados().entender(pregunta) : null;
-        if (filtro && (filtro.tipo || filtro.planta || filtro.estado !== "activas")) {
+        const de = accion.parametros && accion.parametros.de;
+        if (!de && filtro && (filtro.tipo || filtro.planta || filtro.estado !== "activas")) {
           const l = await require_iarvisListados().responder(ctx.repo, ctx.ses, { pregunta, obraId: ctx.obraId }, { destino: "reparaciones" });
           if (l) return fila(pregunta, { respuesta: l.respuesta, acciones: l.acciones });
         }
         const r = await pedir(ctx.llamar, "GET", "api/reparaciones", null, { obra: ctx.obraId });
         if (!r.ok) return fila(pregunta, { respuesta: r.error });
-        const lista = (r.filas || []).filter((f) => f.activa);
-        if (!lista.length) return fila(pregunta, { respuesta: "No hay reparaciones sin cerrar en esta obra.", acciones: [ir("reparaciones", "Abrir reparaciones")] });
+        const activas = (r.filas || []).filter((f) => f.activa);
+        const lista = de ? activas.filter((f) => f.responsable === (de === "terceros" ? "terceros" : "nuestra")) : activas;
+        const sinMarcar = de ? activas.filter((f) => !f.responsable).length : 0;
+        const deQuien = de ? ` ${de === "terceros" ? "de terceros" : "nuestras"}${sinMarcar ? ` (otras ${sinMarcar} no tienen el responsable marcado)` : ""}` : "";
+        if (!lista.length) return fila(pregunta, { respuesta: `No hay reparaciones${deQuien} sin cerrar en esta obra.`, acciones: [ir("reparaciones", "Abrir reparaciones")] });
         const lineas = lista.slice(0, MAX_LISTA).map((f) => `\xB7 ${f.codigo} \u2014 ${corto(f.titulo, 60)} (${f.estadoNombre}${f.vencida ? ", vencida" : ""})`);
         const mas = lista.length > MAX_LISTA ? `
 \u2026 y ${lista.length - MAX_LISTA} m\xE1s.` : "";
@@ -259629,7 +260754,7 @@ ${lineas.join("\n")}${mas}`,
         return fila(pregunta, {
           /* 13-nov: «¿cuántos equipos tienen incidencia activa?»: el número de equipos, no solo el de reparaciones.
              12-nov (publicar-1211): «sin cerrar» frente a «en estado Abierta»; si no son todas Abierta, se dice cuántas. */
-          respuesta: `Hay ${lista.length} ${lista.length === 1 ? "reparaci\xF3n" : "reparaciones"} abierta${lista.length === 1 ? "" : "s"}${/incidencia/i.test(pregunta) ? " (incidencias de equipo activas)" : ""}, en ${equiposCon} equipo${equiposCon === 1 ? "" : "s"}:
+          respuesta: `Hay ${lista.length} ${lista.length === 1 ? "reparaci\xF3n" : "reparaciones"} abierta${lista.length === 1 ? "" : "s"}${deQuien}${/incidencia/i.test(pregunta) ? " (incidencias de equipo activas)" : ""}, en ${equiposCon} equipo${equiposCon === 1 ? "" : "s"}:
 ${lineas.join("\n")}${mas}${(() => {
             const n = lista.filter((f) => f.estado === "abierta").length;
             return n === lista.length ? "" : `
@@ -261000,7 +262125,8 @@ No he podido: ${mal.join("; ")}` : ""}`;
         if (!CAT.permitidaPara(ctx.ses.rol, accion.id, parametros)) return fila(pregunta, { respuesta: NO_PUEDE });
         if (!CAT.licenciaPermite(contratoDe(ctx), accion.id, parametros)) return fila(pregunta, { respuesta: SIN_LICENCIA });
         if (!ctx.llamar && !["irA", "formulario", "abrirNcr", "abrirReparacion", "abrirPlano"].includes(accion.id)) return fila(pregunta, { respuesta: "Esto no lo puedo hacer desde aqu\xED." });
-        return fn(ctx, { id: accion.id, parametros }, pregunta);
+        const confirmado = ctx.confirmado === true || def.escribe && !CAT.pideConfirmacion(accion.id);
+        return fn({ ...ctx, confirmado }, { id: accion.id, parametros }, pregunta);
       }
       module.exports = { ejecutar, EJECUTA, NO_PUEDE, SIN_LICENCIA, contratoDe };
     }
@@ -261267,6 +262393,2060 @@ Si es una PREGUNTA (qu\xE9, cu\xE1ntos, c\xF3mo va, por qu\xE9\u2026) y ninguna 
     }
   });
 
+  // electron/data/certSubcontratas.js
+  var require_certSubcontratas = __commonJS({
+    "electron/data/certSubcontratas.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var { puede } = require_roles();
+      var { nuevoId } = require_repositorio();
+      var centimos = (v) => Math.round((Number(v) || 0) * 100);
+      var REDONDEO = 0.05;
+      var casi = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) <= REDONDEO + 1e-9;
+      var num = (v) => v === null || v === void 0 || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
+      var suma = (lineas, campo) => centimos(lineas.reduce((s, l) => s + (Number(l[campo]) || 0), 0)) / 100;
+      function contrastar(doc) {
+        const lineas = Array.isArray(doc && doc.lineas) ? doc.lineas : [];
+        const t = doc && doc.totales || {};
+        const motivos = [];
+        if (!/^\d{4}-\d{2}$/.test(doc && doc.periodo || "")) motivos.push("Falta el mes (AAAA-MM).");
+        if (!lineas.length) motivos.push("El documento no trae l\xEDneas.");
+        if (num(t.mes) === null) motivos.push("El documento no trae el total del mes.");
+        const cargado = { mes: suma(lineas, "importeMes"), origen: suma(lineas, "importeOrigen"), anterior: suma(lineas, "importeAnterior") };
+        for (const [campo, nombre] of [["mes", "del mes"], ["origen", "a origen"], ["anterior", "anterior"]]) {
+          if (num(t[campo]) !== null && !casi(cargado[campo], t[campo])) {
+            motivos.push(`El total ${nombre} no cuadra: documento ${Number(t[campo]).toFixed(2)}, l\xEDneas ${cargado[campo].toFixed(2)}.`);
+          }
+        }
+        if (num(t.origen) !== null && num(t.anterior) !== null && num(t.mes) !== null && !casi(t.origen - t.anterior, t.mes)) {
+          motivos.push(`A origen \u2212 anterior (${(t.origen - t.anterior).toFixed(2)}) no es el total del mes (${Number(t.mes).toFixed(2)}).`);
+        }
+        return { ok: !motivos.length, motivos, cargado };
+      }
+      function importar(repo, sesion, obraId, docs, { simular = false } = {}) {
+        if (!puede(sesion.rol, "certificaciones", "editar")) return { ok: false, error: "Sin permiso para cargar certificaciones." };
+        const db = repo.db;
+        if (!obraId || !db.prepare("SELECT 1 FROM obras WHERE id = ?").get(obraId)) return { ok: false, error: "No existe la obra." };
+        const hayProveedor = db.prepare("SELECT 1 FROM proveedores WHERE id = ?");
+        const quitar = db.prepare("DELETE FROM certSubcontratas WHERE obraId = ? AND proveedorId = ? AND lote = ? AND periodo = ?");
+        const cabecera = db.prepare(`INSERT INTO certSubcontratas (id, obraId, proveedorId, lote, numero, periodo, fecha, estado, retencion, iva, descuento,
+      importeMes, importeOrigen, importeAnterior, documento, origenDoc, notas, creadoPor, creadoEn, modificadoEn)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+        const linea = db.prepare(`INSERT INTO lineasCertSubcontrata (id, certSubcontrataId, obraId, orden, capitulo, codigo, resumen, unidad, precio,
+      cantidadAnterior, cantidadMes, aOrigen, importeAnterior, importeMes, importeOrigen, fueraPedido, cantidadPresupuesto)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+        const ahora = (/* @__PURE__ */ new Date()).toISOString();
+        const resultado = [];
+        db.exec("BEGIN");
+        try {
+          for (const doc of Array.isArray(docs) ? docs : []) {
+            const c = contrastar(doc);
+            if (c.ok && !hayProveedor.get(doc.proveedorId || "")) {
+              c.ok = false;
+              c.motivos.push("No existe la subcontrata en el cat\xE1logo.");
+            }
+            const t = doc.totales || {};
+            const fila = {
+              proveedorId: doc.proveedorId,
+              lote: doc.lote || "",
+              periodo: doc.periodo,
+              documento: doc.documento || "",
+              totalDocumento: num(t.mes),
+              totalCargado: c.cargado.mes,
+              origenDocumento: num(t.origen),
+              origenCargado: c.cargado.origen,
+              anteriorDocumento: num(t.anterior),
+              anteriorCargado: c.cargado.anterior,
+              lineas: (doc.lineas || []).length,
+              ok: c.ok,
+              motivos: c.motivos
+            };
+            resultado.push(fila);
+            if (!c.ok || simular) continue;
+            quitar.run(obraId, doc.proveedorId, fila.lote, doc.periodo);
+            const id = nuevoId();
+            cabecera.run(
+              id,
+              obraId,
+              doc.proveedorId,
+              fila.lote,
+              num(doc.numero),
+              doc.periodo,
+              doc.fecha || null,
+              "emitida",
+              num(doc.retencion),
+              num(doc.iva),
+              num(doc.descuento),
+              centimos(t.mes) / 100,
+              num(t.origen),
+              num(t.anterior),
+              fila.documento,
+              doc.origenDoc || null,
+              doc.notas || null,
+              sesion.personaId || null,
+              ahora,
+              ahora
+            );
+            doc.lineas.forEach((l, i) => linea.run(
+              nuevoId(),
+              id,
+              obraId,
+              i,
+              l.capitulo || null,
+              l.codigo || null,
+              l.resumen || null,
+              l.unidad || null,
+              num(l.precio),
+              num(l.cantidadAnterior),
+              num(l.cantidadMes),
+              num(l.aOrigen),
+              num(l.importeAnterior),
+              Number(l.importeMes) || 0,
+              num(l.importeOrigen),
+              l.fueraPedido ? 1 : 0,
+              num(l.cantidadPresupuesto)
+            ));
+          }
+          db.exec("COMMIT");
+        } catch (e) {
+          db.exec("ROLLBACK");
+          return { ok: false, error: e.message };
+        }
+        return { ok: true, simulado: Boolean(simular), cargadas: resultado.filter((r) => r.ok).length, rechazadas: resultado.filter((r) => !r.ok).length, resultado };
+      }
+      function obrasVisibles(repo, sesion, ids) {
+        return ids.filter((id) => {
+          try {
+            return Boolean(repo.leer("obras", sesion, id));
+          } catch {
+            return false;
+          }
+        });
+      }
+      function deProveedor(repo, sesion, proveedorId) {
+        if (!puede(sesion.rol, "certificaciones", "ver")) return { error: "Sin permiso para ver certificaciones." };
+        const todas = repo.db.prepare(`SELECT c.*, o.nombre AS obraNombre,
+      (SELECT COALESCE(SUM(l.importeMes), 0) FROM lineasCertSubcontrata l WHERE l.certSubcontrataId = c.id AND l.fueraPedido = 1) AS importeFueraPedido
+    FROM certSubcontratas c JOIN obras o ON o.id = c.obraId
+    WHERE c.proveedorId = ? ORDER BY c.obraId, c.lote, c.periodo`).all(proveedorId || "");
+        const veo = new Set(obrasVisibles(repo, sesion, [...new Set(todas.map((c) => c.obraId))]));
+        const previo = /* @__PURE__ */ new Map();
+        for (const c of todas) {
+          const clave = `${c.obraId}|${c.lote}`;
+          if (c.importeOrigen === null) {
+            c.origenCalculado = true;
+            c.importeAnterior = previo.get(clave) || 0;
+            c.importeOrigen = Math.round((c.importeAnterior + c.importeMes) * 100) / 100;
+          }
+          previo.set(clave, c.importeOrigen);
+        }
+        const lineas = repo.db.prepare(`SELECT l.certSubcontrataId, l.codigo, l.resumen, l.importeMes FROM lineasCertSubcontrata l
+    JOIN certSubcontratas c ON c.id = l.certSubcontrataId WHERE c.proveedorId = ? AND l.importeMes <> 0`).all(proveedorId || "");
+        const dobles = posiblesDobles(todas, lineas);
+        for (const c of todas) if (dobles.has(c.id)) c.posibleDoble = dobles.get(c.id);
+        return { certificaciones: todas.filter((c) => veo.has(c.obraId)) };
+      }
+      var MESES_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+      var mesEs = (p) => `${MESES_ES[Number(p.slice(5)) - 1]} ${p.slice(0, 4)}`;
+      var eur = (v) => `${new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true }).format(v)} \u20AC`;
+      function posiblesDobles(certs, lineas) {
+        const avisos = /* @__PURE__ */ new Map();
+        const poner = (id, t) => avisos.set(id, [...avisos.get(id) || [], t]);
+        const clave = (l) => `${l.codigo || ""}|${l.resumen || ""}|${centimos(l.importeMes)}`;
+        for (const a of certs) {
+          for (const b of certs) {
+            if (a === b || a.obraId !== b.obraId) continue;
+            const donde = `${mesEs(b.periodo)}${b.lote !== a.lote ? ` (${b.lote})` : ""}`;
+            if (centimos(a.importeMes) && centimos(a.importeMes) === centimos(b.importeMes)) poner(a.id, `mismo importe del mes (${eur(a.importeMes)}) que ${donde}`);
+            const deB = new Set(lineas.filter((l) => l.certSubcontrataId === b.id).map(clave));
+            const iguales = lineas.filter((l) => l.certSubcontrataId === a.id && deB.has(clave(l)));
+            if (iguales.length) poner(a.id, `${iguales.length} l\xEDnea(s) con la misma partida e importe que ${donde} (${eur(iguales.reduce((s, l) => s + l.importeMes, 0))})`);
+          }
+        }
+        return new Map([...avisos].map(([id, l]) => [id, `Posible cobro doble: ${l.join("; ")}. Revisarlo; no resta nada.`]));
+      }
+      function abrir(repo, sesion, id) {
+        if (!puede(sesion.rol, "certificaciones", "ver")) return { error: "Sin permiso para ver certificaciones." };
+        const c = repo.db.prepare(`SELECT c.*, o.nombre AS obraNombre, p.nombre AS proveedorNombre FROM certSubcontratas c
+    JOIN obras o ON o.id = c.obraId JOIN proveedores p ON p.id = c.proveedorId WHERE c.id = ?`).get(id || "");
+        if (!c || !obrasVisibles(repo, sesion, [c.obraId]).length) return { error: "No existe la certificaci\xF3n." };
+        const lineas = repo.db.prepare("SELECT * FROM lineasCertSubcontrata WHERE certSubcontrataId = ? ORDER BY orden").all(c.id);
+        return { certificacion: c, lineas };
+      }
+      module.exports = { contrastar, importar, deProveedor, abrir, posiblesDobles };
+    }
+  });
+
+  // electron/data/iarvisCertSub.js
+  var require_iarvisCertSub = __commonJS({
+    "electron/data/iarvisCertSub.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var fs = require_fs();
+      var { campoVetado } = require_roles();
+      var { normal } = require_catalogo3();
+      var { hoyLocal } = require_fecha();
+      var CS = require_certSubcontratas();
+      var CI = require_certIndustriales2();
+      var E = require_entradaCertIndustriales();
+      var { SEGUIMIENTOS, aprobada } = require_certIndustriales();
+      var SIN_DINERO = "Tu puesto no ve los importes de las subcontratas, as\xED que yo tampoco te los puedo decir.";
+      var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+      var eur = (n) => `${Number(n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} \u20AC`;
+      var nombreMes = (p) => `${MESES[Number(p.slice(5, 7)) - 1]} de ${p.slice(0, 4)}`;
+      function periodoDe(texto, hoy = hoyLocal()) {
+        const t = normal(texto || "");
+        const iso = t.match(/\b(\d{4})-(\d{2})\b/);
+        if (iso) return `${iso[1]}-${iso[2]}`;
+        const i = MESES.findIndex((m) => new RegExp(`\\b${m}\\b`).test(t));
+        if (i < 0) return null;
+        const anio = t.match(/\b(20\d{2})\b/);
+        const mm = String(i + 1).padStart(2, "0");
+        if (anio) return `${anio[1]}-${mm}`;
+        const y = Number(hoy.slice(0, 4));
+        return `${i + 1 > Number(hoy.slice(5, 7)) ? y - 1 : y}-${mm}`;
+      }
+      function proveedoresDe(repo, texto) {
+        const q = normal(texto || "").replace(/\b(la|el|subcontrata|empresa)\b/g, " ").trim();
+        const todos = repo.db.prepare("SELECT id, nombre FROM proveedores").all();
+        if (!q) return todos;
+        return todos.filter((p) => normal(p.nombre).includes(q));
+      }
+      function ver(repo, ses, { obraId, proveedor, mes }) {
+        if (campoVetado(ses.rol, "precioProveedor")) return SIN_DINERO;
+        const provs = proveedoresDe(repo, proveedor);
+        if (!proveedor || !provs.length) return `No encuentro la subcontrata \xAB${proveedor || ""}\xBB.`;
+        const periodo = periodoDe(mes);
+        const ids = new Set(provs.map((p) => p.id));
+        const partes = [];
+        for (const p of provs) {
+          const r = CS.deProveedor(repo, ses, p.id);
+          if (r.error) return r.error;
+          let certs = r.certificaciones.filter((c) => c.obraId === obraId);
+          if (periodo) certs = certs.filter((c) => c.periodo === periodo);
+          else certs = [...new Map(certs.map((c) => [c.lote, c])).values()];
+          for (const c of certs) {
+            const { lineas = [] } = CS.abrir(repo, ses, c.id);
+            const delMes = lineas.filter((l) => Number(l.importeMes));
+            const filas = delMes.slice(0, 15).map((l) => `- ${l.codigo || "s/c"} ${String(l.resumen || "").slice(0, 60)}: ${l.cantidadMes ?? ""} ${l.unidad || ""} \u2192 ${eur(l.importeMes)}${l.fueraPedido ? " (fuera de pedido)" : ""}`);
+            if (delMes.length > filas.length) filas.push(`- y ${delMes.length - filas.length} l\xEDneas m\xE1s`);
+            partes.push(`**${p.nombre} \xB7 ${c.lote || "sin lote"} \xB7 ${nombreMes(c.periodo)}** (n\xBA ${c.numero ?? "\u2014"}): mes ${eur(c.importeMes)}, a origen ${eur(c.importeOrigen)}${c.origenCalculado ? " (calculado encadenando meses)" : ""}, ${lineas.length} l\xEDneas.
+${filas.join("\n")}`);
+          }
+        }
+        if (!partes.length) partes.push(`No hay certificaciones de ${provs.map((p) => p.nombre).join(", ")}${periodo ? ` en ${nombreMes(periodo)}` : ""} en esta obra.`);
+        const pendiente = [];
+        const pa = CI.panel(repo, ses, obraId, periodo);
+        for (const ind of pa && pa.industriales || []) {
+          if (!ids.has(ind.proveedor.id)) continue;
+          for (const h of ind.hojas) {
+            if (!h.cert) continue;
+            if (h.cert.estado !== "emitida") pendiente.push(`- ${ind.proveedor.nombre} \xB7 ${h.pedido.codigo}: hoja de ${nombreMes(h.cert.periodo)} sin emitir (${eur(h.totales.mes)} el mes).`);
+            else if (!aprobada(h.cert.seguimiento)) pendiente.push(`- ${ind.proveedor.nombre} \xB7 ${h.pedido.codigo}: emitida y sin aprobar (${(SEGUIMIENTOS[h.cert.seguimiento] || {}).texto || "sin seguimiento"}).`);
+          }
+        }
+        const en = E.listar(repo, ses, obraId);
+        for (const x of en.ok && en.propuestas || []) {
+          if (x.proveedor && ids.has(x.proveedor.id) && (!periodo || x.periodo === periodo)) pendiente.push(`- ${x.proveedor.nombre}: \xAB${x.nombre}\xBB por validar (${x.periodo || "sin mes"}${x.mes != null ? `, ${eur(x.mes)}` : ""}).`);
+        }
+        return `${partes.join("\n\n")}
+
+**Falta por validar:** ${pendiente.length ? `
+${pendiente.join("\n")}` : "nada."}`;
+      }
+      function consumoPedido(repo, ses, { obraId, proveedor, mes }) {
+        if (campoVetado(ses.rol, "precioProveedor")) return SIN_DINERO;
+        const pa = CI.panel(repo, ses, obraId, periodoDe(mes));
+        if (!pa) return "No encuentro la obra.";
+        if (!pa.ok) return pa.error;
+        const ids = proveedor ? new Set(proveedoresDe(repo, proveedor).map((p) => p.id)) : null;
+        const filas = [];
+        for (const ind of pa.industriales) {
+          if (ids && !ids.has(ind.proveedor.id)) continue;
+          for (const x of ind.resumen.pedidos) {
+            if (!x.contratado && !x.origen) continue;
+            filas.push(`| ${ind.proveedor.nombre} | ${x.codigo} ${String(x.titulo || "").slice(0, 50)} | ${eur(x.contratado)} | ${eur(x.origen)} | ${x.pctOrigen ?? "\u2014"} % | ${eur(x.pendiente)} |`);
+          }
+        }
+        if (!filas.length) return `No hay pedidos certificados${proveedor ? ` de \xAB${proveedor}\xBB` : ""} en esta obra.`;
+        return `**Certificado frente al pedido (a origen hasta ${nombreMes(pa.periodo)})**
+
+| Subcontrata | Pedido | Pedido \u20AC | Certificado a origen | % | Queda |
+|---|---|---|---|---|---|
+${filas.join("\n")}`;
+      }
+      function cargar(repo, ses, { obraId, ruta }) {
+        if (campoVetado(ses.rol, "precioProveedor")) return SIN_DINERO;
+        if (!/\.json$/i.test(String(ruta || ""))) return "Dime la ruta del JSON de la certificaci\xF3n ya le\xEDda (.json).";
+        let docs;
+        try {
+          const d = JSON.parse(fs.readFileSync(ruta, "utf8"));
+          docs = Array.isArray(d) ? d : [d];
+        } catch (e) {
+          return `No puedo leer ${ruta}: ${e.message}`;
+        }
+        const cuenta = repo.db.prepare("SELECT COUNT(*) AS n, SUM(importeMes) AS mes, MAX(importeOrigen) AS origen FROM certSubcontratas WHERE obraId = ? AND proveedorId = ? AND lote = ? AND periodo = ?");
+        const antes = docs.map((d) => cuenta.get(obraId, d.proveedorId || "", d.lote || "", d.periodo || "").n);
+        const r = CS.importar(repo, ses, obraId, docs);
+        if (!r.ok) return r.error;
+        return r.resultado.map((x, i) => {
+          const que = `${x.documento || "La certificaci\xF3n"} (${x.lote || "sin lote"}, ${x.periodo})`;
+          if (!x.ok) return `No cargo ${que}: ${x.motivos.join(" ")}`;
+          const ya = cuenta.get(obraId, x.proveedorId, x.lote, x.periodo);
+          return `Cargada ${que}: mes ${eur(ya.mes)} (documento ${eur(x.totalDocumento)})${x.origenDocumento != null ? `, a origen ${eur(ya.origen)}` : ""}, ${x.lineas} l\xEDneas. Certificaciones de ese mes: antes ${antes[i]}, ahora ${ya.n}.`;
+        }).join("\n");
+      }
+      function equivalencia(repo, ses, { obraId, proveedor, codigoSub, partida, descripcion }) {
+        const provs = proveedoresDe(repo, proveedor);
+        if (!proveedor || provs.length !== 1) return provs.length > 1 ? `Hay varias subcontratas con \xAB${proveedor}\xBB: ${provs.map((p) => p.nombre).join(", ")}. \xBFCu\xE1l?` : `No encuentro la subcontrata \xAB${proveedor || ""}\xBB.`;
+        const r = CI.guardarEquivalencia(repo, ses, obraId, { proveedorId: provs[0].id, codigoSub, partida, descripcion });
+        if (!r.ok) return r.error;
+        const e = CI.equivalencias(repo, ses, obraId, provs[0].id).find((x) => x.id === r.id);
+        return e ? `Hecho: la ${e.codigoSub} de ${provs[0].nombre} es nuestra partida ${e.partida}.` : "No he podido releer la equivalencia guardada.";
+      }
+      module.exports = { ver, consumoPedido, cargar, equivalencia, periodoDe };
+    }
+  });
+
+  // shared/correo/clasificar.js
+  var require_clasificar = __commonJS({
+    "shared/correo/clasificar.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function() {
+        const DOMINIOS_GRATUITOS = /* @__PURE__ */ new Set([
+          "gmail.com",
+          "googlemail.com",
+          "hotmail.com",
+          "hotmail.es",
+          "outlook.com",
+          "outlook.es",
+          "live.com",
+          "live.es",
+          "msn.com",
+          "yahoo.com",
+          "yahoo.es",
+          "icloud.com",
+          "me.com",
+          "mac.com",
+          "aol.com",
+          "gmx.com",
+          "gmx.es",
+          "protonmail.com",
+          "proton.me",
+          "telefonica.net",
+          "movistar.es",
+          "orange.es",
+          "vodafone.es"
+        ]);
+        const llano = (v) => String(v ?? "").trim();
+        const normal = (v) => llano(v).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ");
+        const direccion = (v) => {
+          const m = llano(v).match(/[^\s<>"'(),;:]+@[^\s<>"'(),;:]+\.[a-z]{2,}/i);
+          return m ? m[0].toLowerCase() : "";
+        };
+        const dominio = (email) => direccion(email).split("@")[1] || "";
+        const escaparRegex = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        function codigosPedido(texto) {
+          const vistos = /* @__PURE__ */ new Set();
+          const re = /PED[\s_-]*0*(\d{1,6})(?!\d)/gi;
+          let m;
+          while (m = re.exec(llano(texto))) vistos.add(`PED-${String(Number(m[1])).padStart(4, "0")}`);
+          return [...vistos];
+        }
+        function citaCodigo(texto, codigo) {
+          const c = llano(codigo);
+          if (c.length < 3) return false;
+          return new RegExp(`(^|[^a-z0-9])${escaparRegex(normal(c))}(?![a-z0-9])`, "i").test(normal(texto));
+        }
+        function citaNombre(texto, nombre) {
+          const n = normal(nombre);
+          if (n.length < 6) return false;
+          return new RegExp(`(^|[^a-z0-9])${escaparRegex(n)}(?![a-z0-9])`).test(normal(texto));
+        }
+        function proveedorDe(remitente, proveedores = []) {
+          const de = direccion(remitente);
+          if (!de) return null;
+          const correosDe = (p) => llano(p.email).split(/[;,\s]+/).map(direccion).filter(Boolean);
+          const exacto = proveedores.find((p) => correosDe(p).includes(de));
+          if (exacto) return { proveedor: exacto, por: "direccion" };
+          const dom = dominio(de);
+          if (!dom || DOMINIOS_GRATUITOS.has(dom)) return null;
+          const mismos = proveedores.filter((p) => correosDe(p).some((e) => dominio(e) === dom));
+          return mismos.length === 1 ? { proveedor: mismos[0], por: "dominio" } : null;
+        }
+        function clasificar(correo = {}, catalogo = {}) {
+          const obras = catalogo.obras || [];
+          const pedidos = catalogo.pedidos || [];
+          const proveedores = catalogo.proveedores || [];
+          const asunto = llano(correo.asunto);
+          const texto = `${asunto}
+${llano(correo.vista)}`;
+          const obraPorId = new Map(obras.map((o) => [o.id, o]));
+          const motivos = [];
+          let obraId = null;
+          let pedidoId = null;
+          let proveedorId = null;
+          let seguridad = null;
+          const citadas = obras.filter((o) => citaCodigo(asunto, o.codigo));
+          const porNombre = citadas.length ? [] : obras.filter((o) => citaNombre(asunto, o.nombre));
+          for (const codigo of codigosPedido(texto)) {
+            let candidatos = pedidos.filter((p) => llano(p.codigo).toUpperCase() === codigo);
+            if (candidatos.length > 1 && citadas.length) candidatos = candidatos.filter((p) => citadas.some((o) => o.id === p.obraId));
+            if (candidatos.length === 1) {
+              const p = candidatos[0];
+              pedidoId = p.id;
+              obraId = p.obraId;
+              seguridad = "alta";
+              if (p.proveedorId) proveedorId = p.proveedorId;
+              const o = obraPorId.get(p.obraId);
+              motivos.push(`Cita el pedido ${codigo}${o ? ` de la obra ${o.codigo}` : ""}`);
+              break;
+            }
+            if (candidatos.length > 1) motivos.push(`Cita ${codigo}, que existe en ${candidatos.length} obras: elige cu\xE1l`);
+          }
+          const prov = proveedorDe(correo.de, proveedores);
+          if (prov) {
+            if (!proveedorId) proveedorId = prov.proveedor.id;
+            if (proveedorId === prov.proveedor.id) {
+              motivos.push(prov.por === "direccion" ? `Lo manda ${direccion(correo.de)}, que es ${prov.proveedor.nombre}` : `Lo manda alguien de @${dominio(correo.de)}, el dominio de ${prov.proveedor.nombre}`);
+            }
+          }
+          if (!obraId) {
+            const unica = citadas.length === 1 ? citadas[0] : !citadas.length && porNombre.length === 1 ? porNombre[0] : null;
+            if (unica) {
+              obraId = unica.id;
+              seguridad = citadas.length ? "alta" : "media";
+              motivos.push(citadas.length ? `El asunto cita la obra ${unica.codigo}` : `El asunto nombra la obra ${unica.nombre}`);
+            } else if (citadas.length > 1) motivos.push(`El asunto cita ${citadas.length} obras: elige cu\xE1l`);
+          }
+          if (proveedorId && !pedidoId) {
+            const abiertos = pedidos.filter((p) => p.proveedorId === proveedorId && p.abierto !== false && (!obraId || p.obraId === obraId));
+            const obrasSuyas = [...new Set(abiertos.map((p) => p.obraId))];
+            if (!obraId && obrasSuyas.length === 1) {
+              obraId = obrasSuyas[0];
+              seguridad = "baja";
+              const o = obraPorId.get(obraId);
+              motivos.push(`Es la \xFAnica obra con pedidos abiertos a este proveedor${o ? ` (${o.codigo})` : ""}`);
+            }
+            if (obraId && abiertos.length === 1 && abiertos[0].obraId === obraId) {
+              pedidoId = abiertos[0].id;
+              motivos.push(`Su \xFAnico pedido abierto en la obra es ${abiertos[0].codigo}`);
+              if (!seguridad) seguridad = "baja";
+            }
+          }
+          if (!seguridad && obraId) seguridad = "baja";
+          return { obraId, pedidoId, proveedorId, seguridad, motivos };
+        }
+        function nombreArchivo(correo = {}, extension = ".eml") {
+          const limpio = (t) => llano(t).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim();
+          const dia = llano(correo.fecha).slice(0, 10) || "sin fecha";
+          const quien = limpio(correo.deNombre || direccion(correo.de) || "sin remitente").slice(0, 40);
+          const que = limpio(correo.asunto || "sin asunto");
+          const base = `${dia} ${quien} - ${que}`.slice(0, 120).trim();
+          const ext = /^\.(eml|msg)$/i.test(extension) ? extension.toLowerCase() : ".eml";
+          return `${base}${ext}`;
+        }
+        function normalizar(lista) {
+          const fechaIso = (v) => {
+            if (v == null || v === "") return null;
+            const d = new Date(v);
+            return Number.isNaN(d.getTime()) ? null : d.toISOString();
+          };
+          return (Array.isArray(lista) ? lista : []).filter((c) => c && llano(c.id)).map((c) => {
+            const deTexto = llano(c.de);
+            const nombre = llano(c.deNombre) || llano(deTexto.replace(/<[^>]*>/g, "").replace(/"/g, "")) || "";
+            return {
+              id: llano(c.id).slice(0, 400),
+              idMensaje: llano(c.idMensaje).slice(0, 400) || null,
+              asunto: llano(c.asunto).slice(0, 500),
+              de: direccion(deTexto) || deTexto.slice(0, 200),
+              deNombre: nombre && nombre !== direccion(deTexto) ? nombre.slice(0, 200) : "",
+              fecha: fechaIso(c.fecha),
+              vista: llano(c.vista).replace(/\s+/g, " ").slice(0, 400),
+              adjuntos: (Array.isArray(c.adjuntos) ? c.adjuntos : []).map((a) => llano(a).slice(0, 200)).filter(Boolean).slice(0, 30),
+              leido: c.leido === void 0 ? null : Boolean(c.leido)
+            };
+          }).sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+        }
+        const API = { clasificar, proveedorDe, codigosPedido, citaCodigo, citaNombre, nombreArchivo, normalizar, direccion, DOMINIOS_GRATUITOS };
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.CORREO_CLASIFICAR = API;
+      })();
+    }
+  });
+
+  // shared/reclamaciones/riesgoSubcontrata.js
+  var require_riesgoSubcontrata = __commonJS({
+    "shared/reclamaciones/riesgoSubcontrata.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function() {
+        const HC = () => require_hilosCorreo();
+        const CL = () => typeof window !== "undefined" && window.CORREO_CLASIFICAR ? window.CORREO_CLASIFICAR : require_clasificar();
+        const llano = (v) => String(v ?? "").trim();
+        const normal = (v) => llano(v).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ");
+        const soloFecha = (v) => llano(v) ? llano(v).slice(0, 10) : null;
+        const TEMAS = {
+          adicionales: { nombre: "Trabajos adicionales u \xF3rdenes sin pedido" },
+          plazo: { nombre: "Retrasos, esperas y aceleraciones" },
+          economico: { nombre: "Mediciones, precios, retenciones y pagos" },
+          general: { nombre: "Aviso de reclamaci\xF3n sin tema claro" }
+        };
+        const SENALES = [
+          /* ── Formales: avisan de que viene un claim ── */
+          { clave: "avisoReclamacion", grupo: "aviso", tema: null, nombre: "Aviso de reclamaci\xF3n", peso: 5, fuerte: true, patrones: [
+            /reclamacion formal/,
+            /(?:presentaremos|presentar|interpondremos|cursaremos|procederemos a presentar) (?:una |la )?reclamacion/,
+            /procederemos a reclamar/,
+            /(?:vamos a|nos vemos obligados a|procederemos a) reclamar/,
+            /reclamar(?:emos)? (?:los|el|las) (?:costes?|sobrecostes?|danos|perjuicios|importes?|horas|dias)/,
+            /danos y perjuicios/,
+            /acciones legales/,
+            /via judicial/,
+            /(?:nuestros|los) (?:abogados|servicios juridicos|asesores legales)/,
+            /notice of claim/,
+            /formal claim/,
+            /(?:we (?:will|shall|hereby) )claim/,
+            /intention to claim/,
+            /submit (?:a |our )claim/,
+            /legal action/,
+            /our (?:lawyers|legal (?:team|department|advisors))/
+          ] },
+          { clave: "fehaciente", grupo: "fehaciente", tema: null, nombre: "Notificaci\xF3n fehaciente", peso: 5, fuerte: true, patrones: [
+            /burofax/,
+            /(?:notificacion|requerimiento|comunicacion) fehaciente/,
+            /(?:medio|forma) fehaciente/,
+            /acta notarial/,
+            /requerimiento notarial/,
+            /por (?:medio de )?la presente (?:le |les |os )?(?:notificamos|requerimos|comunicamos formalmente)/,
+            /carta certificada/,
+            /formal notice/,
+            /notice of delay/,
+            /(?:we )?hereby (?:notify|give notice)/
+          ] },
+          { clave: "reserva", grupo: "reserva", tema: null, nombre: "Reserva de derechos", peso: 3, patrones: [
+            /nos reservamos (?:el|los|todos? (?:los|nuestros)|cualquier|nuestro) (?:derechos?|acciones?|reclamacion)/,
+            /reservamos (?:nuestros|todos (?:los|nuestros)) derechos/,
+            /(?:con|bajo) (?:expresa )?reserva de (?:derechos|acciones|reclamar)/,
+            /bajo protesta/,
+            /without prejudice/,
+            /reserv(?:e|ing) (?:our|all|the) (?:rights?|right to claim)/,
+            /under protest/
+          ] },
+          { clave: "sinPerjuicio", grupo: "reserva", tema: null, nombre: "\xABSin perjuicio de\xBB reclamar", peso: 2, patrones: [
+            /sin perjuicio de (?:reclamar|las? (?:reclamaciones?|acciones?|derechos?)|los derechos|nuestros derechos|lo que)/
+          ] },
+          { clave: "plazoNotificacion", grupo: "plazoNotificacion", tema: null, nombre: "Plazo contractual de notificaci\xF3n", peso: 2, patrones: [
+            /dentro del plazo (?:contractual|de notificacion|establecido|previsto en el contrato)/,
+            /(?:segun|conforme a|de acuerdo con) (?:la )?clausula \d/,
+            /clausula \d+(?:\.\d+)? del (?:contrato|pedido)/,
+            /plazo de (?:preaviso|notificacion)/,
+            /within (?:the )?(?:\d+|contractual) days? (?:of|from)/,
+            /contractual (?:notice|period|deadline)/,
+            /(?:as per|in accordance with) clause \d/
+          ] },
+          /* ── Adicionales: lo que harían fuera del pedido ── */
+          { clave: "trabajoAdicional", grupo: "adicionales", tema: "adicionales", nombre: "Trabajos adicionales", peso: 3, patrones: [
+            /trabajos? (?:adicional|extra)/,
+            /(?:partidas?|unidades) (?:adicional|extra|nuevas? no)/,
+            /additional works?/,
+            /extra works?/,
+            /variation (?:works?|request)/
+          ] },
+          { clave: "fueraAlcance", grupo: "adicionales", tema: "adicionales", nombre: "Fuera de alcance o de contrato", peso: 3, patrones: [
+            /fuera de (?:nuestro |del )?(?:alcance|contrato|pedido|presupuesto)/,
+            /no (?:esta|estan|estaba|estaban) (?:incluid|contemplad|previst)[oa]s? en (?:el|nuestro|su|vuestro) (?:contrato|pedido|alcance|presupuesto|oferta)/,
+            /no (?:incluid|contemplad|previst)[oa]s? en (?:el|nuestro|su|vuestro) (?:contrato|pedido|alcance|presupuesto|oferta)/,
+            /out of (?:our |the )?scope/,
+            /not (?:included|foreseen|covered) in (?:our|the|your) (?:scope|contract|order|offer|quotation)/
+          ] },
+          { clave: "sinOrdenCambio", grupo: "adicionales", tema: "adicionales", nombre: "Sin orden de cambio o sin pedido", peso: 3, patrones: [
+            /sin (?:orden de cambio|pedido|oc\b|orden escrita|autorizacion escrita)/,
+            /(?:pendiente|a la espera) de (?:la |una )?(?:orden de cambio|ampliacion de pedido|pedido)/,
+            /without (?:a )?(?:variation order|change order|written instruction|purchase order)/,
+            /no (?:variation|change) order/
+          ] },
+          { clave: "ordenVerbal", grupo: "adicionales", tema: "adicionales", nombre: "Orden verbal", peso: 3, patrones: [
+            /orden(?:es)? verbal/,
+            /(?:verbalmente|de palabra)/,
+            /por indicacion (?:verbal )?de (?:vuestro|su|el|la) (?:jefe|encargad|tecnic|responsable|director)/,
+            /verbal (?:instruction|order|request)/,
+            /instructed (?:us )?(?:verbally|on site)/
+          ] },
+          /* ── Plazo: retrasos que nos atribuyen, esperas y aceleraciones ── */
+          { clave: "faltaFrente", grupo: "retrasoNuestro", tema: "plazo", nombre: "Falta de frente o de acceso", peso: 3, patrones: [
+            /falta de (?:frente|tajo|acceso|zona)/,
+            /sin (?:frente|tajo) (?:de trabajo|disponible|liberado)?/,
+            /(?:frente|tajo|zona) (?:de trabajo )?no (?:disponible|liberad|preparad)/,
+            /no (?:nos )?(?:habeis|han|ha) (?:liberado|entregado|dado acceso|preparado)/,
+            /sin acceso a/,
+            /no (?:tenemos|hay) acceso/,
+            /no access/,
+            /(?:area|zone|front) (?:is |was )?not (?:available|ready|released)/,
+            /access (?:was |is )?(?:denied|not (?:provided|given))/
+          ] },
+          { clave: "planosTarde", grupo: "retrasoNuestro", tema: "plazo", nombre: "Planos o aprobaciones pendientes", peso: 3, patrones: [
+            /(?:a la espera|pendientes?|esperando) de (?:vuestr[oa]s?|su|sus|la|los|las) (?:planos?|aprobacion|definicion|respuesta|confirmacion|validacion|informacion)/,
+            /planos? (?:sin aprobar|no aprobados?|no (?:entregados?|recibidos?)|tarde|con retraso)/,
+            /falta de (?:definicion|planos|informacion)/,
+            /waiting for (?:your |the )?(?:drawings|approval|definition|answer|response|confirmation|information)/,
+            /late (?:drawings|approval|information)/,
+            /drawings? (?:not|still not) (?:approved|issued|received)/
+          ] },
+          { clave: "mediosNuestros", grupo: "retrasoNuestro", tema: "plazo", nombre: "Faltan medios que ponemos nosotros", peso: 2, patrones: [
+            /no nos (?:suben|subis|bajan|bajais|traen|traeis|dan|dais|facilitan|facilitais|ponen|poneis) (?:el |los |la |las )?(?:material|plataformas?|elevador|grua|andamios?|medios|montacargas)/,
+            /sin (?:plataformas?|elevador|grua|andamios?|montacargas|medios de elevacion) (?:para|desde|no)/,
+            /(?:no|still no) (?:lifting|scaffold|platform|hoist)/
+          ] },
+          { clave: "interferencias", grupo: "retrasoNuestro", tema: "plazo", nombre: "Interferencias con otros gremios", peso: 2, patrones: [
+            /interferencias?/,
+            /otros gremios/,
+            /otro gremio/,
+            /interferences?/,
+            /other trades/,
+            /clash(?:es)? with/
+          ] },
+          { clave: "noPodemos", grupo: "retrasoNuestro", tema: "plazo", nombre: "No pueden avanzar", peso: 2, patrones: [
+            /no (?:podemos|pudimos|hemos podido) (?:avanzar|continuar|trabajar|acceder|empezar|terminar|seguir)/,
+            /imposible (?:trabajar|acceder|avanzar|continuar)/,
+            /(?:we )?(?:cannot|can not|could not|are unable to) (?:proceed|continue|work|access|start|progress)/
+          ] },
+          { clave: "retrasoImputado", grupo: "retrasoNuestro", tema: "plazo", nombre: "Retraso que nos imputan", peso: 3, patrones: [
+            /retraso (?:causado|provocado|ocasionado|imputable|debido) (?:por|a) (?:vosotros|ustedes|vuestr|su |la propiedad|la direccion|cbre|la constructora)/,
+            /(?:no es|no son) (?:imputable|responsabilidad) (?:a |de )?(?:nosotros|nuestra|esta empresa)/,
+            /ampliacion de plazo/,
+            /(?:extension of time|eot)\b/,
+            /delay (?:caused by|due to) (?:you|your|the client|cbre|the main contractor)/,
+            /not (?:our|attributable to us)/
+          ] },
+          { clave: "retraso", grupo: "retrasoNuestro", tema: "plazo", nombre: "Retraso", peso: 1, patrones: [
+            /\bretras(?:o|os|ado|ada)\b/,
+            /\bdelay(?:s|ed)?\b/
+          ] },
+          { clave: "paralizacion", grupo: "paralizacion", tema: "plazo", nombre: "Paralizaci\xF3n o esperas", peso: 3, patrones: [
+            /paraliz/,
+            /(?:equipo|personal|operarios|cuadrilla|gente|brigada)s? parad[oa]s?/,
+            /parad[oa]s? (?:los trabajos|la obra|el tajo|sin poder)/,
+            /horas (?:de )?espera/,
+            /tiempo(?:s)? de espera/,
+            /suspension de (?:los )?trabajos/,
+            /stand[- ]?by/,
+            /\bidle\b/,
+            /standing time/,
+            /waiting time/,
+            /(?:work|works) (?:stoppage|stopped|suspended)/,
+            /stopped (?:the )?works?/
+          ] },
+          { clave: "aceleracion", grupo: "aceleracion", tema: "plazo", nombre: "Aceleraci\xF3n o refuerzos", peso: 3, patrones: [
+            /aceler/,
+            /refuerzo de (?:personal|equipos|medios|cuadrillas)/,
+            /turnos? (?:de noche|nocturn|adicional|extra|de fin de semana)/,
+            /horas extra/,
+            /(?:trabajar|trabajando|trabajamos) (?:el |los )?(?:fin(?:es)? de semana|sabados?|domingos?|festivos?)/,
+            /acceleration/,
+            /overtime/,
+            /night shifts?/,
+            /weekend (?:work|shift)/,
+            /additional (?:manpower|resources|crews?)/
+          ] },
+          /* ── Económico ── */
+          { clave: "medicionDiscutida", grupo: "mediciones", tema: "economico", nombre: "Medici\xF3n o certificaci\xF3n discutida", peso: 2, patrones: [
+            /no (?:estamos|estoy) (?:de acuerdo|conformes?) con (?:la|las|el|los) (?:medicion|certificacion|valoracion|liquidacion)/,
+            /(?:medicion|certificacion|valoracion)(?:es)? (?:incorrect|erron|rechazad|no conforme)/,
+            /discrepancias? (?:en|de|con) (?:la |las )?(?:medicion|certificacion|valoracion)/,
+            /diferencias? (?:en|de) (?:la |las )?(?:medicion|certificacion)/,
+            /(?:faltan?|queda|quedan) (?:unidades )?(?:por|sin) certificar/,
+            /no (?:se ha|se han|habeis|han) certificado/,
+            /disagree with (?:the |your )?(?:measurement|valuation|certificat)/,
+            /under[- ]?(?:valued|certified|measured)/,
+            /not (?:yet )?certified/
+          ] },
+          { clave: "retencionDiscutida", grupo: "retenciones", tema: "economico", nombre: "Retenci\xF3n discutida", peso: 2, patrones: [
+            /retencion(?:es)? (?:indebida|injustificada|excesiva|no pactada)/,
+            /(?:devolucion|liberacion|liberar|devolver) (?:de )?(?:la |las )?retencion/,
+            /fondo de garantia/,
+            /(?:release|return) (?:of )?(?:the |our )?retention/,
+            /retention (?:money|not (?:agreed|released))/
+          ] },
+          { clave: "penalizacionDiscutida", grupo: "penalizaciones", tema: "economico", nombre: "Penalizaci\xF3n o descuento discutido", peso: 2, patrones: [
+            /no (?:aceptamos|admitimos|estamos de acuerdo con) (?:la|el|los|las) (?:penalizacion|penalidad|descuento|cargo|repercusion|contracargo|sancion)/,
+            /penalizacion(?:es)? (?:indebida|injustificada|improcedente)/,
+            /contracargo/,
+            /back[- ]?charges?/,
+            /(?:dispute|reject|do not accept) (?:the |your )?(?:penalt|deduction|back[- ]?charge)/
+          ] },
+          { clave: "precioContradictorio", grupo: "precios", tema: "economico", nombre: "Precio contradictorio o sobrecoste", peso: 2, patrones: [
+            /precios? contradictorios?/,
+            /(?:nuevo|nuevos) precios?/,
+            /precio(?:s)? no (?:contemplad|incluid|pactad|previst)/,
+            /sobrecoste/,
+            /sobre coste/,
+            /coste(?:s)? adicional/,
+            /incremento de (?:precio|coste)/,
+            /revision de precios/,
+            /por administracion/,
+            /new rates?/,
+            /rates? not agreed/,
+            /additional costs?/,
+            /extra costs?/,
+            /cost overrun/,
+            /price increase/,
+            /daywork/
+          ] },
+          { clave: "impago", grupo: "impago", tema: "economico", nombre: "Impago o pago con retraso", peso: 2, patrones: [
+            /facturas? (?:pendientes? de (?:pago|cobro)|vencidas?|impagadas?)/,
+            /\bimpagos?\b/,
+            /no hemos recibido (?:el |ningun )?pago/,
+            /retraso en (?:el )?pago/,
+            /intereses de demora/,
+            /ley de morosidad/,
+            /\boverdue\b/,
+            /\bunpaid\b/,
+            /payment (?:delay|overdue|outstanding|not received)/,
+            /outstanding (?:invoices?|payments?)/
+          ] }
+        ];
+        const NUESTRO = {
+          ordenOAceptacion: [
+            /(?:adelante|procede[dr]?|podeis proceder|seguid|ejecutad|hacedlo|os confirmamos que (?:hagais|ejecuteis|procedais))/,
+            /(?:asumimos|reconocemos|aceptamos) (?:el|los|la|las) (?:coste|sobrecoste|adicional|retraso|precio|horas)/,
+            /go ahead/,
+            /please proceed/,
+            /you (?:can|may) proceed/,
+            /we (?:accept|acknowledge|agree)/
+          ],
+          rechazo: [
+            /no (?:aceptamos|admitimos|autorizamos|procede|reconocemos)/,
+            /rechazamos/,
+            /no (?:esta|estan) (?:aprobad|autorizad)[oa]s?/,
+            /(?:incluid|contemplad)[oa]s? en (?:vuestro|su|el) (?:pedido|contrato|alcance|precio)/,
+            /no se abonar/,
+            /not (?:accepted|approved|authori[sz]ed)/,
+            /(?:we )?(?:reject|do not accept)/,
+            /included in (?:your|the) (?:scope|order|contract|price)/
+          ]
+        };
+        const ACEPTA_SUB = [
+          /(?:estamos )?(?:de acuerdo|conformes?)(?! con (?:la|el) (?:medicion|certificacion))/,
+          /aceptamos/,
+          /damos (?:el )?(?:ok|visto bueno|conformidad)/,
+          /\bok\b (?:a|al|con)/,
+          /\bconforme\b/,
+          /\bagreed\b/,
+          /\baccepted\b/,
+          /we (?:accept|agree|confirm)/,
+          /no (?:hay|tenemos) (?:ningun )?(?:inconveniente|problema)/
+        ];
+        const dominio = (email) => llano(email).toLowerCase().split("@")[1] || "";
+        const direcciones = (v) => llano(v).split(/[;,]\s*/).map((x) => CL().direccion(x)).filter(Boolean);
+        const casaDominio = (dom, lista) => Boolean(dom) && (lista || []).some((d) => {
+          const x = llano(d).toLowerCase().replace(/^@/, "");
+          return x && (dom === x || dom.endsWith(`.${x}`));
+        });
+        function interlocutor(correo, catalogo = {}) {
+          const provs = catalogo.proveedores || [];
+          const de = CL().direccion(correo.de);
+          const domDe = dominio(de);
+          const esNuestro = casaDominio(domDe, catalogo.dominiosPropios);
+          const esCliente = casaDominio(domDe, catalogo.dominiosCliente);
+          if (!esNuestro && !esCliente) {
+            const p = CL().proveedorDe(correo.de, provs);
+            if (p) return { emisor: "subcontrata", proveedor: p.proveedor, por: p.por };
+          }
+          if (esNuestro) {
+            for (const d of [...direcciones(correo.para), ...direcciones(correo.cc)]) {
+              if (casaDominio(dominio(d), catalogo.dominiosPropios) || casaDominio(dominio(d), catalogo.dominiosCliente)) continue;
+              const p = CL().proveedorDe(d, provs);
+              if (p) return { emisor: "nosotros", proveedor: p.proveedor, por: p.por };
+            }
+            return { emisor: "nosotros", proveedor: null, por: null };
+          }
+          return { emisor: "otro", proveedor: null, por: null };
+        }
+        const PIE_LEGAL = /proteccion de datos|autoridad de control|datos personales|aviso legal|confidencial|destinatario|privacy|gdpr|rgpd|lopd|reglamento \(ue\)|unsubscribe|this (?:e-?mail|message) (?:and any|is intended|may contain)/;
+        function senalesDe(texto, catalogoSenales = SENALES) {
+          const frs = HC().frases(texto).filter((f) => !PIE_LEGAL.test(normal(f)));
+          const normales = frs.map(normal);
+          const todo = normales.join(" ");
+          const fuera = [];
+          for (const s of catalogoSenales) {
+            let cita = null;
+            for (const re of s.patrones) {
+              const i = normales.findIndex((n) => re.test(n));
+              if (i >= 0) {
+                cita = frs[i];
+                break;
+              }
+            }
+            if (!cita && s.patrones.some((re) => re.test(todo))) cita = frs.join(" ").slice(0, 240);
+            if (cita) fuera.push({ clave: s.clave, grupo: s.grupo, tema: s.tema, nombre: s.nombre, peso: s.peso, fuerte: Boolean(s.fuerte), cita: cita.slice(0, 400) });
+          }
+          if (fuera.some((x) => x.grupo === "retrasoNuestro" && x.clave !== "retraso")) return fuera.filter((x) => x.clave !== "retraso");
+          return fuera;
+        }
+        function fraseQue(texto, patrones) {
+          const frs = HC().frases(texto);
+          for (const f of frs) {
+            const n = normal(f);
+            if (patrones.some((re) => re.test(n))) return f.slice(0, 400);
+          }
+          return null;
+        }
+        const NIVELES = {
+          alto: { nombre: "Alto", orden: 3 },
+          medio: { nombre: "Medio", orden: 2 },
+          bajo: { nombre: "Bajo", orden: 1 },
+          ninguno: { nombre: "Sin riesgo", orden: 0 }
+        };
+        function nivelDe(puntos, fuerteSuyo) {
+          if (fuerteSuyo || puntos >= 6) return "alto";
+          if (puntos >= 3) return "medio";
+          if (puntos > 0) return "bajo";
+          return "ninguno";
+        }
+        function temaDe(senales) {
+          const suma = {};
+          for (const s of senales) if (s.tema) suma[s.tema] = (suma[s.tema] || 0) + s.peso;
+          const orden = Object.entries(suma).sort((a, b) => b[1] - a[1] || Object.keys(TEMAS).indexOf(a[0]) - Object.keys(TEMAS).indexOf(b[0]));
+          return orden.length ? orden[0][0] : senales.length ? "general" : null;
+        }
+        function analizar(correo = {}, catalogo = {}) {
+          const cuerpo = llano(correo.cuerpoTexto ?? correo.texto ?? correo.extracto);
+          const nuevo = HC().textoNuevo(cuerpo) || cuerpo;
+          const texto = [llano(correo.asunto), nuevo].filter(Boolean).join("\n");
+          const quien = interlocutor(correo, catalogo);
+          const senales = quien.proveedor ? senalesDe(texto) : [];
+          const factor = quien.emisor === "subcontrata" ? 1 : 0.5;
+          const puntos = Math.round(senales.reduce((s, x) => s + x.peso, 0) * factor * 10) / 10;
+          const fuerteSuyo = quien.emisor === "subcontrata" && senales.some((x) => x.fuerte);
+          const nivel = nivelDe(puntos, fuerteSuyo);
+          const pedidos = (catalogo.pedidos || []).filter((p) => p.codigo && CL().codigosPedido(texto).includes(p.codigo));
+          const partidas = (catalogo.partidas || []).filter((p) => p.codigo && CL().citaCodigo(texto, p.codigo)).map((p) => p.codigo);
+          const porQue = senales.map((s) => `${s.nombre}: \xAB${s.cita.length > 160 ? `${s.cita.slice(0, 157)}\u2026` : s.cita}\xBB`);
+          if (quien.emisor === "nosotros" && senales.length) porQue.unshift("Lo escribimos nosotros a la subcontrata: cuenta la mitad.");
+          return {
+            correoId: correo.id || null,
+            fecha: llano(correo.fecha) || null,
+            dia: soloFecha(correo.fecha),
+            de: llano(correo.de),
+            asunto: llano(correo.asunto),
+            emisor: quien.emisor,
+            por: quien.por,
+            proveedorId: quien.proveedor ? quien.proveedor.id : null,
+            subcontrata: quien.proveedor ? quien.proveedor.nombre : null,
+            pedidoIds: pedidos.map((p) => p.id),
+            pedidos: pedidos.map((p) => p.codigo),
+            partidas,
+            senales,
+            puntos,
+            nivel,
+            tema: temaDe(senales),
+            porQue,
+            hilo: HC().claveAsunto ? HC().claveAsunto(correo.asunto) : normal(correo.asunto)
+          };
+        }
+        function cribar(correos = [], catalogo = {}, { nivelMinimo = "bajo" } = {}) {
+          const min = NIVELES[nivelMinimo] ? NIVELES[nivelMinimo].orden : 1;
+          const todos = correos.map((c) => analizar(c, catalogo)).filter((a) => a.proveedorId);
+          const filas = todos.filter((a) => NIVELES[a.nivel].orden >= min).sort((a, b) => NIVELES[b.nivel].orden - NIVELES[a.nivel].orden || String(b.fecha || "").localeCompare(String(a.fecha || "")));
+          const grupos = /* @__PURE__ */ new Map();
+          for (const a of filas) {
+            const k = `${a.proveedorId}|${a.tema}`;
+            if (!grupos.has(k)) grupos.set(k, { proveedorId: a.proveedorId, subcontrata: a.subcontrata, tema: a.tema, temaNombre: TEMAS[a.tema] ? TEMAS[a.tema].nombre : a.tema, correos: 0, alto: 0, medio: 0, bajo: 0, puntos: 0, nivel: "ninguno", desde: null, hasta: null });
+            const g = grupos.get(k);
+            g.correos += 1;
+            g[a.nivel] += 1;
+            g.puntos = Math.round((g.puntos + a.puntos) * 10) / 10;
+            if (NIVELES[a.nivel].orden > NIVELES[g.nivel].orden) g.nivel = a.nivel;
+            if (a.dia && (!g.desde || a.dia < g.desde)) g.desde = a.dia;
+            if (a.dia && (!g.hasta || a.dia > g.hasta)) g.hasta = a.dia;
+          }
+          const resumen = [...grupos.values()].sort((a, b) => NIVELES[b.nivel].orden - NIVELES[a.nivel].orden || b.puntos - a.puntos);
+          return { filas, resumen, conSubcontrata: todos, leidos: correos.length };
+        }
+        const API = { TEMAS, SENALES, NUESTRO, ACEPTA_SUB, NIVELES, normal, interlocutor, senalesDe, fraseQue, nivelDe, temaDe, analizar, cribar };
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.RECLAMACIONES_RIESGO_SUB = API;
+      })();
+    }
+  });
+
+  // shared/reclamaciones/defensaSubcontrata.js
+  var require_defensaSubcontrata = __commonJS({
+    "shared/reclamaciones/defensaSubcontrata.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function() {
+        const RS = () => typeof window !== "undefined" && window.RECLAMACIONES_RIESGO_SUB ? window.RECLAMACIONES_RIESGO_SUB : require_riesgoSubcontrata();
+        const HC = () => require_hilosCorreo();
+        const llano = (v) => String(v ?? "").trim();
+        const soloFecha = (v) => llano(v) ? llano(v).slice(0, 10) : null;
+        const fechaEs = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "s/f";
+        const dias = (a, b) => Math.round((Date.parse(`${soloFecha(b)}T00:00:00Z`) - Date.parse(`${soloFecha(a)}T00:00:00Z`)) / 864e5);
+        const eur = (v) => Number.isFinite(Number(v)) ? `${Number(v).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} \u20AC` : "";
+        const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+        function fechasCitadas(texto, referencia = null) {
+          const fuera = [];
+          const ref = referencia ? String(referencia).slice(0, 10) : null;
+          for (const m of String(texto || "").toLowerCase().matchAll(/\b(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|se?ptiembre|octubre|noviembre|diciembre)(?: de(?:l)? (\d{4}))?/g)) {
+            const mes = String(MESES.indexOf(m[2].replace(/^setiembre$/, "septiembre")) + 1).padStart(2, "0");
+            let anio = m[3] || (ref ? ref.slice(0, 4) : null);
+            if (!anio) continue;
+            let d = `${anio}-${mes}-${m[1].padStart(2, "0")}`;
+            if (!m[3] && ref && d > ref) d = `${Number(anio) - 1}${d.slice(4)}`;
+            if (!Number.isNaN(Date.parse(d))) fuera.push(d);
+          }
+          for (const m of String(texto || "").matchAll(/\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b/g)) {
+            const a = m[3].length === 2 ? `20${m[3]}` : m[3];
+            const d = `${a}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+            if (!Number.isNaN(Date.parse(d))) fuera.push(d);
+          }
+          for (const m of String(texto || "").matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) fuera.push(m[0]);
+          return [...new Set(fuera)].sort();
+        }
+        const cuerpoDe = (c) => {
+          const t = llano(c.cuerpoTexto ?? c.texto ?? c.extracto);
+          return [llano(c.asunto), HC().textoNuevo(t) || t].filter(Boolean).join("\n");
+        };
+        function expediente(entrada = {}) {
+          const prov = entrada.proveedor || {};
+          const tema = entrada.tema || null;
+          const todos = (entrada.analisis || []).filter((a) => a.proveedorId === prov.id);
+          const delTema = (a) => !tema || a.tema === tema || tema === "general" && a.tema === "general";
+          const suyosRiesgo = todos.filter((a) => a.emisor === "subcontrata" && a.senales.length && delTema(a));
+          const nuestros = todos.filter((a) => a.emisor === "nosotros");
+          const textoDe = (a) => {
+            const c = (entrada.correos || {})[a.correoId];
+            return c ? cuerpoDe(c) : "";
+          };
+          const pc = (a) => ({ tipo: "correo", id: a.correoId });
+          const cronologia = [];
+          const alegan = [];
+          const nosDefiende = [];
+          const nosPerjudica = [];
+          const falta = [];
+          for (const a of suyosRiesgo) {
+            cronologia.push({ fecha: a.dia, quien: "subcontrata", texto: `${prov.nombre || "La subcontrata"}: \xAB${a.asunto || "(sin asunto)"}\xBB`, nivel: a.nivel, prueba: pc(a) });
+            for (const s of a.senales) {
+              alegan.push({ fecha: a.dia, grupo: s.grupo, nombre: s.nombre, cita: s.cita, prueba: pc(a) });
+              if (s.grupo === "aviso" || s.grupo === "fehaciente" || s.grupo === "reserva") {
+                nosPerjudica.push({ clave: "avisoFormal", texto: `${s.nombre} el ${fechaEs(a.dia)}: \xAB${s.cita}\xBB`, prueba: pc(a) });
+              }
+            }
+          }
+          for (const a of nuestros) {
+            const t = textoDe(a);
+            if (!t) continue;
+            const rechazo = RS().fraseQue(t, RS().NUESTRO.rechazo);
+            const orden = RS().fraseQue(t, RS().NUESTRO.ordenOAceptacion);
+            if (rechazo || orden || a.senales.length) cronologia.push({ fecha: a.dia, quien: "nosotros", texto: `Nosotros: \xAB${a.asunto || "(sin asunto)"}\xBB`, prueba: pc(a) });
+            if (rechazo) nosDefiende.push({ clave: "rechazoNuestro", texto: `Lo rechazamos por escrito el ${fechaEs(a.dia)}: \xAB${rechazo}\xBB`, prueba: pc(a) });
+            if (orden) nosPerjudica.push({ clave: "ordenNuestra", texto: `Escribimos el ${fechaEs(a.dia)}: \xAB${orden}\xBB`, prueba: pc(a) });
+            for (const s of a.senales.filter((x) => x.grupo === "adicionales" || x.grupo === "aceleracion")) {
+              if (s.cita !== orden) nosPerjudica.push({ clave: "ordenNuestra", texto: `${s.nombre} en un correo nuestro del ${fechaEs(a.dia)}: \xAB${s.cita}\xBB`, prueba: pc(a) });
+            }
+          }
+          for (const a of todos.filter((x) => x.emisor === "subcontrata")) {
+            const t = textoDe(a);
+            const acepta = t ? RS().fraseQue(t, RS().ACEPTA_SUB) : null;
+            if (acepta) nosDefiende.push({ clave: "aceptaSub", texto: `${prov.nombre || "La subcontrata"} escribi\xF3 el ${fechaEs(a.dia)}: \xAB${acepta}\xBB`, prueba: pc(a) });
+          }
+          for (const a of suyosRiesgo) {
+            const contestado = nuestros.some((n) => n.hilo && n.hilo === a.hilo && String(n.fecha || "") > String(a.fecha || ""));
+            if (!contestado) nosPerjudica.push({ clave: "sinRespuesta", texto: `No consta respuesta nuestra al correo del ${fechaEs(a.dia)} \xAB${a.asunto || "(sin asunto)"}\xBB`, prueba: pc(a) });
+          }
+          const preaviso = Number(entrada.preavisoDias);
+          if (Number.isFinite(preaviso) && preaviso > 0) {
+            for (const a of suyosRiesgo) {
+              for (const s of a.senales) {
+                const antes = fechasCitadas(s.cita, a.dia).filter((d2) => a.dia && d2 < a.dia);
+                if (!antes.length) continue;
+                const d = dias(antes[0], a.dia);
+                if (d > preaviso) nosDefiende.push({ clave: "fueraDePlazo", texto: `Avisan el ${fechaEs(a.dia)} de algo del ${fechaEs(antes[0])}: ${d} d\xEDas, y el contrato da ${preaviso} para avisar. \xAB${s.cita}\xBB`, prueba: pc(a) });
+              }
+            }
+          } else if (suyosRiesgo.length) falta.push({ clave: "preaviso", texto: `El plazo de preaviso del contrato con ${prov.nombre || "la subcontrata"} (no est\xE1 apuntado)` });
+          const pedidos = entrada.pedidos || [];
+          for (const p of pedidos) {
+            const n = (() => {
+              try {
+                const l = typeof p.lineas === "string" ? JSON.parse(p.lineas || "[]") : p.lineas || [];
+                return Array.isArray(l) ? l.length : 0;
+              } catch {
+                return 0;
+              }
+            })();
+            nosDefiende.push({ clave: "pedido", texto: `Pedido ${p.codigo} \xAB${p.titulo || ""}\xBB${p.importe ? `, ${eur(p.importe)}` : ""}${n ? `, ${n} ${n === 1 ? "l\xEDnea" : "l\xEDneas"} de alcance` : ""}${p.fechaConfirmacion ? `, confirmado el ${fechaEs(p.fechaConfirmacion)}` : ""}`, prueba: { tipo: "pedido", id: p.id } });
+            cronologia.push({ fecha: soloFecha(p.fechaConfirmacion || p.fechaSolicitud), quien: "documento", texto: `Pedido ${p.codigo}`, prueba: { tipo: "pedido", id: p.id } });
+          }
+          if (!pedidos.length) falta.push({ clave: "pedido", texto: `El pedido o contrato con ${prov.nombre || "la subcontrata"}, con su alcance (no hay ninguno en la obra)` });
+          const firmadas = (entrada.certificaciones || []).filter((c) => c.estado === "emitida" || c.firmadaEn);
+          for (const c of firmadas) {
+            nosDefiende.push({ clave: "certFirmada", texto: `Certificaci\xF3n n\xBA ${c.numero} de ${c.periodo} emitida${c.firmadaEn ? ` y firmada el ${fechaEs(c.firmadaEn)}` : ""}${Number(c.retencion) ? `, retenci\xF3n ${c.retencion} %` : ""}`, prueba: { tipo: "certificacion", id: c.id } });
+            cronologia.push({ fecha: soloFecha(c.firmadaEn) || (c.periodo ? `${c.periodo}-28`.slice(0, 10) : null), quien: "documento", texto: `Certificaci\xF3n n\xBA ${c.numero} (${c.periodo})`, prueba: { tipo: "certificacion", id: c.id } });
+          }
+          if (!firmadas.length && (tema === "economico" || !tema)) falta.push({ clave: "certificaciones", texto: "Las certificaciones firmadas por la subcontrata (no hay ninguna emitida en la app)" });
+          const plan = entrada.plan;
+          if (plan && (plan.paquetes || []).length) {
+            for (const p of plan.paquetes) nosDefiende.push({ clave: "plan", texto: `Plan de obra: \xAB${p.nombre}\xBB del ${fechaEs(p.inicio)} al ${fechaEs(p.fin)}`, prueba: { tipo: "plan", id: prov.id } });
+          } else if (tema === "plazo" || !tema) falta.push({ clave: "plan", texto: `Los paquetes de ${prov.nombre || "la subcontrata"} en el Gantt de la obra (no tiene ninguno asignado)` });
+          for (const p of entrada.partes || []) {
+            nosDefiende.push({ clave: "parte", texto: `Parte ${p.codigo || ""} del ${fechaEs(p.fecha)}: \xAB${p.titulo || ""}\xBB${p.causa ? `, causa: ${p.causa}` : ""}${p.diasRetraso ? `, ${p.diasRetraso} d\xEDas` : ""}`, prueba: { tipo: "parte", id: p.id } });
+            cronologia.push({ fecha: soloFecha(p.fecha), quien: "documento", texto: `Parte ${p.codigo || ""}: ${p.titulo || ""}`, prueba: { tipo: "parte", id: p.id } });
+          }
+          if (tema === "plazo") {
+            const fechasAlegadas = [...new Set(alegan.flatMap((x) => fechasCitadas(x.cita, x.fecha)))];
+            const conParte = new Set((entrada.partes || []).map((p) => soloFecha(p.fecha)));
+            const sin = fechasAlegadas.filter((d) => !conParte.has(d));
+            if (sin.length) falta.push({ clave: "partes", texto: `Partes de trabajo o fotos de los d\xEDas que alegan: ${sin.map(fechaEs).join(", ")}` });
+          }
+          for (const o of entrada.ordenesCambio || []) {
+            const item = { clave: "ordenCambio", texto: `Orden de cambio ${o.numero} \xAB${o.titulo}\xBB ${o.estado}${o.decididaEn ? ` el ${fechaEs(o.decididaEn)}` : ""}`, prueba: { tipo: "ordenCambio", id: o.id } };
+            if (o.estado === "aprobada") nosPerjudica.push(item);
+            else nosDefiende.push(item);
+          }
+          if (tema === "adicionales" && !(entrada.ordenesCambio || []).length) falta.push({ clave: "ordenCambio", texto: "Saber si hay orden de cambio para lo que alegan como adicional (ninguna la cita)" });
+          cronologia.sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
+          alegan.sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
+          const nivel = suyosRiesgo.reduce((n, a) => RS().NIVELES[a.nivel].orden > RS().NIVELES[n].orden ? a.nivel : n, "ninguno");
+          return {
+            proveedor: { id: prov.id || null, nombre: prov.nombre || null },
+            tema,
+            temaNombre: tema && RS().TEMAS[tema] ? RS().TEMAS[tema].nombre : "Todos los temas",
+            nivel,
+            correos: suyosRiesgo.length,
+            cronologia,
+            alegan,
+            nosDefiende,
+            nosPerjudica,
+            falta
+          };
+        }
+        const API = { expediente, fechasCitadas };
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.RECLAMACIONES_DEFENSA_SUB = API;
+      })();
+    }
+  });
+
+  // shared/ia/motor.js
+  var require_motor8 = __commonJS({
+    "shared/ia/motor.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var MODELO_OLLAMA = "bitacora";
+      var URL_OLLAMA = "http://127.0.0.1:11434";
+      var MODELO_CLAUDE = "claude-haiku-5-5";
+      var MODELO_CLAUDE_DOCUMENTOS = "claude-sonnet-5-5";
+      var MODELO_CLAUDE_ESCALADO = "claude-sonnet-5-5";
+      var MODELO_CLAUDE_JUICIO = "claude-fable-5-2";
+      var MODELO_CLAUDE_JUICIO_RESPALDO = "claude-opus-5-5";
+      var SIN_CONFIGURAR = "Iarvis no est\xE1 configurado todav\xEDa.";
+      var URL_CLAUDE = "https://api.anthropic.com";
+      var MAX_TOKENS_CLAUDE = 8e3;
+      function sinPensar(t) {
+        return String(t || "").replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
+      }
+      function limpiarMensajes(mensajes) {
+        const l = (Array.isArray(mensajes) ? mensajes : []).filter((m) => m && (m.role === "user" || m.role === "assistant") && (Array.isArray(m.content) ? m.content.length : String(m.content || "").trim())).map((m) => ({ role: m.role, content: Array.isArray(m.content) ? m.content : String(m.content) }));
+        while (l.length && l[0].role !== "user") l.shift();
+        if (!l.length) throw new Error("No hay ninguna pregunta que contestar.");
+        return l;
+      }
+      function motorOllama({ url = URL_OLLAMA, modelo = MODELO_OLLAMA, fetch: f = globalThis.fetch, keepAlive = "2m", plazo = 18e4, opciones = null } = {}) {
+        const base = String(url).replace(/\/+$/, "");
+        return {
+          id: "ollama",
+          nombre: "Iarvis",
+          async estado() {
+            try {
+              const r = await f(`${base}/api/tags`, { signal: AbortSignal.timeout(3e3) });
+              if (!r.ok) return { activo: false, motivo: `Ollama respondi\xF3 ${r.status}.` };
+              const { models = [] } = await r.json();
+              const hay = models.some((m) => m.name === modelo || m.name === `${modelo}:latest`);
+              return hay ? { activo: true, motivo: null } : { activo: false, motivo: `Falta el modelo \xAB${modelo}\xBB.` };
+            } catch {
+              return { activo: false, motivo: "Ollama no contesta." };
+            }
+          },
+          async responder({ fijo = "", sistema = "", mensajes, senal } = {}) {
+            const todo = [fijo, sistema].filter(Boolean).join("\n\n");
+            const comoTexto = (c) => Array.isArray(c) ? c.filter((b) => b.type === "text").map((b) => b.text).join("\n") : c;
+            const cuerpo = {
+              model: modelo,
+              stream: false,
+              think: false,
+              keep_alive: keepAlive,
+              /* 14-nov: el respondedor del Mac pide un contexto corto (num_ctx) para no ocupar 9,7 GB de memoria. */
+              ...opciones && typeof opciones === "object" ? { options: opciones } : {},
+              messages: [...todo ? [{ role: "system", content: todo }] : [], ...limpiarMensajes(mensajes).map((m) => ({ role: m.role, content: comoTexto(m.content) }))]
+            };
+            const tope = AbortSignal.timeout(plazo);
+            const r = await f(`${base}/api/chat`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(cuerpo),
+              signal: senal ? AbortSignal.any([senal, tope]) : tope
+            });
+            if (!r.ok) throw new Error(`Ollama respondi\xF3 ${r.status}: ${String(await r.text()).slice(0, 200)}`);
+            const j = await r.json();
+            if (j.error) throw new Error(j.error);
+            const uso = Number.isFinite(j.prompt_eval_count) || Number.isFinite(j.eval_count) ? { entrada: j.prompt_eval_count || 0, salida: j.eval_count || 0, cacheEscrita: 0, cacheLeida: 0 } : null;
+            return { texto: sinPensar(j.message && j.message.content), motor: "ollama", modelo, uso };
+          }
+        };
+      }
+      function cuerpoClaude({ modelo, maxTokens, esfuerzo, fijo = "", sistema = "", mensajes, herramientas = null }) {
+        const system = [];
+        if (fijo) system.push({ type: "text", text: fijo, cache_control: { type: "ephemeral" } });
+        if (sistema) system.push({ type: "text", text: sistema });
+        return {
+          model: modelo,
+          max_tokens: maxTokens,
+          ...system.length ? { system } : {},
+          ...esfuerzo ? { output_config: { effort: esfuerzo } } : {},
+          messages: limpiarMensajes(mensajes),
+          /* 8-nov · Iarvis que actúa: el catálogo de acciones (shared/ia/catalogo.js · herramientasPara)
+             como herramientas. Claude solo ELIGE una; quien la ejecuta es el teléfono, con confirmación. */
+          ...Array.isArray(herramientas) && herramientas.length ? { tools: herramientas, tool_choice: { type: "auto" } } : {}
+        };
+      }
+      function usoDe(u) {
+        if (!u) return null;
+        return {
+          entrada: u.input_tokens || 0,
+          salida: u.output_tokens || 0,
+          cacheEscrita: u.cache_creation_input_tokens || 0,
+          cacheLeida: u.cache_read_input_tokens || 0
+        };
+      }
+      function motorClaude({ clave, modelo = MODELO_CLAUDE, url = URL_CLAUDE, fetch: f = globalThis.fetch, maxTokens = MAX_TOKENS_CLAUDE, esfuerzo = "low", plazo = 9e4 } = {}) {
+        const base = String(url).replace(/\/+$/, "");
+        return {
+          id: "claude",
+          nombre: "Iarvis (Claude)",
+          async estado() {
+            return clave ? { activo: true, motivo: null } : { activo: false, motivo: SIN_CONFIGURAR };
+          },
+          async responder({ fijo = "", sistema = "", mensajes, senal, modelo: otroModelo, esfuerzo: otroEsfuerzo, herramientas = null, maxTokens: otroMax, plazo: otroPlazo } = {}) {
+            if (!clave) throw new Error(`${SIN_CONFIGURAR} Falta la clave de la API (secreto ANTHROPIC_API_KEY).`);
+            const m = otroModelo || modelo;
+            const tope = AbortSignal.timeout(otroPlazo || plazo);
+            const r = await f(`${base}/v1/messages`, {
+              method: "POST",
+              headers: { "content-type": "application/json", "x-api-key": clave, "anthropic-version": "2023-06-01" },
+              body: JSON.stringify(cuerpoClaude({ modelo: m, maxTokens: otroMax || maxTokens, esfuerzo: otroEsfuerzo || esfuerzo, fijo, sistema, mensajes, herramientas })),
+              signal: senal ? AbortSignal.any([senal, tope]) : tope
+            });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) {
+              const e = new Error(`La API de Claude respondi\xF3 ${r.status}: ${j.error && j.error.message || ""}`.trim());
+              e.estado = r.status;
+              throw e;
+            }
+            const uso = usoDe(j.usage);
+            if (j.stop_reason === "refusal") {
+              return { texto: "Esto no lo puedo contestar. Prueba a preguntarlo de otra forma.", motor: "claude", modelo: m, uso, rechazo: true };
+            }
+            const texto = (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
+            const elegidas = (j.content || []).filter((b) => b.type === "tool_use").map((b) => ({ nombre: String(b.name || ""), entrada: b.input && typeof b.input === "object" ? b.input : {} }));
+            const herramienta = elegidas[0] || null;
+            return { texto: texto.trim(), motor: "claude", modelo: m, uso, cortado: j.stop_reason === "max_tokens", ...herramienta ? { herramienta, herramientas: elegidas } : {} };
+          }
+        };
+      }
+      var MOTORES = { ollama: motorOllama, claude: motorClaude };
+      function crearMotor(config = {}) {
+        const id = config.motor || "claude";
+        const fabrica = MOTORES[id];
+        if (!fabrica) throw new Error(`Motor de IA desconocido: \xAB${id}\xBB. Hay: ${Object.keys(MOTORES).join(", ")}.`);
+        return fabrica(config);
+      }
+      function configDelEntorno(env = {}) {
+        const motor = String(env.IARVIS_MOTOR || "claude").trim().toLowerCase();
+        return {
+          motor,
+          ...env.IARVIS_MODELO ? { modelo: env.IARVIS_MODELO } : {},
+          ...env.IARVIS_URL ? { url: env.IARVIS_URL } : {},
+          ...motor === "claude" && env.ANTHROPIC_API_KEY ? { clave: env.ANTHROPIC_API_KEY } : {}
+        };
+      }
+      module.exports = { crearMotor, configDelEntorno, limpiarMensajes, sinPensar, cuerpoClaude, usoDe, MOTORES, MODELO_OLLAMA, MODELO_CLAUDE, MODELO_CLAUDE_DOCUMENTOS, MODELO_CLAUDE_ESCALADO, MODELO_CLAUDE_JUICIO, MODELO_CLAUDE_JUICIO_RESPALDO, SIN_CONFIGURAR };
+    }
+  });
+
+  // shared/reclamaciones/iaRiesgoSub.js
+  var require_iaRiesgoSub = __commonJS({
+    "shared/reclamaciones/iaRiesgoSub.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function() {
+        const llano = (v) => String(v ?? "").trim();
+        const espacios = (s) => String(s || "").replace(/\s+/g, " ").trim();
+        const MODELOS = { clasificar: "claude-haiku-5-5", redactar: "claude-sonnet-5-5" };
+        const TAREAS = { clasificar: "clasificar", redactar: "redactar" };
+        let fijado = { motor: null, config: null };
+        function configurar({ motor = null, config = null } = {}) {
+          fijado = { motor, config };
+        }
+        const MOTOR = require_motor8();
+        function configComun() {
+          if (fijado.config) return fijado.config;
+          const env = typeof process !== "undefined" && process.env ? process.env : {};
+          if (!env.ANTHROPIC_API_KEY && !env.IARVIS_MOTOR) return null;
+          return MOTOR.configDelEntorno(env);
+        }
+        function motorPara(tarea) {
+          if (fijado.motor && typeof fijado.motor.responder === "function") return { motor: fijado.motor, via: fijado.motor.id || "fijado" };
+          const cfg = configComun();
+          const id = cfg ? cfg.motor || "claude" : null;
+          if (cfg && (id !== "claude" || cfg.clave)) {
+            const modelo = id === "claude" ? MODELOS[tarea] : cfg.modelo;
+            try {
+              return { motor: MOTOR.crearMotor({ ...cfg, ...modelo ? { modelo } : {} }), via: `motor:${id}` };
+            } catch {
+            }
+          }
+          try {
+            const HC = require_hilosCorreo();
+            if (HC.hayResumidor("claude")) {
+              return {
+                via: "transicion:claude-code",
+                motor: { responder: async ({ sistema, mensajes }) => {
+                  const pregunta = [sistema, ...(mensajes || []).map((m) => m.content)].filter(Boolean).join("\n\n");
+                  const r = await HC.RESUMIDORES.claude(null, { pregunta });
+                  return { texto: r && r.texto, motor: "claude-code", modelo: r && r.lector };
+                } }
+              };
+            }
+          } catch {
+          }
+          return null;
+        }
+        const hayIA = (tarea = "clasificar") => Boolean(motorPara(tarea));
+        function jsonDe(texto) {
+          const t = llano(texto).replace(/^```(?:json)?/i, "").replace(/```$/, "");
+          const i = t.indexOf("{");
+          const j = t.lastIndexOf("}");
+          if (i < 0 || j < i) return null;
+          try {
+            return JSON.parse(t.slice(i, j + 1));
+          } catch {
+            return null;
+          }
+        }
+        const SISTEMA = "Eres un t\xE9cnico de contrataci\xF3n de obra. Contestas SOLO con JSON v\xE1lido, sin texto alrededor. Nunca inventas: cada cita es un trozo copiado tal cual del correo. Si no hay nada, devuelves listas vac\xEDas.";
+        function preguntaClasificar(correo, grupos) {
+          return [
+            "Este correo lo cruzamos con una subcontrata. \xBFPuede servirle para reclamarnos (claim)? Grupos posibles:",
+            grupos.join(", "),
+            'Devuelve {"senales":[{"grupo":"<uno de los grupos>","cita":"<frase literal del correo>"}],"tema":"adicionales|plazo|economico|general|null"}.',
+            `De: ${llano(correo.de)}
+Fecha: ${llano(correo.fecha)}
+Asunto: ${llano(correo.asunto)}
+
+${llano(correo.texto).slice(0, 6e3)}`
+          ].join("\n\n");
+        }
+        function preguntaRedactar(exp) {
+          const lineas = (xs) => xs.map((x, i) => `${i + 1}. [${x.prueba ? `${x.prueba.tipo}:${x.prueba.id}` : "sin prueba"}] ${x.texto || `${x.nombre}: \xAB${x.cita}\xBB`}`).join("\n");
+          return [
+            `Redacta en espa\xF1ol el borrador de la contestaci\xF3n a ${exp.proveedor.nombre} sobre \xAB${exp.temaNombre}\xBB. Usa SOLO estos hechos y cita la prueba de cada p\xE1rrafo con su clave exacta entre corchetes.`,
+            `LO QUE ALEGAN:
+${lineas(exp.alegan)}`,
+            `LO QUE NOS DEFIENDE:
+${lineas(exp.nosDefiende)}`,
+            `LO QUE NOS PERJUDICA (no lo niegues; no lo menciones si no hace falta):
+${lineas(exp.nosPerjudica)}`,
+            'Devuelve {"parrafos":[{"texto":"\u2026","pruebas":["correo:<id>", "pedido:<id>"]}]}.'
+          ].join("\n\n");
+        }
+        function filtrarClasificacion(propuesta, texto, grupos) {
+          const base = espacios(texto).toLowerCase();
+          const senales = (propuesta && Array.isArray(propuesta.senales) ? propuesta.senales : []).filter((s) => s && grupos.includes(s.grupo) && llano(s.cita).length >= 8 && base.includes(espacios(s.cita).toLowerCase())).map((s) => ({ grupo: s.grupo, cita: espacios(s.cita).slice(0, 400) }));
+          const tema = propuesta && ["adicionales", "plazo", "economico", "general"].includes(propuesta.tema) ? propuesta.tema : null;
+          return { senales, tema, descartadas: (propuesta && Array.isArray(propuesta.senales) ? propuesta.senales.length : 0) - senales.length };
+        }
+        function filtrarBorrador(propuesta, exp) {
+          const validas = new Set([...exp.alegan, ...exp.nosDefiende, ...exp.nosPerjudica].filter((x) => x.prueba).map((x) => `${x.prueba.tipo}:${x.prueba.id}`));
+          const parrafos = (propuesta && Array.isArray(propuesta.parrafos) ? propuesta.parrafos : []).map((p) => ({ texto: llano(p && p.texto), pruebas: (Array.isArray(p && p.pruebas) ? p.pruebas : []).filter((x) => validas.has(x)) })).filter((p) => p.texto && p.pruebas.length);
+          return { parrafos, porValidar: true };
+        }
+        async function pedirIA(tarea, entrada = {}) {
+          if (!TAREAS[tarea]) return { ok: false, error: "Esa tarea de IA no existe." };
+          const m = motorPara(tarea);
+          if (!m) return { ok: false, error: "No hay motor de IA conectado aqu\xED: queda la criba por reglas." };
+          const pregunta = tarea === "clasificar" ? preguntaClasificar(entrada.correo || {}, entrada.grupos || []) : preguntaRedactar(entrada.expediente);
+          let r;
+          try {
+            r = await m.motor.responder({ sistema: SISTEMA, mensajes: [{ role: "user", content: pregunta }] });
+          } catch (e) {
+            return { ok: false, error: `La IA no ha contestado: ${e.message}` };
+          }
+          const j = jsonDe(r && r.texto);
+          if (!j) return { ok: false, error: "La IA no ha devuelto nada que se pueda leer." };
+          const resultado = tarea === "clasificar" ? filtrarClasificacion(j, `${llano(entrada.correo && entrada.correo.asunto)}
+${llano(entrada.correo && entrada.correo.texto)}`, entrada.grupos || []) : filtrarBorrador(j, entrada.expediente);
+          return { ok: true, via: m.via, modelo: r && r.modelo || MODELOS[tarea], resultado };
+        }
+        const API = { pedirIA, hayIA, configurar, motorPara, filtrarClasificacion, filtrarBorrador, jsonDe, MODELOS };
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+      })();
+    }
+  });
+
+  // shared/obra/planSubcontrata.js
+  var require_planSubcontrata = __commonJS({
+    "shared/obra/planSubcontrata.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var DOC = require_planificacionPdf();
+      var esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c2) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c2]);
+      var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      var DIAS = ["dom", "lun", "mar", "mi\xE9", "jue", "vie", "s\xE1b"];
+      var esFecha = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+      var deIso = (s) => {
+        const [a, m, d] = String(s).split("-").map(Number);
+        return new Date(a, m - 1, d);
+      };
+      var iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      var sumar = (s, n) => {
+        const d = deIso(s);
+        d.setDate(d.getDate() + n);
+        return iso(d);
+      };
+      var lunesDe = (s) => {
+        const d = deIso(s);
+        d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+        return iso(d);
+      };
+      var laborable = (s) => {
+        const w = deIso(s).getDay();
+        return w !== 0 && w !== 6;
+      };
+      var larga = (s) => esFecha(s) ? s.split("-").reverse().join("/") : "\u2014";
+      var corta = (s) => {
+        const d = deIso(s);
+        return `${d.getDate()} ${MESES[d.getMonth()]}`;
+      };
+      var conDia = (s) => `${DIAS[deIso(s).getDay()]} ${larga(s)}`;
+      var num = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
+      var ultimoDiaMes = (mes) => {
+        const [a, m] = mes.split("-").map(Number);
+        return iso(new Date(a, m, 0));
+      };
+      var TIPOS_HITO = {
+        proyecto: "Fechas del proyecto",
+        especialidad: "Otra especialidad",
+        prueba: "Prueba",
+        corte: "Corte de servicio",
+        acceso: "Acceso",
+        entrega: "Entrega de material",
+        certificacion: "Certificaci\xF3n",
+        hito: "Hito de obra"
+      };
+      function tipoHito(nombre) {
+        const t = String(nombre || "");
+        if (/corte|desconexi|parada de|sin servicio/i.test(t)) return "corte";
+        if (/prueba|ensayo|puesta en marcha|commissioning|inspecci|estanqueidad|balanceo/i.test(t)) return "prueba";
+        if (/acceso|llave|permiso|zona libre|entrega de (zona|planta|local)/i.test(t)) return "acceso";
+        if (/entrega|suministro|recepci|llegada|pedido/i.test(t)) return "entrega";
+        if (/certific/i.test(t)) return "certificacion";
+        return "hito";
+      }
+      function operariosPorDia(paquetes) {
+        const con = paquetes.filter((p) => esFecha(p.inicio) && esFecha(p.fin) && p.fin >= p.inicio);
+        if (!con.length) return [];
+        const desde = con.map((p) => p.inicio).sort()[0];
+        const hasta = con.map((p) => p.fin).sort().pop();
+        const salida = [];
+        for (let f = desde; f <= hasta && salida.length < 800; f = sumar(f, 1)) {
+          if (!laborable(f)) continue;
+          const activos = con.filter((p) => p.inicio <= f && f <= p.fin);
+          salida.push({ fecha: f, operarios: activos.reduce((a, p) => a + (Number(p.personas) || 0), 0), partidas: activos.map((p) => p.resumen) });
+        }
+        return salida;
+      }
+      function operariosPorSemana(dias, semanas) {
+        return semanas.map((lunes) => {
+          const v = dias.filter((d) => d.fecha >= lunes && d.fecha <= sumar(lunes, 6));
+          if (!v.length) return { lunes, media: 0, max: 0, dias: 0 };
+          const suma = v.reduce((a, d) => a + d.operarios, 0);
+          return { lunes, media: Math.round(suma / v.length * 10) / 10, max: Math.max(...v.map((d) => d.operarios)), dias: v.length };
+        });
+      }
+      function subcontratas(g) {
+        const mapa = /* @__PURE__ */ new Map();
+        for (const f of g && g.filas || []) {
+          if (f.nodo !== "paquete") continue;
+          for (const r of f.recursos || []) {
+            if (!mapa.has(r.proveedorId)) mapa.set(r.proveedorId, { proveedorId: r.proveedorId, nombre: r.nombre, paquetes: 0, fechas: [], personas: 0 });
+            const s = mapa.get(r.proveedorId);
+            s.paquetes += 1;
+            s.personas += Number(r.personas) || 0;
+            if (esFecha(f.inicio)) s.fechas.push(f.inicio);
+            if (esFecha(f.fin)) s.fechas.push(f.fin);
+          }
+        }
+        return [...mapa.values()].map((s) => {
+          const f = s.fechas.sort();
+          return { proveedorId: s.proveedorId, nombre: s.nombre, paquetes: s.paquetes, inicio: f[0] || null, fin: f[f.length - 1] || null, personas: s.personas };
+        }).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+      }
+      function armar(g, proveedorId, partidasDe = () => []) {
+        const filas = g && g.filas || [];
+        const hoy = g.hoy;
+        const paquetes = filas.filter((f) => f.nodo === "paquete" && (f.recursos || []).some((r) => r.proveedorId === proveedorId)).map((f) => {
+          const r = f.recursos.find((x) => x.proveedorId === proveedorId);
+          return {
+            id: f.id,
+            codigo: f.codigo || "",
+            resumen: f.resumen || "",
+            inicio: esFecha(f.inicio) ? f.inicio : null,
+            fin: esFecha(f.fin) ? f.fin : null,
+            avance: f.avance === null || f.avance === void 0 ? null : Number(f.avance),
+            personas: Number(r.personas) || 0,
+            comparte: f.recursos.filter((x) => x.proveedorId !== proveedorId).map((x) => x.nombre),
+            partidas: partidasDe(f.id) || [],
+            delante: f.delante || []
+          };
+        });
+        const nombre = ((g.filas || []).flatMap((f) => f.recursos || []).find((r) => r.proveedorId === proveedorId) || {}).nombre || ((g.empresas || []).find((e) => e.id === proveedorId) || {}).nombre || "Subcontrata";
+        const avisos = [];
+        const fechados = paquetes.filter((p) => p.inicio && p.fin);
+        for (const p of paquetes) {
+          if (!p.inicio || !p.fin) avisos.push(`\xAB${p.resumen}\xBB no tiene fechas en el Gantt: no sale en el diagrama.`);
+          else if (!p.personas) avisos.push(`\xAB${p.resumen}\xBB no tiene el n\xFAmero de operarios: pon las personas de la empresa en ese paquete del Gantt.`);
+        }
+        const ini = fechados.map((p) => p.inicio).sort()[0] || null;
+        const fin = fechados.map((p) => p.fin).sort().pop() || null;
+        const dias = operariosPorDia(fechados);
+        const obra = g.obra || {};
+        const refs = [obra.fechaInicio, obra.fechaFin].filter(esFecha);
+        const cerca = (f) => ini && fin && f >= sumar(ini, -35) && f <= sumar(fin, 35);
+        const extremos = [ini, fin, ...refs.filter(cerca)].filter(Boolean).sort();
+        const semanas = [];
+        if (extremos.length) for (let l = lunesDe(extremos[0]); l <= extremos[extremos.length - 1] && semanas.length < 130; l = sumar(l, 7)) semanas.push(l);
+        const ids = new Set(paquetes.map((p) => p.id));
+        const porId = new Map(filas.map((f) => [f.id, f]));
+        const hitos = [];
+        const ponerHito = (fecha, nombreH, tipo, motivo, clave) => {
+          if (!esFecha(fecha)) return;
+          if (hitos.some((h) => h.clave === clave || h.fecha === fecha && h.nombre === nombreH)) return;
+          hitos.push({ fecha, nombre: nombreH, tipo, motivo, clave });
+        };
+        if (esFecha(obra.fechaInicio)) ponerHito(obra.fechaInicio, "Inicio de obra", "proyecto", "Fecha del contrato", "obra:ini");
+        if (esFecha(obra.fechaFin)) ponerHito(obra.fechaFin, "Fin de obra", "proyecto", "Fecha del contrato", "obra:fin");
+        for (const p of paquetes) {
+          for (const d of p.delante) {
+            const o = porId.get(d.id);
+            if (!o || ids.has(o.id)) continue;
+            if (o.nodo === "paquete" || o.nodo === "actividad") ponerHito(o.fin, `Fin de ${o.resumen}`, "especialidad", `Va delante de \xAB${p.resumen}\xBB`, `de:${o.id}`);
+            else if (o.nodo === "hito") ponerHito(o.inicio, o.resumen, tipoHito(o.resumen), `Va delante de \xAB${p.resumen}\xBB`, `de:${o.id}`);
+            else if (o.nodo === "pedido") ponerHito(o.inicio, `Entrega: ${o.resumen}`, "entrega", `Va delante de \xAB${p.resumen}\xBB`, `de:${o.id}`);
+          }
+        }
+        for (const f of filas) {
+          if (f.nodo !== "hito") continue;
+          const colgado = ids.has(f.padreId);
+          const enVentana = ini && fin && f.inicio >= sumar(ini, -14) && f.inicio <= sumar(fin, 14);
+          if (colgado || enVentana) ponerHito(f.inicio, f.resumen, tipoHito(f.resumen), colgado ? "De sus partidas" : "Cae durante su trabajo", `h:${f.id}`);
+        }
+        for (const c2 of g.compras || []) {
+          const mia = c2.proveedor && c2.proveedor === nombre;
+          const afecta = (c2.sucesoras || []).some((s) => ids.has(s.id));
+          if (mia || afecta) ponerHito(c2.fecha, `Entrega ${c2.codigo} \xB7 ${c2.titulo}${c2.proveedor ? ` (${c2.proveedor})` : ""}`, "entrega", afecta ? "Condiciona sus partidas" : "Material de la empresa", `c:${c2.id}`);
+        }
+        if (ini && fin) {
+          for (const m of g.meses || []) {
+            if (!((m.certReal || 0) + (m.certPrev || 0) + (m.certPlan || 0) > 0)) continue;
+            const f = ultimoDiaMes(m.mes);
+            if (f >= ini && f <= sumar(fin, 31)) ponerHito(f, `Cierre de certificaci\xF3n de ${MESES[Number(m.mes.slice(5, 7)) - 1]} ${m.mes.slice(0, 4)}`, "certificacion", "Lo ejecutado hasta aqu\xED entra en la certificaci\xF3n del mes", `m:${m.mes}`);
+          }
+        }
+        hitos.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre, "es"));
+        return {
+          obra: { codigo: obra.codigo || "", nombre: obra.nombre || "", fechaInicio: obra.fechaInicio || null, fechaFin: obra.fechaFin || null },
+          subcontrata: { proveedorId, nombre },
+          emitido: hoy,
+          paquetes,
+          inicio: ini,
+          fin,
+          semanas,
+          dias,
+          semanasOperarios: operariosPorSemana(dias, semanas),
+          hitos,
+          avisos,
+          picoOperarios: dias.reduce((a, d) => Math.max(a, d.operarios), 0)
+        };
+      }
+      var AZUL = "#1F6FB2";
+      var CSS = `
+.docPlan table.gantt { table-layout: fixed; }
+.docPlan table.gantt th.c, .docPlan table.gantt td.c { width: 46px; }
+.docPlan table.gantt td.b.sub { background: #538184; color: #fff; border-color: #538184; }
+.docPlan table.gantt td.b.sub.ok { background: #17E88F; color: #003F2D; border-color: #17E88F; }
+.docPlan table.gantt td.h { background: #fff; color: ${AZUL}; font-weight: 700; font-size: 9px; }
+.docPlan table.gantt td.h.pr { color: #a03a00; }
+.docPlan table.gantt td.h.pro { color: #003F2D; }
+.docPlan table.gantt td.op { background: #E6F5EE; color: #003F2D; font-weight: 700; }
+.docPlan table.gantt td.ref { background: #F4F6F6; }
+.docPlan table.gantt th.hoy, .docPlan table.gantt td.hoy { box-shadow: inset 2px 0 0 #a03a00; }
+.docPlan table.gantt tr.sep td { background: #CAD1D3; color: #003F2D; font-weight: 700; text-align: left; padding: 1px 4px; font-size: 8px; }
+.docPlan .rombo { color: ${AZUL}; font-weight: 700; }
+`;
+      var SIGLA_HITO = { proyecto: "\u25C6", especialidad: "\u25C6", prueba: "\u25C6", corte: "\u25C6", acceso: "\u25C6", entrega: "\u25C6", certificacion: "\u25C6", hito: "\u25C6" };
+      function cabeceraSemanas(semanas) {
+        const meses = [];
+        for (const l of semanas) {
+          const d = deIso(l);
+          const clave = `${MESES[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
+          if (meses.length && meses[meses.length - 1].t === clave) meses[meses.length - 1].n += 1;
+          else meses.push({ t: clave, n: 1 });
+        }
+        return `<tr><th class="et" rowspan="2">Partida / hito</th><th rowspan="2" class="c">Inicio</th><th rowspan="2" class="c">Fin</th><th rowspan="2" class="c">Oper.</th>
+    ${meses.map((x) => `<th class="mes" colspan="${x.n}">${esc(x.t)}</th>`).join("")}</tr>
+    <tr>${semanas.map((l) => `<th>${deIso(l).getDate()}</th>`).join("")}</tr>`;
+      }
+      function ganttHtml(m) {
+        const semanas = m.semanas;
+        if (!semanas.length) return '<div class="vacio">Esta subcontrata no tiene partidas con fechas en el Gantt de la obra: no hay diagrama que sacar.</div>';
+        const fin = (l) => sumar(l, 6);
+        const clase = (p) => p.avance !== null && p.avance >= 100 ? "sub ok" : "sub";
+        const celdasPaquete = (p) => semanas.map((l) => {
+          if (!p.inicio || !p.fin || p.fin < l || p.inicio > fin(l)) return "<td></td>";
+          return `<td class="b ${clase(p)}"></td>`;
+        }).join("");
+        const celdasHito = (h) => semanas.map((l) => h.fecha >= l && h.fecha <= fin(l) ? `<td class="h ${h.tipo === "proyecto" ? "pro" : h.tipo === "corte" || h.tipo === "prueba" ? "pr" : ""}" title="${esc(`${larga(h.fecha)} \xB7 ${h.nombre}`)}">${SIGLA_HITO[h.tipo] || "\u25C6"}</td>` : "<td></td>").join("");
+        const cols = 4 + semanas.length;
+        return `<table class="gantt"><thead>${cabeceraSemanas(semanas)}</thead><tbody>
+    <tr class="sep"><td colspan="${cols}">Partidas de la subcontrata</td></tr>
+    ${m.paquetes.map((p) => `<tr><td class="et" style="width:210px;white-space:normal">${esc(`${p.codigo ? `${p.codigo} ` : ""}${p.resumen}`)}</td>
+      <td class="c nw">${p.inicio ? esc(corta(p.inicio)) : "\u2014"}</td><td class="c nw">${p.fin ? esc(corta(p.fin)) : "\u2014"}</td><td class="c">${p.personas || "\u2014"}</td>${celdasPaquete(p)}</tr>`).join("")}
+    <tr class="sep"><td colspan="${cols}">Operarios en obra (media por d\xEDa laborable)</td></tr>
+    <tr><td class="et">Operarios</td><td></td><td></td><td class="c">${m.picoOperarios || "\u2014"}</td>${m.semanasOperarios.map((s) => `<td class="op">${s.media ? num(s.media) : ""}</td>`).join("")}</tr>
+    <tr class="sep"><td colspan="${cols}">Hitos que le afectan (\u25C6)</td></tr>
+    ${m.hitos.map((h) => `<tr><td class="et" style="width:210px;white-space:normal">${esc(h.nombre)}</td><td class="c nw">${esc(corta(h.fecha))}</td><td></td><td></td>${celdasHito(h)}</tr>`).join("")}
+  </tbody></table>
+  <div class="leyenda"><span><i style="background:#538184"></i>Partida de la subcontrata</span><span><i style="background:#17E88F"></i>Partida terminada</span>
+  <span><i style="background:#E6F5EE;border:1px solid #003F2D"></i>Operarios previstos</span><span class="rombo">\u25C6 Hito</span><span>Columnas: lunes de cada semana</span></div>`;
+      }
+      function documentoCuerpo(m) {
+        const hojaPartidas = m.paquetes.map((p) => {
+          const filas = p.partidas.length ? p.partidas.map((x) => `<tr><td class="nw">${esc(x.codigo || "")}</td><td>${esc(x.resumen)}</td><td class="c">${esc(x.unidad || "")}</td><td class="n">${x.cantidad === null || x.cantidad === void 0 ? "" : esc(String(x.cantidad).replace(".", ","))}</td></tr>`).join("") : '<tr><td colspan="4" class="sin">Sin partidas detalladas en el contrato.</td></tr>';
+          return `<table><thead><tr class="banda"><th colspan="4">${esc(`${p.codigo ? `${p.codigo} ` : ""}${p.resumen}`)} \xB7 ${p.inicio ? `${esc(larga(p.inicio))} a ${esc(larga(p.fin))}` : "sin fechas"} \xB7 ${p.personas ? `${p.personas} ${p.personas === 1 ? "operario" : "operarios"}` : "operarios sin indicar"}</th></tr>
+      <tr><th>C\xF3digo</th><th>Partida</th><th class="c">Ud.</th><th class="n">Cantidad</th></tr></thead><tbody>${filas}</tbody></table>`;
+        }).join("");
+        const tabla = m.hitos.map((h) => `<tr><td class="nw">${esc(conDia(h.fecha))}</td><td>${esc(TIPOS_HITO[h.tipo] || h.tipo)}</td><td>${esc(h.nombre)}</td><td>${esc(h.motivo)}</td></tr>`).join("");
+        const sinFechas = m.paquetes.filter((p) => !p.inicio).length;
+        return `<h2>Datos del proyecto y de la subcontrata</h2>
+    <table><thead><tr><th>Subcontrata</th><th>Inicio de obra</th><th>Fin de obra</th><th>Inicio de la subcontrata</th><th>Fin de la subcontrata</th><th class="n">Partidas</th><th class="n">M\xE1x. operarios al d\xEDa</th></tr></thead><tbody>
+    <tr><td><strong>${esc(m.subcontrata.nombre)}</strong></td><td>${esc(larga(m.obra.fechaInicio))}</td><td>${esc(larga(m.obra.fechaFin))}</td><td>${esc(larga(m.inicio))}</td><td>${esc(larga(m.fin))}</td>
+    <td class="n">${m.paquetes.length}</td><td class="n">${m.picoOperarios || "\u2014"}</td></tr></tbody></table>
+    ${sinFechas ? `<p class="nota">${sinFechas} ${sinFechas === 1 ? "partida est\xE1 sin fechas" : "partidas est\xE1n sin fechas"}: aparecen en la lista pero no en el diagrama.</p>` : ""}
+    <h2>Planificaci\xF3n semanal (Gantt)</h2>${ganttHtml(m)}
+    <h2>Hitos que pueden afectar a ${esc(m.subcontrata.nombre)}</h2>
+    ${m.hitos.length ? `<table><thead><tr><th>Fecha</th><th>Tipo</th><th>Hito</th><th>Por qu\xE9 le afecta</th></tr></thead><tbody>${tabla}</tbody></table>` : '<div class="vacio">No hay hitos en el Gantt de la obra que le afecten.</div>'}
+    <h2>Partidas del contrato</h2>${hojaPartidas || '<div class="vacio">Sin partidas.</div>'}
+    <p class="nota">Fechas y operarios son los previstos en el Gantt de la obra a ${esc(larga(m.emitido))}; pueden cambiar. Los d\xEDas laborables son de lunes a viernes, sin descontar festivos.</p>`;
+      }
+      function documento(m) {
+        const obra = [m.obra.codigo, m.obra.nombre].filter(Boolean).join(" \xB7 ");
+        const nombreObra = String(m.obra.codigo || m.obra.nombre || "Obra").replace(/^OBR-/, "");
+        return {
+          html: `<style>${DOC.CSS}${CSS}</style><div class="docPlan">${documentoCuerpo(m)}</div>`,
+          titulo: `Planificaci\xF3n \xB7 ${m.subcontrata.nombre}`,
+          cabecera: obra,
+          /* El logo de la cabecera corrida sale de la obra (shared/papel.js). */
+          marca: m.obra,
+          emitido: larga(m.emitido),
+          nombreArchivo: `${nombreObra} Planificaci\xF3n ${m.subcontrata.nombre}.pdf`.replace(/[\\/:*?"<>|]+/g, "_")
+        };
+      }
+      var E = { barra: 3, hecha: 4, hito: 5, oper: 6 };
+      var c = (v, e) => ({ v, e });
+      function hojasExcel(m) {
+        const cab = [`${[m.obra.codigo, m.obra.nombre].filter(Boolean).join(" \xB7 ")} \u2014 Planificaci\xF3n de ${m.subcontrata.nombre}`];
+        const semanas = m.semanas;
+        const fila0 = ["Partida / hito", "Inicio", "Fin", "Operarios", ...semanas.map((l) => `${deIso(l).getDate()} ${MESES[deIso(l).getMonth()]}`)];
+        const filas = [
+          cab,
+          [`Emitido el ${larga(m.emitido)} \xB7 Inicio de obra ${larga(m.obra.fechaInicio)} \xB7 Fin de obra ${larga(m.obra.fechaFin)}`],
+          [],
+          fila0,
+          ["PARTIDAS DE LA SUBCONTRATA"],
+          ...m.paquetes.map((p) => [
+            `${p.codigo ? `${p.codigo} ` : ""}${p.resumen}`,
+            p.inicio ? larga(p.inicio) : "\u2014",
+            p.fin ? larga(p.fin) : "\u2014",
+            p.personas || "\u2014",
+            ...semanas.map((l) => p.inicio && p.fin && p.fin >= l && p.inicio <= sumar(l, 6) ? c("", p.avance !== null && p.avance >= 100 ? E.hecha : E.barra) : "")
+          ]),
+          ["OPERARIOS EN OBRA (media por d\xEDa laborable)"],
+          ["Operarios", "", "", m.picoOperarios || "", ...m.semanasOperarios.map((s) => s.media ? c(s.media, E.oper) : "")],
+          ["HITOS QUE LE AFECTAN"],
+          ...m.hitos.map((h) => [h.nombre, larga(h.fecha), "", "", ...semanas.map((l) => h.fecha >= l && h.fecha <= sumar(l, 6) ? c("\u25C6", E.hito) : "")])
+        ];
+        const hojas = [{ nombre: "Gantt", filas, anchos: [46, 12, 12, 10, ...semanas.map(() => 6)], cabecera: 4, marca: true }];
+        const partidas = [["Paquete", "Inicio", "Fin", "Operarios", "C\xF3digo", "Partida", "Ud.", "Cantidad"]];
+        for (const p of m.paquetes) {
+          const cab2 = [`${p.codigo ? `${p.codigo} ` : ""}${p.resumen}`, p.inicio ? larga(p.inicio) : "\u2014", p.fin ? larga(p.fin) : "\u2014", p.personas || "\u2014"];
+          if (!p.partidas.length) partidas.push([...cab2, "", "Sin partidas detalladas en el contrato", "", ""]);
+          for (const x of p.partidas) partidas.push([...cab2, x.codigo || "", x.resumen, x.unidad || "", x.cantidad === null || x.cantidad === void 0 ? "" : Number(x.cantidad)]);
+        }
+        hojas.push({ nombre: "Partidas", filas: partidas, anchos: [40, 12, 12, 10, 14, 60, 8, 12], cabecera: 1, marca: true, filtro: true });
+        hojas.push({
+          nombre: "Hitos",
+          filas: [["Fecha", "D\xEDa", "Tipo", "Hito", "Por qu\xE9 le afecta"], ...m.hitos.map((h) => [larga(h.fecha), DIAS[deIso(h.fecha).getDay()], TIPOS_HITO[h.tipo] || h.tipo, h.nombre, h.motivo])],
+          anchos: [12, 8, 22, 60, 44],
+          cabecera: 1,
+          marca: true,
+          filtro: true
+        });
+        hojas.push({
+          nombre: "Operarios por d\xEDa",
+          filas: [["Fecha", "D\xEDa", "Operarios", "Partidas en curso"], ...m.dias.map((d) => [larga(d.fecha), DIAS[deIso(d.fecha).getDay()], d.operarios, d.partidas.join(" \xB7 ")])],
+          anchos: [12, 8, 12, 90],
+          cabecera: 1,
+          marca: true,
+          filtro: true
+        });
+        return hojas;
+      }
+      module.exports = { subcontratas, armar, documento, hojasExcel, tipoHito, operariosPorDia, TIPOS_HITO };
+    }
+  });
+
+  // electron/data/planSubcontratas.js
+  var require_planSubcontratas = __commonJS({
+    "electron/data/planSubcontratas.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var modelo = require_modelo();
+      var PS = require_planSubcontrata();
+      var costsPlan = require_costsPlan();
+      var { armarArbol } = require_presupuestos();
+      function partidasPorPaquete(repo, obra) {
+        const mapa = /* @__PURE__ */ new Map();
+        if (!obra || !obra.presupuestoId) return mapa;
+        const p = repo.db.prepare("SELECT id FROM presupuestos WHERE id = ?").get(obra.presupuestoId);
+        if (!p) return mapa;
+        const recorrer = (nodos) => {
+          for (const n of nodos || []) {
+            if (n.tipo !== "capitulo") continue;
+            const subcaps = (n.hijos || []).filter((h) => h.tipo === "capitulo");
+            if (subcaps.length) {
+              recorrer(subcaps);
+              continue;
+            }
+            mapa.set(n.id, modelo.partidas(n.hijos || []).map((x) => ({
+              codigo: x.codigo || "",
+              resumen: x.resumen || "",
+              unidad: String(x.unidad || "").trim(),
+              cantidad: modelo.medida(x.cantidad)
+            })));
+          }
+        };
+        recorrer(modelo.calcularArbol(armarArbol(repo.db, p.id)));
+        return mapa;
+      }
+      function datos(repo, sesion, obraId, proveedorId) {
+        const g = costsPlan.gantt(repo, sesion, obraId);
+        if (!g) return null;
+        const lista = PS.subcontratas(g);
+        if (!proveedorId) return { obra: g.obra, subcontratas: lista, plan: null };
+        const obra = repo.leer("obras", sesion, obraId);
+        const partidas = partidasPorPaquete(repo, obra);
+        return { obra: g.obra, subcontratas: lista, plan: PS.armar(g, proveedorId, (id) => partidas.get(id) || []) };
+      }
+      function documentoPdf(repo, sesion, obraId, proveedorId) {
+        const d = datos(repo, sesion, obraId, proveedorId);
+        if (!d || !d.plan || !d.plan.paquetes.length) return null;
+        return PS.documento(d.plan);
+      }
+      function hojas(repo, sesion, obraId, proveedorId) {
+        const d = datos(repo, sesion, obraId, proveedorId);
+        if (!d || !d.plan || !d.plan.paquetes.length) return null;
+        return { hojas: require_papel().excelConLogo(PS.hojasExcel(d.plan), d.obra || d.plan.obra), nombre: PS.documento(d.plan).nombreArchivo.replace(/\.pdf$/, ".xlsx") };
+      }
+      module.exports = { datos, documentoPdf, hojas };
+    }
+  });
+
+  // electron/data/riesgoSubcontratas.js
+  var require_riesgoSubcontratas = __commonJS({
+    "electron/data/riesgoSubcontratas.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var RS = require_riesgoSubcontrata();
+      var DS = require_defensaSubcontrata();
+      var IA = require_iaRiesgoSub();
+      var CP = require_correoPrueba();
+      var CL = require_clasificar();
+      var { puede } = require_roles();
+      var MOD = "reclamaciones";
+      var no = (error) => ({ ok: false, error });
+      var llano = (v) => String(v ?? "").trim();
+      var lista = (repo, ses, tabla, condicion, params) => {
+        try {
+          return repo.listar(tabla, ses, { condicion, params });
+        } catch {
+          return [];
+        }
+      };
+      var dominiosDe = (v) => llano(v).split(/[;,\s]+/).map((x) => x.replace(/^@/, "").toLowerCase()).filter((x) => x.includes("."));
+      function catalogo(repo, ses, obraId) {
+        const proveedores = lista(repo, ses, "proveedores", "1 = 1", []).map((p) => ({ id: p.id, nombre: p.nombre, email: p.email, tipo: p.tipo }));
+        const pedidos = lista(repo, ses, "pedidosCompra", "obraId = ?", [obraId]);
+        let propios = [];
+        try {
+          propios = repo.db.prepare("SELECT email FROM personas").all().map((x) => llano(x.email).toLowerCase().split("@")[1] || "");
+        } catch {
+        }
+        const dominiosPropios = [...new Set(propios.filter((d) => d && !CL.DOMINIOS_GRATUITOS.has(d)))];
+        const dominiosCliente = [...new Set(lista(repo, ses, "reclamaciones", "obraId = ?", [obraId]).flatMap((r) => dominiosDe(r.dominiosCliente)))];
+        const partidas = [];
+        for (const p of pedidos) {
+          let ls = [];
+          try {
+            ls = JSON.parse(p.lineas || "[]");
+          } catch {
+          }
+          for (const l of Array.isArray(ls) ? ls : []) {
+            const c = llano(l.boq || l.referencia || l.codigo);
+            if (c.length >= 3) partidas.push({ codigo: c, resumen: llano(l.descripcion || l.resumen) });
+          }
+        }
+        return { proveedores, pedidos, partidas, dominiosPropios, dominiosCliente };
+      }
+      var correosDeObra = (repo, ses, obraId) => lista(repo, ses, "reclamacionCorreos", "obraId = ?", [obraId]);
+      var sinCuerpo = (a) => ({ ...a, senales: a.senales.map((s) => ({ ...s })) });
+      function criba(repo, ses, obraId, { nivelMinimo = "bajo" } = {}) {
+        if (!puede(ses.rol, MOD, "ver")) return no("Los riesgos de claims los ven el jefe de obra, el de producci\xF3n y la direcci\xF3n.");
+        if (!obraId || !repo.leer("obras", ses, obraId)) return no("No se encuentra la obra.");
+        const cat = catalogo(repo, ses, obraId);
+        const correos = correosDeObra(repo, ses, obraId);
+        const r = RS.cribar(correos, cat, { nivelMinimo });
+        return {
+          ok: true,
+          obraId,
+          leidos: r.leidos,
+          conSubcontrata: r.conSubcontrata.length,
+          filas: r.filas.map(sinCuerpo),
+          resumen: r.resumen,
+          temas: RS.TEMAS,
+          niveles: RS.NIVELES,
+          puede: { abrir: puede(ses.rol, MOD, "crear") },
+          ia: { disponible: IA.hayIA("clasificar"), modelos: IA.MODELOS }
+        };
+      }
+      function datosApp(repo, ses, obraId, proveedorId, nombre) {
+        const pedidos = lista(repo, ses, "pedidosCompra", "obraId = ? AND proveedorId = ?", [obraId, proveedorId]).filter((p) => !p.fechaAnulacion);
+        const certificaciones = lista(repo, ses, "certIndustriales", "obraId = ? AND proveedorId = ?", [obraId, proveedorId]);
+        const partes = lista(repo, ses, "partesIncidencia", "obraId = ? AND proveedorId = ?", [obraId, proveedorId]);
+        const ordenesCambio = lista(repo, ses, "ordenesCambio", "obraId = ?", [obraId]).filter((o) => CL.citaNombre(`${o.titulo} ${o.descripcion || ""}`, nombre));
+        let plan = null;
+        try {
+          const d = require_planSubcontratas().datos(repo, ses, obraId, proveedorId);
+          if (d && d.plan) plan = { inicio: d.plan.inicio || null, fin: d.plan.fin || null, paquetes: (d.plan.paquetes || []).map((p) => ({ nombre: p.nombre || p.titulo || "", inicio: p.inicio || null, fin: p.fin || null })) };
+        } catch {
+        }
+        return { pedidos, certificaciones, partes, ordenesCambio, plan };
+      }
+      function expediente(repo, ses, obraId, proveedorId, tema = null, { preavisoDias = null } = {}) {
+        if (!puede(ses.rol, MOD, "ver")) return no("Los riesgos de claims los ven el jefe de obra, el de producci\xF3n y la direcci\xF3n.");
+        if (!obraId || !repo.leer("obras", ses, obraId)) return no("No se encuentra la obra.");
+        const prov = repo.leer("proveedores", ses, proveedorId);
+        if (!prov) return no("No se encuentra la subcontrata.");
+        const cat = catalogo(repo, ses, obraId);
+        const correos = correosDeObra(repo, ses, obraId);
+        const analisis = correos.map((c) => RS.analizar(c, cat)).filter((a) => a.proveedorId === proveedorId);
+        const porId = Object.fromEntries(correos.filter((c) => analisis.some((a) => a.correoId === c.id)).map((c) => [c.id, c]));
+        const recs = lista(repo, ses, "reclamaciones", "obraId = ? AND parte = ?", [obraId, "subcontrata"]).filter((r) => llano(r.contraparte) === llano(prov.nombre));
+        const preaviso = preavisoDias ?? (recs.find((r) => r.preavisoDias) || {}).preavisoDias ?? null;
+        const exp = DS.expediente({ proveedor: { id: prov.id, nombre: prov.nombre }, tema, analisis, correos: porId, preavisoDias: preaviso, ...datosApp(repo, ses, obraId, proveedorId, prov.nombre) });
+        const abierta = recs.find((r) => r.sentido === "nosReclaman" && r.titulo === tituloDe(prov.nombre, tema));
+        return { ok: true, ...exp, reclamacion: abierta ? { id: abierta.id, codigo: abierta.codigo } : null, puede: { abrir: puede(ses.rol, MOD, "crear") }, ia: { disponible: IA.hayIA("redactar") } };
+      }
+      function correo(repo, ses, correoId) {
+        if (!puede(ses.rol, MOD, "ver")) return no("No ves las reclamaciones.");
+        const c = repo.leer("reclamacionCorreos", ses, correoId);
+        if (!c) return no("No se encuentra el correo.");
+        return { ok: true, completo: true, pruebaId: null, tieneArchivo: false, correo: CP.paraVisor(c) };
+      }
+      var tituloDe = (nombre, tema) => `Riesgo de claim \xB7 ${nombre}${tema && RS.TEMAS[tema] ? ` \xB7 ${RS.TEMAS[tema].nombre}` : ""}`;
+      function abrirExpediente(repo, ses, obraId, proveedorId, tema = null) {
+        if (!puede(ses.rol, MOD, "crear")) return no("Tu rol puede ver los riesgos, pero no abrir reclamaciones.");
+        const exp = expediente(repo, ses, obraId, proveedorId, tema);
+        if (!exp.ok) return exp;
+        if (!exp.alegan.length) return no("No hay correos suyos con se\xF1ales en este tema.");
+        const R = require_reclamaciones();
+        const titulo = tituloDe(exp.proveedor.nombre, tema);
+        let rec = lista(repo, ses, "reclamaciones", "obraId = ? AND parte = ? AND titulo = ?", [obraId, "subcontrata", titulo])[0];
+        let creada = false;
+        if (!rec) {
+          const r = R.crear(repo, ses, obraId, { titulo, parte: "subcontrata", sentido: "nosReclaman", contraparte: exp.proveedor.nombre });
+          if (!r.ok) return r;
+          rec = repo.leer("reclamaciones", ses, r.id);
+          creada = true;
+        }
+        const cat = catalogo(repo, ses, obraId);
+        const correosIds = [...new Set(exp.alegan.map((a) => a.prueba.id))];
+        let pruebas = 0;
+        let hechos = 0;
+        for (const id of correosIds) {
+          const c = repo.leer("reclamacionCorreos", ses, id);
+          if (!c) continue;
+          const a = RS.analizar(c, cat);
+          const ext = `riesgo:${id}`;
+          let p = lista(repo, ses, "reclamacionPruebas", "reclamacionId = ? AND idExterno = ?", [rec.id, ext])[0];
+          if (!p) {
+            const pid = repo.crear("reclamacionPruebas", ses, { obraId, reclamacionId: rec.id, idExterno: ext, tipo: "correo", fecha: a.dia, de: c.de, para: c.para, asunto: c.asunto || "(sin asunto)", enlace: c.webLink || null, extracto: a.senales.map((s) => s.cita).join(" \u2026 ").slice(0, 1e3), correoId: id, creadoPor: ses.personaId }, { verbo: "editar" });
+            p = repo.leer("reclamacionPruebas", ses, pid);
+            pruebas += 1;
+          }
+          if (!lista(repo, ses, "reclamacionHechos", "reclamacionId = ? AND idExterno = ?", [rec.id, ext])[0]) {
+            const hid = repo.crear("reclamacionHechos", ses, {
+              obraId,
+              reclamacionId: rec.id,
+              idExterno: ext,
+              fecha: a.dia,
+              titulo: (a.asunto || "Correo de la subcontrata").slice(0, 200),
+              descripcion: a.senales.map((s) => `\xAB${s.cita}\xBB`).join("\n"),
+              metodo: "importe_directo",
+              estado: "propuesto",
+              origen: "correo",
+              clasificador: "reglas",
+              confianza: Math.min(1, a.puntos / 10),
+              motivoPropuesta: a.senales.map((s) => s.nombre).join(" \xB7 "),
+              creadoPor: ses.personaId
+            });
+            repo.crear("reclamacionHechoPruebas", ses, { obraId, hechoId: hid, pruebaId: p.id }, { verbo: "editar" });
+            hechos += 1;
+          }
+        }
+        return { ok: true, id: rec.id, codigo: rec.codigo, creada, pruebas, hechos };
+      }
+      async function ia(repo, ses, { tarea, obraId, correoId, proveedorId, tema = null } = {}) {
+        if (!puede(ses.rol, MOD, "ver")) return no("No ves las reclamaciones.");
+        if (tarea === "clasificar") {
+          const c = repo.leer("reclamacionCorreos", ses, correoId);
+          if (!c) return no("No se encuentra el correo.");
+          const grupos = [...new Set(RS.SENALES.map((s) => s.grupo))];
+          return IA.pedirIA("clasificar", { correo: { de: c.de, fecha: c.fecha, asunto: c.asunto, texto: c.cuerpoTexto }, grupos });
+        }
+        if (tarea === "redactar") {
+          const exp = expediente(repo, ses, obraId, proveedorId, tema);
+          if (!exp.ok) return exp;
+          return IA.pedirIA("redactar", { expediente: exp });
+        }
+        return no("Esa tarea de IA no existe.");
+      }
+      module.exports = { catalogo, criba, expediente, correo, abrirExpediente, ia, tituloDe };
+    }
+  });
+
+  // electron/data/iarvisDesfase.js
+  var require_iarvisDesfase = __commonJS({
+    "electron/data/iarvisDesfase.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var D = require_desfase();
+      var DES = require_desfase2();
+      var CS = require_certSubcontratas();
+      var RSD = require_riesgoSubcontratas();
+      var eur = (n) => D.eur(n);
+      var enContra = (n) => `\u2212${eur(n)}`;
+      var fichasDe = (fichas, emisor) => fichas.filter((p) => D.mismoIndustrial(p.nombre, emisor));
+      function textoPorSubcontrata(d, fueraPedido = {}) {
+        const clases = d.clasesEmisor || {};
+        const subs = (d.industriales || []).filter((x) => x.desfase > D.MINIMO && (clases[x.emisor] || {}).clase !== "proveedor");
+        if (!subs.length) return "Ninguna subcontrata genera desfase en esta obra con lo que hay cargado.";
+        const partida = new Map((d.partidas || []).map((p) => [p.clave, p]));
+        const parte = (p, emisor) => {
+          const i = (p.industriales || []).find((x) => x.emisor === emisor);
+          return i && p.pagado ? i.importe / p.pagado : 0;
+        };
+        const causa = (k, emisor) => {
+          const c = (d.causas && d.causas.causas || []).find((x) => x.clave === k);
+          return c ? c.partidas.reduce((s, x) => s + (partida.has(x.clave) ? x.importe * parte(partida.get(x.clave), emisor) : 0), 0) : 0;
+        };
+        const cob = d.cobertura || {};
+        const filas = subs.map((x, n) => {
+          const porque = [];
+          const metros = causa("metros", x.emisor);
+          const sinCobrar = causa("sinCobrar", x.emisor);
+          const precio = causa("precio", x.emisor);
+          if (sinCobrar > D.MINIMO) porque.push(`partidas que nos ha certificado y a\xFAn no hemos cobrado al cliente: ${enContra(sinCobrar)}`);
+          if (metros > D.MINIMO) porque.push(`m\xE1s cantidad certificada que la cobrada al cliente: ${enContra(metros)}`);
+          if (precio > D.MINIMO) porque.push(`precio por encima del de venta: ${enContra(precio)}`);
+          if (x.desfaseHoras > D.MINIMO) porque.push(`${D.num(x.horas)} h no reconocidas por el cliente: ${enContra(x.desfaseHoras)}`);
+          const adelantado = (d.partidas || []).reduce((s, p) => s + (p.diferencia < -D.MINIMO ? -p.diferencia * parte(p, x.emisor) : 0), 0);
+          if (adelantado > D.MINIMO) porque.push(`cobrado al cliente sin medici\xF3n suya todav\xEDa (a favor, no compensa): ${eur(adelantado)}`);
+          const faltan = (cob.faltanMeses || []).find((f) => D.mismoIndustrial(f.emisor, x.emisor));
+          if (faltan) porque.push(`certificaciones que faltan: ${faltan.nombres.join(", ")}`);
+          const fp = Object.entries(fueraPedido).filter(([e]) => D.mismoIndustrial(e, x.emisor)).reduce((s, [, v]) => s + v, 0);
+          if (fp > D.MINIMO) porque.push(`fuera de pedido certificado: ${eur(fp)} (suma al gap)`);
+          return `${n + 1}. **${x.emisor}**: ${enContra(x.desfase)} (le hemos pagado ${eur(x.pagado)}).
+${porque.map((p) => `   - ${p}`).join("\n")}`;
+        });
+        const t = d.totales || {};
+        const sinMedir = (d.partidas || []).filter((p) => p.cobrado > D.MINIMO && !(p.industriales || []).length);
+        const pie = [];
+        if (sinMedir.length) pie.push(`Cobrado al cliente sin medici\xF3n de ninguna subcontrata: ${sinMedir.length} partidas, ${eur(sinMedir.reduce((s, p) => s + p.cobrado, 0))}.`);
+        if ((cob.faltanSubcontratas || []).length) pie.push(`Sin ninguna certificaci\xF3n cargada: ${cob.faltanSubcontratas.map((f) => f.emisor).join(", ")}.`);
+        if (cob.texto && cob.parcial) pie.push(cob.texto);
+        return `**Desfase por subcontrata** (cliente \u2212 subcontratas; en contra en total ${enContra(t.desfase)}), de mayor a menor:
+
+${filas.join("\n")}${pie.length ? `
+
+${pie.join("\n")}` : ""}`;
+      }
+      function porSubcontrata(repo, ses, { obraId }) {
+        const d = DES.cuadro(repo, ses, obraId, {});
+        if (!d.ok) return d.error;
+        const fichas = repo.db.prepare("SELECT id, nombre FROM proveedores").all();
+        const fueraPedido = {};
+        for (const x of d.industriales || []) {
+          for (const p of fichasDe(fichas, x.emisor)) {
+            const r = CS.deProveedor(repo, ses, p.id);
+            const v = (r && r.certificaciones || []).filter((c) => c.obraId === obraId).reduce((s, c) => s + (Number(c.importeFueraPedido) || 0), 0);
+            if (v) fueraPedido[p.nombre] = (fueraPedido[p.nombre] || 0) + v;
+          }
+        }
+        return textoPorSubcontrata(d, fueraPedido);
+      }
+      function recalcular(repo, ses, { obraId }) {
+        const r = DES.recalcular(repo, ses, obraId, { motivo: "Recalculado por Iarvis" });
+        if (!r.ok) return r.error;
+        const g = repo.db.prepare("SELECT desfase, calculadoEn FROM desfaseCalculos WHERE obraId = ?").get(obraId);
+        if (!g || g.calculadoEn !== r.calculadoEn) return "He recalculado, pero no encuentro lo guardado.";
+        return `Desfase recalculado y guardado: en contra ${enContra(g.desfase)}, ${r.registros} registros${r.avisos.length ? `, ${r.avisos.length} avisos nuevos` : ""}.`;
+      }
+      function riesgo(repo, ses, { obraId }) {
+        const r = RSD.criba(repo, ses, obraId);
+        if (!r.ok) return r.error;
+        if (!r.resumen.length) return `No veo riesgo de claim en los ${r.leidos} correos de la obra.`;
+        const filas = r.resumen.map((g) => `| ${g.subcontrata || "\u2014"} | ${g.temaNombre} | ${(r.niveles[g.nivel] || {}).nombre || g.nivel} | ${g.correos} | ${g.desde || "\u2014"} a ${g.hasta || "\u2014"} |`);
+        return `**Riesgo de claim por subcontrata** (${r.leidos} correos le\xEDdos):
+
+| Subcontrata | Tema | Riesgo | Correos | Fechas |
+|---|---|---|---|---|
+${filas.join("\n")}`;
+      }
+      module.exports = { porSubcontrata, textoPorSubcontrata, recalcular, riesgo };
+    }
+  });
+
+  // electron/data/iarvisCertCliente.js
+  var require_iarvisCertCliente = __commonJS({
+    "electron/data/iarvisCertCliente.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var C = require_certificaciones();
+      var AV = require_avanceObra();
+      var { periodoDe } = require_iarvisCertSub();
+      var CERT = require_certificacion();
+      var { nombreMes: mesCorto } = require_hojaCertificacion();
+      var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+      var eur = (n) => `${Number(n || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} \u20AC`;
+      var num = (n) => Number(n || 0).toLocaleString("es-ES", { maximumFractionDigits: 3 });
+      var mes = (p) => /^\d{4}-\d{2}$/.test(String(p || "")) ? `${MESES[Number(p.slice(5, 7)) - 1]} ${p.slice(0, 4)}` : String(p || "\u2014");
+      var estado = (e) => (CERT.ESTADOS[e] || {}).etiqueta || e;
+      var base = (t, k) => Number(((t || {})[k] || {}).baseImponible) || 0;
+      var pem = (t, k) => Number(((t || {})[k] || {}).pem) || 0;
+      function ver(repo, ses, { obraId, mes: dicho }) {
+        const l = C.listar(repo, ses, obraId);
+        if (!l) return "No encuentro la obra.";
+        const todas = l.certificaciones;
+        if (!todas.length) return "Esta obra todav\xEDa no tiene ninguna certificaci\xF3n al cliente.";
+        const periodo = dicho ? periodoDe(dicho) : null;
+        const elegida = periodo ? todas.find((c) => c.periodo === periodo) : todas[todas.length - 1];
+        if (!elegida) return `No hay certificaci\xF3n al cliente de ${mes(periodo)}.`;
+        const a = C.abrir(repo, ses, elegida.id);
+        const t = a.totales;
+        const filas = todas.map((c) => `| ${c.numero} | ${mes(c.periodo)} | ${estado(c.estado)} | ${eur(base(c.resumen, "periodo"))} | ${eur(base(c.resumen, "origen"))} |`);
+        const fases = (a.porFase || []).filter((f) => f.origen).map((f) => `   - ${f.nombre}: ${eur(f.origen)}${f.pctOrigen !== null ? ` (${num(f.pctOrigen)} % de su contrato)` : ""}`);
+        const pendientes = todas.filter((c) => c.estado === "emitida");
+        const cli = l.clienteOrigen;
+        const ipc2 = cli ? [cli.obra, cli["dise\xF1o"]].filter(Boolean).map((r) => `   - ${r.rama}: ${eur(r.importe)} (${r.fuente})`) : [];
+        return [
+          `**Certificaci\xF3n al cliente \xB7 ${l.obra.nombre}**`,
+          "",
+          "| N\xBA | Mes | Estado | Del mes (base) | A origen (base) |",
+          "|---|---|---|---|---|",
+          ...filas,
+          "",
+          `**A origen en la n\xBA ${elegida.numero} (${mes(elegida.periodo)})**: ${eur(base(t, "origen"))} de base (PEM ${eur(pem(t, "origen"))}), ${num(t.avance)} % del contrato; del mes, ${eur(base(t, "periodo"))}.`,
+          ...fases.length ? ["   Por fase (PEM a origen):", ...fases] : [],
+          "",
+          pendientes.length ? `**Pendiente de aprobar** (emitidas que el cliente a\xFAn no ha aprobado): ${pendientes.length} ${pendientes.length === 1 ? "certificaci\xF3n" : "certificaciones"}, ${eur(pendientes.reduce((s, c) => s + base(c.resumen, "periodo"), 0))} de base: ${pendientes.map((c) => `n\xBA ${c.numero} (${mes(c.periodo)})`).join(", ")}.` : "**Pendiente de aprobar**: nada; no hay ninguna emitida sin aprobar.",
+          ...ipc2.length ? ["", "Lo que dice el \xFAltimo IPC del cliente, a origen:", ...ipc2] : []
+        ].join("\n");
+      }
+      function ipc(repo, ses, { obraId, partida }) {
+        if (partida) {
+          const h2 = C.historico(repo, ses, obraId, { modo: "partidas" });
+          if (!h2) return "No encuentro la obra.";
+          const f = h2.filas.find((x) => x.codigo === partida);
+          if (!f) return `No encuentro la partida ${partida} en lo certificado al cliente.`;
+          const ultima = h2.meses[h2.meses.length - 1];
+          const p = C.historialPartida(repo, ses, ultima.id, f.clave);
+          const filas2 = p.meses.map((m) => `| ${m.numero} | ${mes(m.periodo)} | ${num(m.cantidad)} | ${num(m.acumulado)} | ${m.importe === null || m.importe === void 0 ? "\u2014" : eur(m.importe)} |`);
+          return [
+            `**${f.codigo} \xB7 ${f.resumen}** (${f.unidad || "ud"}), mes a mes:`,
+            "",
+            "| N\xBA | Mes | Del mes | A origen | Importe del mes |",
+            "|---|---|---|---|---|",
+            ...filas2,
+            "",
+            `A origen: ${eur(f.total)}${f.pct !== null ? ` (${num(f.pct)} % de su contrato, ${eur(f.contrato)})` : ""}.`,
+            ...p.correcciones.length ? [`Correcciones: ${p.correcciones.length}.`] : []
+          ].join("\n");
+        }
+        const h = C.historico(repo, ses, obraId, { modo: "capitulos" });
+        if (!h) return "No encuentro la obra.";
+        if (!h.meses.length) return "Esta obra todav\xEDa no tiene ninguna certificaci\xF3n al cliente.";
+        const TOPE = 15;
+        const orden = [...h.filas].sort((a, b) => b.total - a.total);
+        const filas = orden.slice(0, TOPE).map((f) => `| ${f.codigo || "\u2014"} ${f.resumen || ""} | ${f.valores.map(eur).join(" | ")} | ${eur(f.total)} |`);
+        return [
+          `**IPC al cliente por cap\xEDtulo y mes** (los ${Math.min(TOPE, orden.length)} de m\xE1s importe de ${orden.length}; todas las partidas en Certificaciones \u203A Hist\xF3rico, en Excel):`,
+          "",
+          `| Cap\xEDtulo | ${h.meses.map((m) => mesCorto(m.periodo)).join(" | ")} | A origen |`,
+          `|---|${h.meses.map(() => "---|").join("")}---|`,
+          ...filas,
+          `| **Total** | ${h.totales.map(eur).join(" | ")} | ${eur(h.total)} |`,
+          "",
+          "Para una partida mes a mes, dime su c\xF3digo."
+        ].join("\n");
+      }
+      function preparar(repo, ses, { obraId, mes: dicho }) {
+        const periodo = dicho ? periodoDe(dicho) : null;
+        if (dicho && !periodo) return `No entiendo el mes \xAB${dicho}\xBB.`;
+        const n = C.nueva(repo, ses, obraId, periodo ? { periodo } : {});
+        if (!n.ok) return n.error;
+        const k = AV.comparativa(repo, ses, n.id);
+        const pasa = (k && k.filas || []).filter((f) => f.cambia || f.marcasPendientes > 0);
+        const bajan = pasa.filter((f) => f.propuesta < (f.anterior || 0) - 5e-4);
+        const decisiones = pasa.filter((f) => !bajan.includes(f)).map((f) => ({ lineaId: f.lineaId, aOrigen: f.propuesta }));
+        const r = decisiones.length ? AV.pasarACertificacion(repo, ses, n.id, decisiones) : { ok: true, guardadas: 0, marcas: 0 };
+        const c = repo.db.prepare("SELECT numero, periodo, estado FROM certificaciones WHERE id = ?").get(n.id);
+        if (!c) return "He abierto la certificaci\xF3n, pero no la encuentro guardada.";
+        const lineas = repo.db.prepare("SELECT COUNT(*) n FROM lineasCertificacion WHERE certificacionId = ? AND cantidad IS NOT NULL").get(n.id).n;
+        const t = C.abrir(repo, ses, n.id).totales;
+        return [
+          `Preparada la certificaci\xF3n al cliente n\xBA ${c.numero} (${mes(c.periodo)}) en ${estado(c.estado).toLowerCase()}.`,
+          r.ok ? `Avance medido pasado: ${r.guardadas || 0} partidas y ${r.marcas || 0} marcas del plano; ${lineas} l\xEDneas con medici\xF3n del mes. Del mes, ${eur(base(t, "periodo"))} de base.` : `No he podido pasar el avance: ${r.error}`,
+          ...bajan.length ? [`No he pasado ${bajan.length} partidas que bajar\xEDan lo ya certificado (${bajan.slice(0, 5).map((f) => f.codigo).join(", ")}${bajan.length > 5 ? "\u2026" : ""}): eso pide motivo y lo decides t\xFA en Certificaciones \u203A Avance de obra.`] : [],
+          "No la he emitido: rev\xEDsala y em\xEDtela desde Certificaciones."
+        ].join("\n");
+      }
+      module.exports = { ver, ipc, preparar };
+    }
+  });
+
   // electron/data/iarvisRepaso.js
   var require_iarvisRepaso = __commonJS({
     "electron/data/iarvisRepaso.js"(exports, module) {
@@ -261517,7 +264697,16 @@ Si es una PREGUNTA (qu\xE9, cu\xE1ntos, c\xF3mo va, por qu\xE9\u2026) y ninguna 
       function verChecklist(repo, ses, p = {}) {
         const obraId = llano(p.obraId);
         if (!obraVisible(repo, ses, obraId)) return fila("Check list", { respuesta: "Abre la obra primero.", acciones: [] });
-        const { eq, error } = equipoUnico(repo, ses, obraId, p.equipo);
+        let otros = [];
+        let elegido = null;
+        if (!llano(p.equipo) && (llano(p.planta) || p.tipo === "ventiladores")) {
+          const planta = llano(p.planta).toUpperCase();
+          const hechos = repo.listar("equiposObra", ses, { condicion: "obraId = ?", params: [obraId] }).filter((e) => !e.duplicadoDe && (!planta || plantaDe(e).includes(planta)) && (p.tipo !== "ventiladores" || AE.esVentiladorDe(e))).filter((e) => checklistsDe(repo, ses, obraId, e).some((c) => c.hechas));
+          if (!hechos.length) return fila("Check list", { respuesta: `No hay ning\xFAn ${p.tipo === "ventiladores" ? "ventilador ni extractor" : "equipo"}${planta ? ` de la ${planta}` : ""} con el check list contestado.`, acciones: [] });
+          elegido = hechos[0];
+          otros = hechos.slice(1).map((e) => e.tag);
+        }
+        const { eq, error } = elegido ? { eq: elegido } : equipoUnico(repo, ses, obraId, p.equipo);
         if (error) return fila("Check list", { respuesta: error, acciones: [] });
         const cs = checklistsDe(repo, ses, obraId, eq);
         if (!cs.length) return fila("Check list", { respuesta: `${eq.tag} no tiene check list guardado.`, acciones: [] });
@@ -261527,6 +264716,7 @@ Si es una PREGUNTA (qu\xE9, cu\xE1ntos, c\xF3mo va, por qu\xE9\u2026) y ninguna 
           for (const pt of c.puntos) l.push(`${pt.numero || ""} ${pt.etiqueta}: ${RESP[valorDe(c.valores[pt.codigo])] || "\u2014"}`.trim());
           if (llano(c.fo.evaluacion.datos.observaciones)) l.push(`Observaciones: ${llano(c.fo.evaluacion.datos.observaciones)}`);
         }
+        if (otros.length) l.push(`Tambi\xE9n contestados: ${otros.join(", ")}.`);
         return fila("Check list", { respuesta: l.join("\n"), acciones: [], herramienta: "verChecklist" });
       }
       var mismoTipo = (o) => AE.esVentiladorDe(o) ? (e) => AE.esVentiladorDe(e) : (e) => llano(e.familia) === llano(o.familia) && llano(e.plantillaPM) === llano(o.plantillaPM);
@@ -261619,6 +264809,59 @@ Si es una PREGUNTA (qu\xE9, cu\xE1ntos, c\xF3mo va, por qu\xE9\u2026) y ninguna 
         return fila("Deshacer", { respuesta: l.join("\n"), acciones: [], herramienta: "copiarChecklist:deshacer" });
       }
       module.exports = { verChecklist, proponerCopiar, copiar, deshacer };
+    }
+  });
+
+  // electron/data/iarvisMoverFechas.js
+  var require_iarvisMoverFechas = __commonJS({
+    "electron/data/iarvisMoverFechas.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var crypto2 = require_crypto();
+      var PL = require_planificacion3();
+      var llano = (v) => v == null ? "" : String(v).trim();
+      var fila = (pregunta, extra) => ({ id: crypto2.randomUUID(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), ...extra });
+      var GRUPO = {
+        UTA: (p) => /\b(uta|utas|climatizador)/i.test(`${p.tipo} ${p.equipo}`),
+        ventiladores: (p) => /\b(ventilador|extractor|ve|vi|ex)\b/i.test(`${p.tipo} ${p.equipo}`),
+        split: (p) => /\bsplit/i.test(`${p.tipo} ${p.equipo}`)
+      };
+      var norm = (t) => llano(t).toUpperCase().replace(/[\s_-]+/g, "");
+      var nombra = (p, lista) => lista.some((x) => norm(x) && (norm(p.equipo) === norm(x) || norm(`${p.equipo} ${p.denominacion}`).includes(norm(x))));
+      var fechaEs = (f) => `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)}`;
+      function mover(repo, ses, p = {}) {
+        const T2 = "Planificaci\xF3n";
+        const obraId = llano(p.obraId);
+        const tarea = ["pm", "balanceo", "estanqueidad"].includes(p.tarea) ? p.tarea : "pm";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(llano(p.fecha))) return fila(T2, { respuesta: "\xBFA qu\xE9 d\xEDa lo paso? D\xEDmelo con la fecha (\xABal 14 de diciembre\xBB).", acciones: [] });
+        const d = obraId ? PL.datos(repo, ses, "commissioning", obraId) : null;
+        if (!d) return fila(T2, { respuesta: "Abre la obra primero.", acciones: [] });
+        const equipos = Array.isArray(p.equipos) ? p.equipos.map(llano).filter(Boolean) : [];
+        const excluir = Array.isArray(p.excluir) ? p.excluir.map(llano).filter(Boolean) : [];
+        const pend = d.pendientes.filter((x) => !x.firmada && x.aplica[tarea]);
+        let elegidos = equipos.length ? pend.filter((x) => nombra(x, equipos)) : GRUPO[p.grupo] ? pend.filter(GRUPO[p.grupo]) : [];
+        if (!elegidos.length) return fila(T2, { respuesta: `No encuentro ${equipos.length ? equipos.join(", ") : "esos equipos"} entre los pendientes de ${tarea.toUpperCase()} de esta obra. \xBFCu\xE1les son?`, acciones: [] });
+        if (p.separar && !equipos.length && !excluir.length) {
+          return fila(T2, {
+            respuesta: `\xBFCu\xE1les no son nuestras? Pendientes de ${tarea.toUpperCase()}: ${elegidos.map((x) => `${x.equipo}${x.denominacion ? ` (${x.denominacion})` : ""}`).join(", ")}. Dime las que dejo fuera y paso el resto al ${fechaEs(p.fecha)}.`,
+            acciones: [],
+            herramienta: "moverFechasEquipos:cuales"
+          });
+        }
+        const fuera = elegidos.filter((x) => nombra(x, excluir));
+        elegidos = elegidos.filter((x) => !nombra(x, excluir));
+        if (!elegidos.length) return fila(T2, { respuesta: "Con lo que dejas fuera no queda ning\xFAn equipo que mover.", acciones: [] });
+        const r = PL.asignarFechas(repo, ses, obraId, tarea, [{ fecha: p.fecha, items: elegidos.map((x) => x.id) }]);
+        if (!r.ok) return fila(T2, { respuesta: `No lo he podido mover: ${r.error}`, acciones: [] });
+        const ahora = new Map(PL.datos(repo, ses, "commissioning", obraId).pendientes.map((x) => [x.id, x]));
+        const bien = elegidos.filter((x) => ((ahora.get(x.id) || {}).fechas || {})[tarea] === p.fecha);
+        const mal = elegidos.filter((x) => !bien.includes(x));
+        const l = [`He comprobado la planificaci\xF3n: ${bien.length} de ${elegidos.length} con ${tarea.toUpperCase()} el ${fechaEs(p.fecha)}${bien.length ? `: ${bien.map((x) => x.equipo).join(", ")}` : ""}.`];
+        if (mal.length) l.push(`Sin esa fecha: ${mal.map((x) => x.equipo).join(", ")}.`);
+        if (fuera.length) l.push(`Dejadas fuera: ${fuera.map((x) => x.equipo).join(", ")}.`);
+        return fila(T2, { respuesta: l.join("\n"), acciones: [{ tipo: "ir", destino: "commissioning", texto: "Ir a Commissioning" }], herramienta: "moverFechasEquipos" });
+      }
+      module.exports = { mover };
     }
   });
 
@@ -265566,7 +268809,7 @@ ${b.respuesta}`, acciones: [...a.acciones || [], ...b.acciones || []].slice(0, 4
           if (ids.length === 2 && ids.filter((x) => /^consultar/.test(x || "")).length === 1 && ids.some((x) => !x) && dos.every((x) => /\b(cuant[oa]s?|quant[eo]s?|how many|how much|que|cual|which|what)\b|\?/.test(CAT.normal(x)) || dos.indexOf(x) === 1)) return null;
         }
         const g0 = CAT.entenderGeneral(pregunta, { conFoto });
-        const prioritaria = Boolean(g0 && ["apuntarMedidas", "firmarEquipo", "rellenarFicha", "altaEquipo", "renombrarEquipo", "buscarIfc", "firmasDelDia", "estadoBalanceo", "quitarPlanos", "quitarFirmas", "verChecklist", "copiarChecklist"].includes(g0.id) || g0 && g0.id === "crearReparacion" && g0.parametros && g0.parametros.empresaTercero);
+        const prioritaria = Boolean(g0 && ["apuntarMedidas", "firmarEquipo", "rellenarFicha", "altaEquipo", "renombrarEquipo", "buscarIfc", "firmasDelDia", "estadoBalanceo", "quitarPlanos", "quitarFirmas", "verChecklist", "copiarChecklist", "moverFechasEquipos", "pdfAMedida"].includes(g0.id) || g0 && g0.id === "crearReparacion" && g0.parametros && g0.parametros.empresaTercero);
         if (g0 && g0.id === "rellenarFicha" && d.placa) g0.parametros = { ...g0.parametros, placa: (Array.isArray(d.placa) ? d.placa : String(d.placa).split(/\r?\n/)).map((x) => String(x).slice(0, 200)).slice(0, 80).join("\n") };
         let delClaim = false;
         try {
@@ -265624,6 +268867,25 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
           if (!CAT.licenciaPermite(GEN.contratoDe({ repo, ses }), acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.SIN_LICENCIA, acciones: [] });
           return deEquipo(repo, ses, pregunta, acc, obraId);
         }
+        if (acc.id === "consultarDatos") {
+          if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });
+          return require_iarvisConsulta().responderConsulta(repo, ses, { pregunta, obraId, ...acc.parametros || {} });
+        }
+        const CERT_SUB = { certSubcontrataVer: "ver", certSubcontrataConsumoPedido: "consumoPedido", certSubcontrataCargar: "cargar", certSubcontrataEquivalencia: "equivalencia" };
+        if (CERT_SUB[acc.id]) {
+          if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });
+          return fila(pregunta, { respuesta: require_iarvisCertSub()[CERT_SUB[acc.id]](repo, ses, { obraId, ...acc.parametros || {} }), acciones: [] });
+        }
+        const DESFASE = { desfasePorSubcontrata: "porSubcontrata", desfaseRecalcular: "recalcular", riesgoSubcontrataVer: "riesgo" };
+        if (DESFASE[acc.id]) {
+          if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });
+          return fila(pregunta, { respuesta: require_iarvisDesfase()[DESFASE[acc.id]](repo, ses, { obraId }), acciones: [] });
+        }
+        const CERT_CLI = { certClienteVer: "ver", certClienteIpc: "ipc", certClientePreparar: "preparar" };
+        if (CERT_CLI[acc.id]) {
+          if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });
+          return fila(pregunta, { respuesta: require_iarvisCertCliente()[CERT_CLI[acc.id]](repo, ses, { obraId, ...acc.parametros || {} }), acciones: [] });
+        }
         if (acc.id === "consultarPendientes") return pendientes(repo, ses, pregunta, obraId);
         if (acc.id === "registrarPlaca" || acc.id === "consultarCambiosInstalado") {
           if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });
@@ -265644,6 +268906,11 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
           const CL = require_iarvisChecklist();
           const p = { ...acc.parametros || {}, obraId };
           return { ...acc.id === "verChecklist" ? CL.verChecklist(repo, ses, p) : CL.proponerCopiar(repo, ses, p), pregunta };
+        }
+        if (acc.id === "moverFechasEquipos" || acc.id === "pdfAMedida") {
+          if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });
+          if (acc.id === "pdfAMedida") return fila(pregunta, { respuesta: "El PDF de la medici\xF3n mes a mes lo saco en el escritorio: p\xEDdemelo all\xED.", acciones: [], herramienta: "pdfAMedida" });
+          return { ...require_iarvisMoverFechas().mover(repo, ses, { ...acc.parametros || {}, obraId }), pregunta };
         }
         if (acc.id === "renombrarEquipo" || acc.id === "buscarIfc") {
           if (!CAT.permitidaPara(ses.rol, acc.id, acc.parametros)) return fila(pregunta, { respuesta: GEN.NO_PUEDE, acciones: [] });

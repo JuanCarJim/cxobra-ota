@@ -1,9 +1,9 @@
 {
-  "version": "20261206.2154",
+  "version": "20261208.1857",
   "runtime": "1",
   "canal": "produccion",
-  "publicada": "2026-12-06T21:54:51.487Z",
-  "base": "https://raw.githubusercontent.com/JuanCarJim/cxobra-ota/main/paquetes/20261206.2154/",
+  "publicada": "2026-12-08T18:58:08.917Z",
+  "base": "https://raw.githubusercontent.com/JuanCarJim/cxobra-ota/main/paquetes/20261208.1857/",
   "archivos": {
     "acceso.js": "c4f217316bc1149ac1f6d1a9bbc1a617d6fb49dba625261163a4f4cd035eb9a1",
     "albaranes.js": "4a7891d1de95dd97796993d8a0bc91729e6f740094350021ef6722b2531e8d52",
@@ -72,7 +72,7 @@
     "mantenimiento.js": "a27836df0b6346dcf1eef3c5c3aef61fc59aa363a30f4db4ef464820efa4969c",
     "miFirmaVista.js": "94b2888bfee88e36b0838a9b33ae80d4de861d7b5718a631ff4274fba2c27b38",
     "misTareas.js": "d10cf1d7c437aa0a9116d714fdf10c5ba590b94a87c1016fd8d68579ae86bc1a",
-    "motor-cxobra.js": "b10de8f9fa98bf9a15b6c4600662d197e1bea644bc88d2c659c03e138474a892",
+    "motor-cxobra.js": "0bc2cb446907d68083bc6abc32ea327d20f59d7d04e9c721b145ef27ae4c5a96",
     "movil.css": "2e8f5d9047b5cc7d45e70339cfa3560de7a37316715220d6140ef59a6189eb7d",
     "movil.js": "960df3f1fa8b5c6dd5f46cfb8cf312c0df5fd56113a12551619fd6dccb71a68e",
     "ncr.js": "c5b1ea2ff28eb657eae20534493e30547a5489e42b7ae6604cdbe8f560c5706b",
@@ -84,7 +84,7 @@
     "ocr/tesseract.min.js": "000c27d9cd0def655f77b36c72a389c0ab13793aa31cb4d7aab56d09c0afbc7e",
     "ocr/worker.min.js": "576b7df7e3393e137e51849357c9adb53fe7ac1bb69bfa06cf3d61520f182c6d",
     "ocrPlaca.js": "57f4478344268c77025f1b67cc35335b8f5b1c16a1b2644c6d8c81526c84ee70",
-    "ota-version.json": "93e87ef53fa180b9eaac8a95c20ea2b5b0030faa02dd2d63bf2c076a3f300e50",
+    "ota-version.json": "2dd156fd7c897e321993a28d4d485455af464e4b412c8e58b112b21aa38dbf84",
     "panelEquipoPlano.js": "ef272046a7e43138923a89c2d3867ac2e4bbe0aff6b56efbf29696d3899eb000",
     "panelNcn.js": "4f1295a8722155e912ec6054929f67c1d2f46901b1e30c0bd4cd271e3536ac88",
     "partes.js": "c4c9de0946901bac34199711ab88abb4ffaa14cfa78824bf9f2f409d6bc8786d",
@@ -112,7 +112,7 @@
     "tokens.css": "e10aa2a00e41392154a57905fafc5a2e0d5c5f8279ddd3e6576d40c829cad785",
     "ubicarEnPlano.js": "78db8b2a9796b021f7b3a6119d2892ee6377443059af4f383c0f9c9612c4eb16",
     "verificarIdentidad.js": "9fe7f543aded715e745f06c11a81702e3c38d07ba3c3eb6af00aa4d694383454",
-    "vidaire-tokens.css": "64fa0882b7bb33ced4d0673f85786a74775bf46e261d5c3fae4a7751c6e33921",
+    "vidaire-tokens.css": "ad28ff47be43f3028dc67132fde315a8deb90f7db9750d696c1174b0f6cc7192",
     "vistaPlano.js": "541ef5079d4a0218b706ebc722ef93be383e8deda6b5baa709b3c2c6b47eeeb8"
   }
 }
