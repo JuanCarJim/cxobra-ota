@@ -22,9 +22,10 @@
   const DIA3 = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   const DIA_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const diaDe = (f) => new Date(`${f}T12:00:00`).getDay();
-  const corto = (f) => `${DIA3[diaDe(f)]} ${f.slice(8, 10)}`;
-  const cortoFecha = (f) => `${corto(f)}/${f.slice(5, 7)}`;
-  const largo = (f) => `${DIA_LARGO[diaDe(f)]} ${f.slice(8, 10)}`;
+  /* 10-dic: una fila sin fecha tumbaba el inicio del Cx («null is not an object (evaluating 'f.slice')»). */
+  const corto = (f) => (f ? `${DIA3[diaDe(f)]} ${f.slice(8, 10)}` : '');
+  const cortoFecha = (f) => (f ? `${corto(f)}/${f.slice(5, 7)}` : '');
+  const largo = (f) => (f ? `${DIA_LARGO[diaDe(f)]} ${f.slice(8, 10)}` : '');
   const esc0 = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   const tipoSesion = (s) => String(s.tarea || (s.ambito === 'commissioning' ? 'Commissioning' : 'Incidencias')).toLowerCase();

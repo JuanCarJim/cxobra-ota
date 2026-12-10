@@ -23,6 +23,14 @@
   /* El alcance (26-oct-2026): por defecto solo lo NUESTRO (climatización y fontanería). */
   let alcance = 'nuestras';
   const ALC = { nuestras: 'Nuestras', deOtros: 'De otros', sinClasificar: 'Sin clasificar', todas: 'Todas' };
+  /* 6-dic (Fable): agrupar por disciplina (la mayoría no tiene planta), planta o antigüedad. */
+  let agrupar = 'disciplina';
+  const AGRUPAR = {
+    disciplina: ['Disciplina', (f) => f.disciplina || 'Sin disciplina', ['CLIMATIZACIÓN', 'FONTANERÍA', 'VENTILACIÓN', 'ELECTRICIDAD']],
+    planta: ['Planta', (f) => f.planta || 'Sin planta', null],
+    antiguedad: ['Antigüedad', (f) => f.antiguedad || 'Menos de 3 meses', ['Más de 6 meses', 'De 3 a 6 meses', 'Menos de 3 meses']],
+  };
+  const COLOR_GRUPO = { 'CLIMATIZACIÓN': 'var(--vd-aire-impulsion)', 'FONTANERÍA': 'var(--info)', 'VENTILACIÓN': 'var(--bien)', 'ELECTRICIDAD': 'var(--acento-suave)', 'Más de 6 meses': 'var(--mal)' };
   const dentro = (f, a) => a === 'todas' || (a === 'nuestras' ? f.alcance === 'nuestra' : a === 'deOtros' ? f.alcance === 'deOtros' : !f.alcance);
   let texto = '';
   let form = null;
@@ -104,7 +112,6 @@
         <br><small>${pendiente(b) ? 'Aún no ha llegado entera al ordenador: se subirá sola con conexión.' : b.enServidor ? 'Guardada en el ordenador como «sin terminar».' : 'Solo en este teléfono.'}</small></p>
         <div class="fila-botones"><button class="boton" data-ncr="seguir">Seguir con ella</button><button class="boton secundario" data-ncr="descartar">Descartar</button></div>
       </section>` : ''}
-      ${datos.puede && datos.puede.crear ? '<button class="boton grande" data-ncr="nueva">＋ Nueva NCR</button>' : ''}
       ${entradaALiberar()}
       <div class="segmentado" role="tablist">
         ${[['abiertas', `Abiertas ${abiertas}`], ['cerradas', `Cerradas ${filas.length - abiertas}`], ['todas', 'Todas']].map(([id, nombre]) => `<button role="tab" data-ncr-filtro="${id}" class="${filtro === id ? 'activa' : ''}" aria-selected="${filtro === id}">${esc(nombre)}</button>`).join('')}
@@ -115,15 +122,21 @@
       ${solo ? `<div class="filtros-rp"><button type="button" class="chip-filtro activa" data-ncr-solo aria-pressed="true">${esc(SOLO[solo][0])} ✕</button></div>` : ''}
       ${alcance === 'nuestras' && fuera.length ? `<p class="nota">+${deOtros} de otros · ${sinClas} sin clasificar (abiertas, no cuentan)</p>` : ''}
       <input type="search" class="buscar" placeholder="Buscar código, texto o planta" value="${esc(texto)}" data-ncr-buscar>
+      <div class="segmentado agrupar-ncr" role="tablist" aria-label="Agrupar por">
+        ${Object.entries(AGRUPAR).map(([id, [nombre]]) => `<button role="tab" data-ncr-agrupar="${id}" class="${agrupar === id ? 'activa' : ''}" aria-selected="${agrupar === id}">${esc(nombre)}</button>`).join('')}
+      </div>
+      ${agrupar === 'disciplina' && vistas.some((f) => !f.planta) ? `<p class="nota">${vistas.filter((f) => !f.planta).length} de ${vistas.length} no tienen planta: por eso se agrupan por disciplina.</p>` : ''}
       ${vistas.length ? C.listaAgrupada(`ncr-${filtro}`, vistas, {
-        grupo: (f) => f.planta || 'Sin planta', buscando: !!q, repintar: pintarLista,
-        orden: [...new Set(vistas.map((f) => f.planta || 'Sin planta'))].sort((a, b) => (a === 'Sin planta') - (b === 'Sin planta') || a.localeCompare(b, 'es', { numeric: true })),
+        grupo: AGRUPAR[agrupar][1], buscando: !!q, repintar: pintarLista,
+        orden: AGRUPAR[agrupar][2] || [...new Set(vistas.map((f) => f.planta || 'Sin planta'))].sort((a, b) => (a === 'Sin planta') - (b === 'Sin planta') || a.localeCompare(b, 'es', { numeric: true })),
+        cabecera: (fs, g) => `<span><i class="marca-grupo-ncr" style="background:${COLOR_GRUPO[g] || 'var(--borde)'}"></i>${esc(g.charAt(0) + (agrupar === 'disciplina' ? g.slice(1).toLowerCase() : g.slice(1)))}</span><b class="contador">${fs.length}</b>`,
         fila: (f) => `
         <li><button class="fila-ios" data-ncr="${f.enAlta && f.mio ? 'retomar' : 'ficha'}" data-id="${esc(f.id)}">
           <div class="fila-principal"><strong class="cifra">${esc(f.codigo)}</strong><span>${chipPrioridad(f.prioridad)} ${f.enAlta ? '<span class="chip aviso">Sin terminar</span>' : chipEstado(f)}</span></div>
           <div class="texto-2">${esc(f.descripcion)}</div>
           <div class="sub">${f.alcance === 'deOtros' ? '<span class="chip neutra">De otros</span> ' : !f.alcance && f.sugerida ? `<span class="chip aviso">Sugerida: ${f.sugerida === 'nuestra' ? 'nuestra' : 'de otros'}</span> ` : !f.alcance && f.dudosa ? '<span class="chip aviso">Dudosa</span> ' : ''}${esc([f.planta, f.zona, f.disciplina].filter(Boolean).join(' · '))}${f.fechaDeteccion ? ` · ${fechaEs(f.fechaDeteccion)}` : ''}${f.fotos ? ` · ${f.fotos} foto${f.fotos === 1 ? '' : 's'}` : ''}</div>
-        </button></li>` }) : `<p class="vacio">${q ? 'Ninguna NCR con ese texto.' : filtro === 'abiertas' ? 'No hay NCR abiertas en esta obra.' : 'No hay NCR.'}</p>`}`;
+        </button></li>` }) : `<p class="vacio">${q ? 'Ninguna NCR con ese texto.' : filtro === 'abiertas' ? 'No hay NCR abiertas en esta obra.' : 'No hay NCR.'}</p>`}
+      ${datos.puede && datos.puede.crear ? '<button class="boton grande nueva-ncr" data-ncr="nueva">＋ Nueva NCR</button>' : ''}`;
   }
 
   /* ═══════════════════════════════════ 2. El alta */
@@ -502,6 +515,8 @@
     const f = ev.target.closest('[data-ncr-filtro]');
     if (f) { filtro = f.dataset.ncrFiltro; solo = null; pintarLista(); return; }
     if (ev.target.closest('[data-ncr-solo]')) { solo = null; pintarLista(); return; }
+    const ag = ev.target.closest('[data-ncr-agrupar]');
+    if (ag) { agrupar = ag.dataset.ncrAgrupar; pintarLista(); return; }
     const al = ev.target.closest('[data-ncr-alcance]');
     if (al) { alcance = al.dataset.ncrAlcance; pintarLista(); return; }
     const p = ev.target.closest('[data-ncr-prioridad]');

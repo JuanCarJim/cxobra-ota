@@ -323,6 +323,14 @@
   --vd-aviso: #8A5300; --vd-aviso-fondo: #FBEACB;
   --vd-error: #B3301A; --vd-error-fondo: #FBE1DA; --vd-error-fuerte: #F2B8A6;
   --vd-info: #2A5C8F; --vd-info-fondo: #E1EBF5;
+  /* Colores con significado (p3 de Fable, 6-dic): seis estados fijos, texto/fondo/barra. Solo el teal
+     de «en marcha» es nuevo (6,21:1); el ámbar queda solo para avisos de verdad, no para «pendiente». */
+  --vd-hecho: var(--vd-exito); --vd-hecho-fondo: var(--vd-exito-fondo); --vd-hecho-barra: #3F8F5F;
+  --vd-en-marcha: #0F5F63; --vd-en-marcha-fondo: #DCEFEE; --vd-en-marcha-barra: #1F8A8C;
+  --vd-previsto: var(--vd-info); --vd-previsto-fondo: var(--vd-info-fondo); --vd-previsto-barra: #3B74B0;
+  --vd-sin-empezar: var(--vd-gris-calido); --vd-sin-empezar-fondo: #EEE8DA; --vd-sin-empezar-barra: #8C867B;
+  --vd-aviso-barra: #B87512;
+  --vd-problema: var(--vd-error); --vd-problema-fondo: var(--vd-error-fondo); --vd-problema-barra: var(--vd-error);
 
   /* Los papeles de la paleta cálida (los que leen todas las hojas), en Vidaire. */
   --vd-arena-fondo: var(--vd-crema); --vd-arena-fondo-2: var(--vd-crema-2); --vd-arena-cebra: var(--vd-cebra);

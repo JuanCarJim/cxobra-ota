@@ -251,6 +251,7 @@ body.teclado .iaMovil .iaEntrada, body.teclado-vv .iaMovil .iaEntrada { padding-
 .iaEntrada .iaFila button:focus-visible { outline: 2px solid var(--vd-granate, var(--marca-acento)); outline-offset: 1px; }
 /* Los adjuntos de la caja, a la vista y compactos, encima de lo que se escribe. */
 .iaEntrada .iaFicheros:empty { display: none; }
+.iaEntrada .iaFicheros { max-height: 96px; overflow-y: auto; flex: none; }
 .iaEntrada .iaFicheros .iaArchivos { margin: 0; }
 .iaEntrada .iaArchivoMini { padding: 3px 10px 3px 3px; border-radius: 10px; }
 .iaEntrada .iaMiniVista { width: 28px; height: 34px; }
