@@ -527,7 +527,12 @@
     /* 28-nov: el pantallazo del Gantt (una imagen SVG hecha en shared/obra/ganttSvg.js); solo data:image/svg. */
     const img = f.imagen && typeof f.imagen.src === 'string' && f.imagen.src.startsWith('data:image/svg+xml')
       ? `<a class="iaImagen" href="${esc(f.imagen.src)}" target="_blank" rel="noopener"><img src="${esc(f.imagen.src)}" alt="${esc(f.imagen.alt || 'Imagen')}" loading="lazy"></a>` : '';
-    return `<div class="iaRespuesta${espera ? ' iaEspera' : ''}">${textoConEnlaces(f.respuesta)}${img}${pintarAcciones(f)}${pintarPropuestas(f)}${pie}</div>`;
+    /* 8-dic (JC): el holograma va dentro del mensaje; solo uno vivo, los anteriores con «Ver» (renderer/holograma.js). */
+    const h = f.holograma;
+    const conHolo = window.HOLOGRAMA && h && h.equipoId && (h.accion === 'mostrar' || h.accion === 'despiezar');
+    const holo = !conHolo ? '' : window.HOLOGRAMA.esVivo(h) ? '<div class="iaHolo" data-ia-holo-vivo></div>'
+      : `<button type="button" class="iaHoloVer" data-ia-holo-ver="${I.filas.indexOf(f)}">Ver holograma</button>`;
+    return `<div class="iaRespuesta${espera ? ' iaEspera' : ''}">${textoConEnlaces(f.respuesta)}${img}${holo}${pintarAcciones(f)}${pintarPropuestas(f)}${pie}</div>`;
   }
 
   function pintarPropuestas(f) {
@@ -609,7 +614,9 @@
     /* 26-nov: las conversaciones de antes, plegadas con su título (nada de lista infinita). */
     const anteriores = pintarAnteriores(I.filas.filter((f) => !paraTi.includes(f) && !ahora.includes(f) && !f.proactiva && f.estado !== 'respondiendo'));
     const abiertas = new Set([...I.lista.querySelectorAll('details[open][data-ia-conv]')].map((d) => d.getAttribute('data-ia-conv')));
+    if (window.HOLOGRAMA) window.HOLOGRAMA.aparcar();
     I.lista.innerHTML = `${anteriores}${paraTi.map(pintarParaTi).join('')}${bienvenida}${[...ahora].reverse().map(pintarFila).join('')}`;
+    if (window.HOLOGRAMA) window.HOLOGRAMA.colocar(I.lista);
     for (const d of I.lista.querySelectorAll('details[data-ia-conv]')) if (abiertas.has(d.getAttribute('data-ia-conv'))) d.open = true;
     I.lista.scrollTop = I.lista.scrollHeight;
     pintarUso();
@@ -740,7 +747,7 @@
     let r = adjuntos.length || archivos.length ? null : navegarLocal(pregunta);
     if (!r) {
       try {
-        r = await I.adaptador.preguntar({ pregunta, pantalla: ctx.pantalla, obraId: ctx.obraId, obraNombre: ctx.obraNombre, presupuestoId: ctx.presupuestoId, mirando: conInstruccion(ctx.mirando, ctx.hechoAbierto), idioma: ctx.idioma, hechoAbierto: ctx.hechoAbierto, correoAbierto: ctx.correoAbierto, adjuntos, archivos });
+        r = await I.adaptador.preguntar({ pregunta, pantalla: ctx.pantalla, obraId: ctx.obraId, obraNombre: ctx.obraNombre, presupuestoId: ctx.presupuestoId, mirando: conInstruccion(ctx.mirando, ctx.hechoAbierto), idioma: ctx.idioma, hechoAbierto: ctx.hechoAbierto, correoAbierto: ctx.correoAbierto, holograma: !!(window.HOLOGRAMA && window.HOLOGRAMA.abierto()), adjuntos, archivos });
       } catch { r = { estado: 'fallo', respuesta: 'Iarvis no ha podido contestar ahora. Vuelve a preguntármelo.' }; }
     }
     Object.assign(provisional, r || {});
@@ -753,6 +760,8 @@
     botonMandar.disabled = false;
     /* Un solo equipo que abrir: se abre ya (8-nov, Iarvis que actúa). */
     if (provisional.abrirYa && (provisional.abrirYa.tipo === 'ir' || provisional.abrirYa.tipo === 'navegar')) accion(provisional.abrirYa);
+    /* 8-dic · el holograma de un equipo: dentro del mensaje de Iarvis (renderer/holograma.js). */
+    if (provisional.holograma && window.HOLOGRAMA) { window.HOLOGRAMA.orden(provisional.holograma); pintar(); }
     if (provisional.id && provisional.estado === 'pendiente' && !provisional.enCola) sondear(provisional.id);
   }
 
@@ -1075,6 +1084,8 @@
       if (meter) { meterHoja(meter.getAttribute('data-ia-meter'), meter.getAttribute('data-nombre')); return; }
       const conf = e.target.closest('[data-ia-confirmar]');
       if (conf && I.ir) { I.ir(conf.getAttribute('data-ia-confirmar')); if (!I.movil) cerrar(); return; }
+      const holoVer = e.target.closest('[data-ia-holo-ver]');
+      if (holoVer && window.HOLOGRAMA) { const f = I.filas[Number(holoVer.getAttribute('data-ia-holo-ver'))]; if (f && f.holograma) { window.HOLOGRAMA.ver(f.holograma); pintar(); } return; }
       const v = e.target.closest('[data-ia-valorar]');
       if (v) {
         const id = v.getAttribute('data-id');
