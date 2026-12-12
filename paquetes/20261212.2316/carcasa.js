@@ -707,12 +707,11 @@
         ? '<div class="barra-centro"><button type="button" class="boton-anadir" id="boton-anadir" aria-label="Añadir" aria-haspopup="dialog">' + MAS + '</button><span>Añadir</span></div>'
         : '';
       /* 9-nov (JC): «que quede el + centrado»: las pestañas, todas del mismo ancho, mitad a cada
-         lado del «+»; si son impares, un hueco a la derecha mantiene el centro. */
+         lado del «+». 10-dic (JC): sin hueco vacío a la derecha; si son impares, el «+» va un poco a la derecha. */
       const hechas = pestanas().map(boton).filter(Boolean);
       const mitad = Math.ceil(hechas.length / 2);
       const izquierda = hechas.slice(0, mitad);
       const derecha = hechas.slice(mitad);
-      if (centro) while (derecha.length < izquierda.length) derecha.push('<span class="pestana-hueco" aria-hidden="true"></span>');
       abajo.innerHTML = `<div class="barra-pastilla">${izquierda.join('')}${centro}${derecha.join('')}</div>`;
       const b = document.getElementById('boton-anadir');
       if (b) b.onclick = abrirHoja;

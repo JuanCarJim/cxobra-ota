@@ -150,12 +150,15 @@ function resueltasPorEquipo(incidencias = [], equipos = null, { tomaDe = () => n
   const filaDe = new Map((CJ ? equipos : []).map((e) => [e.id, e]));
   const exterior = (id) => Boolean(CJ && filaDe.has(id) && CJ.esExterior(filaDe.get(id)));
   const m = repartir(incidencias, equipos, estaResuelta, (i) => ({ ...breve(i), cierre: diaCierre(i), unidades: unidadesDe(i) }));
+  /* 10-dic (JC): «Validado tras X» cubre también las resueltas del equipo cerradas el mismo día que X o antes. */
+  const cierreDe = new Map((incidencias || []).filter((i) => estaResuelta(i) && i.codigo).map((i) => [i.codigo, diaCierre(i)]));
   const salida = new Map();
   for (const [id, l] of m) {
     const resuelve = (x) => (exterior(id) ? [id, ...(x.unidades || [])] : [id]).some((u) => {
       const toma = dia(tomaDe(u));
       const validada = validadoTras(u);
-      return (toma && x.cierre && toma >= x.cierre) || (validada && validada === x.codigo);
+      const hasta = validada ? cierreDe.get(validada) : null;
+      return (toma && x.cierre && toma >= x.cierre) || (validada && validada === x.codigo) || Boolean(hasta && x.cierre && x.cierre <= hasta);
     });
     const faltan = l.filter((x) => !resuelve(x)).map(({ unidades, ...x }) => x);
     if (faltan.length) salida.set(id, faltan);
