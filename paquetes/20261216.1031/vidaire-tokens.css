@@ -517,3 +517,116 @@
 /* El segmento «Viendo: Estudio · Venta · Obra» del presupuesto lleva letra blanca fija (presupuestoFijas.css:24): fondo marino 2. */
 [data-tema='oscuro'][data-paleta="vidaire"] .pantallaPresupuesto .vistasP > .vistas > .chip.activo { background: #2C3B5E !important; }
 
+/* ── TRES TONOS MÁS DE VIDAIRE (12-dic, JC: tres paletas nuevas elegibles en Mi espacio › Perfil › Colores).
+   Son Vidaire con otros colores: <html> sigue con data-paleta="vidaire" (todas sus piezas) y renderer/paleta.js
+   le añade data-tono="<id>", que solo redefine los colores. Cada uno con su oscuro hecho como el de Vidaire: fondo
+   noche del color principal, letra clara, principal y acento aclarados, barra lateral en el principal y el botón
+   principal lleno del acento. Van detrás del oscuro de Vidaire y el oscuro de cada tono redefine todo lo del claro.
+   Contraste AA en claro y en oscuro: scripts/contraste.js. */
+/* Marino y cobre: Marino de ingeniería con un cobre quemado como único acento cálido; mismo esqueleto que Vidaire, el granate pasa a cobre. */
+:root[data-paleta="vidaire"][data-tono="marino-cobre"], [data-paleta="vidaire"][data-tono="marino-cobre"] {
+  --vd-marino: #1B2B4B; --vd-marino-2: #364461; --vd-marino-tinte: #E4E6E9; --vd-granate: #9A4A1E; --vd-granate-oscuro: #783A17;
+  --vd-granate-tinte: #F3E9E4; --vd-arena: #D2AE9A; --vd-arena-tinte: #F1E6E0; --vd-crema: #F8F5F0; --vd-crema-2: #E9E7E4; --vd-cebra: #F0EEEA;
+  --vd-tinta: #18202F; --vd-gris-calido: #566070; --vd-exito: #2D6A4F; --vd-aviso: #8A5A00; --vd-error: #B3261E; --vd-capitulo-1: #DFE1E6;
+  --vd-capitulo-2: #EFF0F2; --vd-capitulo-3: #F6F7F8; --vd-capitulo-texto: #1B2B4B; --vd-activa-texto: #1B2B4B; --vd-activa-suave: #E4E6E9;
+  --vd-arena-lateral: #F8F5F0; --vd-arena-lateral-2: #E9E7E4; --vd-arena-lateral-texto: #1B2B4B; --vd-arena-lateral-tenue: #566070;
+  --vd-arena-cab-acento: #1B2B4B; --vd-arena-barra: #E9E7E4; --vd-arena-barra-2: #D5D5D6; --vd-arena-barra-tenue: #4C5463;
+  --vd-arena-barra-texto: #1B2B4B; --vd-arena-barra-activo: #1B2B4B; --vd-arena-barra-activo-texto: #F8F5F0; --vd-arena-marca: #1B2B4B;
+  --vd-acento-relleno: #1B2B4B; --vd-sobre-acento: #F8F5F0; --vp-principal-fondo: #1B2B4B; --vp-principal-texto: #F8F5F0;
+  --vp-principal-hover: #131E35; --vp-sec-borde: #6F7A8E; --vp-sec-texto: #1B2B4B; --vp-sec-hover: #E4E6E9; --vp-pestana-fondo: #1B2B4B;
+  --vp-pestana-texto: #F8F5F0; --vp-pestana-hover: #E4E6E9; --vp-titsec-texto: #1B2B4B; --vp-apuntar-fondo: #1B2B4B; --vp-apuntar-texto: #F8F5F0;
+  --vp-apuntar-hover: #131E35; --vd-arena-linea: rgba(24, 32, 47, 0.12); --vd-foco: rgba(154, 74, 30, 0.45);
+  --vd-arena-lateral-linea: rgba(24, 32, 47, 0.14); --vd-arena-lateral-fuerte: rgba(24, 32, 47, 0.28); --vd-arena-cab-foco: rgba(27, 43, 75, 0.35);
+  --vd-arena-barra-linea: rgba(24, 32, 47, 0.14); --vd-arena-barra-fuerte: rgba(24, 32, 47, 0.3); --vd-arena-barra-pulgar: rgba(24, 32, 47, 0.3);
+  --vd-arena-barra-foco: rgba(27, 43, 75, 0.35);
+}
+:root[data-tema='oscuro'][data-paleta="vidaire"][data-tono="marino-cobre"], [data-tema='oscuro'][data-paleta="vidaire"][data-tono="marino-cobre"] {
+  --vd-crema: #111B2F; --vd-crema-2: #1F293B; --vd-cebra: #182235; --vd-tinta: #ECE9E4; --vd-gris-calido: #AAABAE; --vd-marino: #BBBFC9;
+  --vd-marino-2: #A4AAB7; --vd-marino-tinte: #16223C; --vd-granate: #D7B7A5; --vd-granate-oscuro: #E5D0C5; --vd-granate-tinte: #33272B;
+  --vd-arena: #D2AE9A; --vd-arena-tinte: #2C242C; --vd-exito: #8FD1A6; --vd-aviso: #F0B862; --vd-error: #FF9A85; --vd-capitulo-1: #17243E;
+  --vd-capitulo-2: #142037; --vd-capitulo-3: #131D33; --vd-capitulo-texto: #DDDFE4; --vd-activa-texto: var(--vd-granate);
+  --vd-activa-suave: var(--vd-sel-suave); --vd-arena-lateral: #111B2F; --vd-arena-lateral-2: #1F293B; --vd-arena-lateral-texto: #DDDFE4;
+  --vd-arena-lateral-tenue: #AAABAE; --vd-arena-cab-acento: #D7B7A5; --vd-arena-barra: #1B2B4B; --vd-arena-barra-2: #32405D;
+  --vd-arena-barra-tenue: #B6BBC5; --vd-arena-barra-texto: #F1EEE9; --vd-arena-barra-activo: #9A4A1E; --vd-arena-barra-activo-texto: #F8F5F0;
+  --vd-arena-marca: #D7B7A5; --vd-acento-relleno: #9A4A1E; --vd-sobre-acento: #F8F5F0; --vp-principal-fondo: #9A4A1E; --vp-principal-texto: #F8F5F0;
+  --vp-principal-hover: #783A17; --vp-sec-borde: #8D95A5; --vp-sec-texto: #DDDFE4; --vp-sec-hover: #16223C; --vp-pestana-fondo: #9A4A1E;
+  --vp-pestana-texto: #F8F5F0; --vp-pestana-hover: #16223C; --vp-titsec-texto: #DDDFE4; --vp-apuntar-fondo: #32405D; --vp-apuntar-texto: #F8F5F0;
+  --vp-apuntar-hover: #4D5A73; --vd-arena-linea: rgba(236, 233, 228, 0.12); --vd-foco: rgba(215, 183, 165, 0.45);
+  --vd-arena-lateral-linea: rgba(236, 233, 228, 0.14); --vd-arena-lateral-fuerte: rgba(236, 233, 228, 0.3);
+  --vd-arena-cab-foco: rgba(215, 183, 165, 0.35); --vd-arena-barra-linea: rgba(236, 233, 228, 0.14); --vd-arena-barra-fuerte: rgba(236, 233, 228, 0.3);
+  --vd-arena-barra-pulgar: rgba(236, 233, 228, 0.3); --vd-arena-barra-foco: rgba(215, 183, 165, 0.45);
+  color-scheme: dark;
+}
+/* Grafito y azul petróleo: Neutro técnico frío: grafito para texto y estructura, petróleo como color de acción; el más sobrio y el que menos compite con los estados. */
+:root[data-paleta="vidaire"][data-tono="grafito-petroleo"], [data-paleta="vidaire"][data-tono="grafito-petroleo"] {
+  --vd-marino: #0F5B6B; --vd-marino-2: #2C6F7D; --vd-marino-tinte: #E2EBED; --vd-granate: #2F3A40; --vd-granate-oscuro: #252D32;
+  --vd-granate-tinte: #E6E7E8; --vd-arena: #A1A6A9; --vd-arena-tinte: #E2E3E4; --vd-crema: #F3F5F6; --vd-crema-2: #E3EAEC; --vd-cebra: #EBF0F1;
+  --vd-tinta: #1E2326; --vd-gris-calido: #4F5A5F; --vd-exito: #2B6B3F; --vd-aviso: #8A5300; --vd-error: #B3301A; --vd-capitulo-1: #DDE8EA;
+  --vd-capitulo-2: #EEF4F5; --vd-capitulo-3: #F5F8F9; --vd-capitulo-texto: #0F5B6B; --vd-activa-texto: #0F5B6B; --vd-activa-suave: #E2EBED;
+  --vd-arena-lateral: #F3F5F6; --vd-arena-lateral-2: #E3EAEC; --vd-arena-lateral-texto: #0F5B6B; --vd-arena-lateral-tenue: #4F5A5F;
+  --vd-arena-cab-acento: #0F5B6B; --vd-arena-barra: #E3EAEC; --vd-arena-barra-2: #CFDCE0; --vd-arena-barra-tenue: #464F54;
+  --vd-arena-barra-texto: #0F5B6B; --vd-arena-barra-activo: #0F5B6B; --vd-arena-barra-activo-texto: #FFFFFF; --vd-arena-marca: #0F5B6B;
+  --vd-acento-relleno: #0F5B6B; --vd-sobre-acento: #FFFFFF; --vp-principal-fondo: #0F5B6B; --vp-principal-texto: #FFFFFF;
+  --vp-principal-hover: #0B404B; --vp-sec-borde: #6E7C82; --vp-sec-texto: #0F5B6B; --vp-sec-hover: #E2EBED; --vp-pestana-fondo: #0F5B6B;
+  --vp-pestana-texto: #FFFFFF; --vp-pestana-hover: #E2EBED; --vp-titsec-texto: #0F5B6B; --vp-apuntar-fondo: #0F5B6B; --vp-apuntar-texto: #FFFFFF;
+  --vp-apuntar-hover: #0B404B; --vd-arena-linea: rgba(30, 35, 38, 0.12); --vd-foco: rgba(47, 58, 64, 0.45);
+  --vd-arena-lateral-linea: rgba(30, 35, 38, 0.14); --vd-arena-lateral-fuerte: rgba(30, 35, 38, 0.28); --vd-arena-cab-foco: rgba(15, 91, 107, 0.35);
+  --vd-arena-barra-linea: rgba(30, 35, 38, 0.14); --vd-arena-barra-fuerte: rgba(30, 35, 38, 0.3); --vd-arena-barra-pulgar: rgba(30, 35, 38, 0.3);
+  --vd-arena-barra-foco: rgba(15, 91, 107, 0.35);
+}
+:root[data-tema='oscuro'][data-paleta="vidaire"][data-tono="grafito-petroleo"], [data-tema='oscuro'][data-paleta="vidaire"][data-tono="grafito-petroleo"] {
+  --vd-crema: #093842; --vd-crema-2: #18444D; --vd-cebra: #103E48; --vd-tinta: #E7E9EA; --vd-gris-calido: #A4B4B8; --vd-marino: #B7CED3;
+  --vd-marino-2: #9FBDC4; --vd-marino-tinte: #0C4854; --vd-granate: #ACB0B3; --vd-granate-oscuro: #C9CCCD; --vd-granate-tinte: #133942;
+  --vd-arena: #A1A6A9; --vd-arena-tinte: #113842; --vd-exito: #8FD1A6; --vd-aviso: #F0B862; --vd-error: #FF9A85; --vd-capitulo-1: #0C4B59;
+  --vd-capitulo-2: #0B434E; --vd-capitulo-3: #0A3D48; --vd-capitulo-texto: #DBE6E9; --vd-activa-texto: var(--vd-granate);
+  --vd-activa-suave: var(--vd-sel-suave); --vd-arena-lateral: #093842; --vd-arena-lateral-2: #18444D; --vd-arena-lateral-texto: #DBE6E9;
+  --vd-arena-lateral-tenue: #A4B4B8; --vd-arena-cab-acento: #ACB0B3; --vd-arena-barra: #0F5B6B; --vd-arena-barra-2: #276B7A;
+  --vd-arena-barra-tenue: #B2CBD0; --vd-arena-barra-texto: #ECEEEF; --vd-arena-barra-activo: #2F3A40; --vd-arena-barra-activo-texto: #FFFFFF;
+  --vd-arena-marca: #ACB0B3; --vd-acento-relleno: #2F3A40; --vd-sobre-acento: #FFFFFF; --vp-principal-fondo: #2F3A40; --vp-principal-texto: #FFFFFF;
+  --vp-principal-hover: #252D32; --vp-sec-borde: #87ADB5; --vp-sec-texto: #DBE6E9; --vp-sec-hover: #0C4854; --vp-pestana-fondo: #2F3A40;
+  --vp-pestana-texto: #FFFFFF; --vp-pestana-hover: #0C4854; --vp-titsec-texto: #DBE6E9; --vp-apuntar-fondo: #276B7A; --vp-apuntar-texto: #FFFFFF;
+  --vp-apuntar-hover: #447F8C; --vd-arena-linea: rgba(231, 233, 234, 0.12); --vd-foco: rgba(172, 176, 179, 0.45);
+  --vd-arena-lateral-linea: rgba(231, 233, 234, 0.14); --vd-arena-lateral-fuerte: rgba(231, 233, 234, 0.3);
+  --vd-arena-cab-foco: rgba(172, 176, 179, 0.35); --vd-arena-barra-linea: rgba(231, 233, 234, 0.14); --vd-arena-barra-fuerte: rgba(231, 233, 234, 0.3);
+  --vd-arena-barra-pulgar: rgba(231, 233, 234, 0.3); --vd-arena-barra-foco: rgba(172, 176, 179, 0.45);
+  color-scheme: dark;
+}
+/* Pizarra y terracota: Pizarra azulada con terracota: cálida pero seria, parecida a Vidaire en peso visual con el rojo más anaranjado. */
+:root[data-paleta="vidaire"][data-tono="pizarra-terracota"], [data-paleta="vidaire"][data-tono="pizarra-terracota"] {
+  --vd-marino: #2F3E52; --vd-marino-2: #485567; --vd-marino-tinte: #E6E8EA; --vd-granate: #A2432A; --vd-granate-oscuro: #7E3421;
+  --vd-granate-tinte: #F4E8E5; --vd-arena: #D5AA9F; --vd-arena-tinte: #F2E5E1; --vd-crema: #F5F2EE; --vd-crema-2: #E7E5E3; --vd-cebra: #EEECE9;
+  --vd-tinta: #222831; --vd-gris-calido: #545B66; --vd-exito: #2F6B48; --vd-aviso: #855300; --vd-error: #B3261E; --vd-capitulo-1: #E2E4E7;
+  --vd-capitulo-2: #F0F1F3; --vd-capitulo-3: #F7F7F8; --vd-capitulo-texto: #2F3E52; --vd-activa-texto: #2F3E52; --vd-activa-suave: #E6E8EA;
+  --vd-arena-lateral: #F5F2EE; --vd-arena-lateral-2: #E7E5E3; --vd-arena-lateral-texto: #2F3E52; --vd-arena-lateral-tenue: #545B66;
+  --vd-arena-cab-acento: #2F3E52; --vd-arena-barra: #E7E5E3; --vd-arena-barra-2: #D5D5D5; --vd-arena-barra-tenue: #4A505A;
+  --vd-arena-barra-texto: #2F3E52; --vd-arena-barra-activo: #2F3E52; --vd-arena-barra-activo-texto: #F5F2EE; --vd-arena-marca: #2F3E52;
+  --vd-acento-relleno: #2F3E52; --vd-sobre-acento: #F5F2EE; --vp-principal-fondo: #2F3E52; --vp-principal-texto: #F5F2EE;
+  --vp-principal-hover: #212B39; --vp-sec-borde: #717B8A; --vp-sec-texto: #2F3E52; --vp-sec-hover: #E6E8EA; --vp-pestana-fondo: #2F3E52;
+  --vp-pestana-texto: #F5F2EE; --vp-pestana-hover: #E6E8EA; --vp-titsec-texto: #2F3E52; --vp-apuntar-fondo: #2F3E52; --vp-apuntar-texto: #F5F2EE;
+  --vp-apuntar-hover: #212B39; --vd-arena-linea: rgba(34, 40, 49, 0.12); --vd-foco: rgba(162, 67, 42, 0.45);
+  --vd-arena-lateral-linea: rgba(34, 40, 49, 0.14); --vd-arena-lateral-fuerte: rgba(34, 40, 49, 0.28); --vd-arena-cab-foco: rgba(47, 62, 82, 0.35);
+  --vd-arena-barra-linea: rgba(34, 40, 49, 0.14); --vd-arena-barra-fuerte: rgba(34, 40, 49, 0.3); --vd-arena-barra-pulgar: rgba(34, 40, 49, 0.3);
+  --vd-arena-barra-foco: rgba(47, 62, 82, 0.35);
+}
+:root[data-tema='oscuro'][data-paleta="vidaire"][data-tono="pizarra-terracota"], [data-tema='oscuro'][data-paleta="vidaire"][data-tono="pizarra-terracota"] {
+  --vd-crema: #1D2633; --vd-crema-2: #2B333F; --vd-cebra: #242D39; --vd-tinta: #E9E6E2; --vd-gris-calido: #ACACAE; --vd-marino: #C1C5CB;
+  --vd-marino-2: #ACB2BA; --vd-marino-tinte: #253141; --vd-granate: #DAB4AA; --vd-granate-oscuro: #E7CEC8; --vd-granate-tinte: #3E2D31;
+  --vd-arena: #D5AA9F; --vd-arena-tinte: #382C31; --vd-exito: #8FD1A6; --vd-aviso: #F0B862; --vd-error: #FF9A85; --vd-capitulo-1: #273344;
+  --vd-capitulo-2: #222D3C; --vd-capitulo-3: #202A38; --vd-capitulo-texto: #E0E2E5; --vd-activa-texto: var(--vd-granate);
+  --vd-activa-suave: var(--vd-sel-suave); --vd-arena-lateral: #1D2633; --vd-arena-lateral-2: #2B333F; --vd-arena-lateral-texto: #E0E2E5;
+  --vd-arena-lateral-tenue: #ACACAE; --vd-arena-cab-acento: #DAB4AA; --vd-arena-barra: #2F3E52; --vd-arena-barra-2: #445163;
+  --vd-arena-barra-tenue: #BCC1C8; --vd-arena-barra-texto: #EEEBE7; --vd-arena-barra-activo: #A2432A; --vd-arena-barra-activo-texto: #F5F2EE;
+  --vd-arena-marca: #DAB4AA; --vd-acento-relleno: #A2432A; --vd-sobre-acento: #F5F2EE; --vp-principal-fondo: #A2432A; --vp-principal-texto: #F5F2EE;
+  --vp-principal-hover: #7E3421; --vp-sec-borde: #979FA9; --vp-sec-texto: #E0E2E5; --vp-sec-hover: #253141; --vp-pestana-fondo: #A2432A;
+  --vp-pestana-texto: #F5F2EE; --vp-pestana-hover: #253141; --vp-titsec-texto: #E0E2E5; --vp-apuntar-fondo: #445163; --vp-apuntar-texto: #F5F2EE;
+  --vp-apuntar-hover: #5D6878; --vd-arena-linea: rgba(233, 230, 226, 0.12); --vd-foco: rgba(218, 180, 170, 0.45);
+  --vd-arena-lateral-linea: rgba(233, 230, 226, 0.14); --vd-arena-lateral-fuerte: rgba(233, 230, 226, 0.3);
+  --vd-arena-cab-foco: rgba(218, 180, 170, 0.35); --vd-arena-barra-linea: rgba(233, 230, 226, 0.14); --vd-arena-barra-fuerte: rgba(233, 230, 226, 0.3);
+  --vd-arena-barra-pulgar: rgba(233, 230, 226, 0.3); --vd-arena-barra-foco: rgba(218, 180, 170, 0.45);
+  color-scheme: dark;
+}
+[data-tema='oscuro'][data-paleta="vidaire"][data-tono] #lienzo :is(input:not([type=checkbox]):not([type=radio]), select, textarea),
+[data-tema='oscuro'][data-paleta="vidaire"][data-tono] :is(dialog, .modal) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { background-color: var(--vd-cebra); }
+[data-tema='oscuro'][data-paleta="vidaire"][data-tono] input[type='checkbox']:not(.ncCasilla):checked { background: var(--vp-apuntar-fondo); }
+[data-tema='oscuro'][data-paleta="vidaire"][data-tono] .pantallaPresupuesto .vistasP > .vistas > .chip.activo { background: var(--vp-apuntar-fondo) !important; }
+

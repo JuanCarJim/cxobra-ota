@@ -319,10 +319,14 @@ function repercusionHtml(parte, tot) {
 
 /*
  * La firma de arriba del documento. En el escritorio (Vidaire Obras) es la
- * de CBRE; en Vidaire Cx, la app del teléfono que va a la App Store sin marca
+ * de la empresa de la edición; en Vidaire Cx, la app del teléfono que va a la App Store sin marca
  * ajena, la suya. Vidaire Cx lo dice al arrancar con globalThis.CX_VARIANTE.
  */
-const marcaDocumento = () => (globalThis.CX_VARIANTE === 'cxobra' ? 'Vidaire Cx' : 'CBRE · Project Management');
+/* 16-dic: el rótulo lo da la empresa de la obra (shared/papel.js › rotuloDeObra); sin ella, Vidaire. */
+const marcaDocumento = (obra) => {
+  if (globalThis.CX_VARIANTE === 'cxobra') return 'Vidaire Cx';
+  try { return (typeof require === 'function' ? require('../papel') : window.PAPEL).rotuloDeObra(obra); } catch { return 'Vidaire'; }
+};
 /** El logo de la empresa de la obra (shared/papel.js); en Vidaire Cx nada: ya va su marca en texto. */
 function logoMarca(obra) {
   let P = null;
@@ -359,7 +363,7 @@ function html({ parte = {}, lineas = [], obra = {}, emisor = {}, proveedor = nul
   <header class="cabeceraParte">
     <div>
       ${logoMarca(obra)}
-      <p class="marca">${esc(marcaDocumento())}</p>
+      <p class="marca">${esc(marcaDocumento(obra))}</p>
       <h1>Parte de incidencia · ${esc(t.nombre)}</h1>
       <p class="ref">Referencia <strong>${esc(parte.codigo)}</strong>${obra.codigo ? ` · Obra ${esc(obra.codigo)}` : ''}</p>
     </div>

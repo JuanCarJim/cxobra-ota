@@ -2210,8 +2210,9 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     const fotos = f.fotos || [];
     const enCola = fotosEnCola(f);
     const total = fotos.length + enCola.length;
-    const mini = [...enCola.map((x) => `<img data-local="${esc(x.local)}" alt="${esc(x.pie || 'Foto')}">`),
-      ...fotos.slice(-4).reverse().map((x) => `<img data-src="${esc(x.url || `api/equipo/foto?id=${encodeURIComponent(x.id)}`)}" alt="${esc(x.pie || 'Foto')}">`)].slice(0, 4);
+    /* 10-dic (JC): al tocar una miniatura se ve en grande y, si es del equipo, se puede quitar. */
+    const mini = [...enCola.map((x) => `<img data-local="${esc(x.local)}" data-cx="ver-mini-foto" alt="${esc(x.pie || 'Foto')}">`),
+      ...fotos.slice(-4).reverse().map((x) => `<img data-src="${esc(x.url || `api/equipo/foto?id=${encodeURIComponent(x.id)}`)}" data-cx="ver-mini-foto" data-id="${esc(x.id)}"${(x.origen || 'equipo') === 'equipo' ? ' data-quitable="1"' : ''} alt="${esc(x.pie || 'Foto')}">`)].slice(0, 4);
     return `<div class="fotos-al-abrir" aria-label="Fotos del equipo">
       <button type="button" class="boton secundario" data-cx="foto-equipo" data-pie="" data-camara="1"><i class="ic ic-camara"></i>Cámara</button>
       <button type="button" class="boton secundario" data-cx="foto-equipo" data-pie="" data-galeria="1"><i class="ic ic-galeria"></i>Galería</button>
@@ -2554,8 +2555,8 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     } catch (e) { C.aviso(e.message); boton.disabled = false; }
   }
 
-  async function quitarFotoEquipo(boton) {
-    if (!(await C.confirmar('¿Quitar esta foto del equipo?', '', 'Sí, quitar'))) return;
+  async function quitarFotoEquipo(boton, yaConfirmado = false) {
+    if (!yaConfirmado && !(await C.confirmar('¿Quitar esta foto del equipo?', '', 'Sí, quitar'))) return;
     try {
       const r = await C.postJson('api/equipo/fotos/quitar', { id: boton.dataset.id, vista: ficha ? ficha.equipo.id : '' });
       if (!r.ok) throw new Error(r.error);
@@ -4898,6 +4899,7 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     else if (que === 'guardar-firma' && ficha) guardarFirma(b);
     else if (que === 'quitar-firma' && ficha) C.confirmar('¿Quitar la firma guardada?', 'Tendrás que volver a firmar.', 'Sí, quitar').then((ok) => { if (ok) guardarFirma(b, true); });
     else if (que === 'quitar-foto-equipo') quitarFotoEquipo(b);
+    else if (que === 'ver-mini-foto' && AG) AG.verFoto({ url: b.currentSrc || b.src || '', quitar: b.dataset.quitable ? () => quitarFotoEquipo({ dataset: { id: b.dataset.id } }, true) : null });
     else if (que === 'foto-colocar' || que === 'foto-deshacer') colocarPorFoto(b, que);
     else if (que === 'ver-hoja') verHoja(b);
     else if (que === 'ver-doc-equipo') verDocEquipo(b);
