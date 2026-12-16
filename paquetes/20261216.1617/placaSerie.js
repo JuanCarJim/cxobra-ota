@@ -348,7 +348,30 @@ function leerPasadas(pasadas, opciones = {}) {
   };
 }
 
-const API = { extraerNumeroSerie, pareceSerie, pareceplaca, estadoSerie, esFotoPlaca, decidir, leerEstado, combinarLecturas, leerPasadas, lecturaCaducada, renglonesDeTrozos, FORMATO_MARCA, VERSION_REGLAS };
+/*
+ * EL MODELO DE LA MISMA PLACA (16-dic-2026, JC: «debajo del número de serie en
+ * cada equipo se ponga el modelo que se puede leer también de la placa del
+ * equipo en la misma foto»). Lo que sigue a su etiqueta («MODEL NO.»,
+ * «Modelo», «Модель:») en el mismo renglón, si tiene letras y cifras. Sin
+ * etiqueta o sin valor claro, '' (no se inventa nada).
+ */
+function extraerModelo(texto) {
+  const lineas = Array.isArray(texto) ? texto : String(texto ?? '').split(/\r?\n/);
+  for (const l of lineas) {
+    const m = /(?:MODELO?|МОДЕЛЬ)(?![A-Za-z])\s*(?:N[Oº°](?:\.|(?=[\s:])))?\s*[:.]?\s*(.*)$/i.exec(llano(l));
+    if (!m) continue;
+    const v = trozos(m[1].replace(/\s*-\s*/g, '-'))[0] || '';
+    if (v.length >= 4 && /\d/.test(v) && /[A-Za-z]/.test(v)) return v.toUpperCase();
+  }
+  return '';
+}
+/** El modelo de las pasadas del OCR de una foto: el que digan, si no se contradicen. */
+function modeloDePasadas(pasadas) {
+  const vistos = new Set((Array.isArray(pasadas) ? pasadas : []).map((p) => extraerModelo(p)).filter(Boolean));
+  return vistos.size === 1 ? [...vistos][0] : '';
+}
+
+const API = { extraerModelo, modeloDePasadas, extraerNumeroSerie, pareceSerie, pareceplaca, estadoSerie, esFotoPlaca, decidir, leerEstado, combinarLecturas, leerPasadas, lecturaCaducada, renglonesDeTrozos, FORMATO_MARCA, VERSION_REGLAS };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else globalThis.PLACA_SERIE = API;
 })();
