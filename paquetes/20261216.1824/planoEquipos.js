@@ -1218,10 +1218,11 @@
       <div class="sub">${esc(m.tipoNombre)}${fm ? ` · <span class="tenue">en el plano: ${esc(fm.nombre)}</span>` : ''}</div>
       ${m.codigo ? `<div class="pe-cad cifra">Código CAD ${esc(m.codigo)}</div>` : ''}
       <div class="pe-bloque"><h4>Identificación</h4><table class="pe-ficha">
-        ${fila('Sala', salaHtml(m.sala))}${fila('Nº de serie', val(m.numSerie))}</table>
-        ${datos.puedeEditar ? `<div class="pe-serie"><input data-pe-serie value="${esc(m.numSerie || '')}" placeholder="—" aria-label="Nº de serie (de la placa)" autocapitalize="characters"><button class="boton" data-pe-guardar-serie="${esc(m.id)}">Guardar</button></div>` : ''}</div>
+        ${fila('Sala', salaHtml(m.sala))}${fila('Nº de serie', val(m.numSerie))}${fila('Modelo', val(m.modelo))}</table>
+        ${datos.puedeEditar ? `<div class="pe-serie"><input data-pe-serie value="${esc(m.numSerie || '')}" placeholder="—" aria-label="Nº de serie (de la placa)" autocapitalize="characters"><button class="boton" data-pe-guardar-serie="${esc(m.id)}">Guardar</button></div>
+        <div class="pe-serie"><input data-pe-modelo value="${esc(m.modelo || '')}" placeholder="Modelo" aria-label="Modelo (de la placa)" autocapitalize="characters"><button class="boton" data-pe-guardar-serie="${esc(m.id)}">Guardar</button></div>` : ''}</div>
       <div class="pe-bloque"><h4>Fabricante</h4><table class="pe-ficha">
-        ${fila('Marca', val(m.marca))}${fila('Modelo', val(m.modelo))}${car.map(([k, v]) => fila(k, esc(v))).join('')}</table></div>
+        ${fila('Marca', val(m.marca))}${car.map(([k, v]) => fila(k, esc(v))).join('')}</table></div>
       <div class="pe-bloque"><h4>Documentos${m.docs ? ` <span class="tenue cifra">${m.docs.subidos} de ${m.docs.total}</span>` : ''}</h4>${papeles || `<div class="pe-enlaces">${docs || '<span class="tenue">Sin ficha técnica.</span>'}</div>`}</div>
       <div class="pe-bloque"><h4>Estado e incidencias</h4><table class="pe-ficha">
         ${fila('Sirve a', m.sirveA ? `<b class="cifra">${esc(m.sirveA)}</b>` : VACIO)}${fila('Incidencia', m.incidencia ? `<span style="color:var(--mal)">${esc(m.incidencia)}</span>` : '<span class="tenue">Ninguna</span>')}</table></div>`;
@@ -2217,9 +2218,10 @@
     const gs = ev.target.closest('[data-pe-guardar-serie]');
     if (gs) {
       const inp = $raiz.querySelector('[data-pe-serie]');
+      const mod = $raiz.querySelector('[data-pe-modelo]');
       gs.disabled = true;
-      C.postJson('api/materiales', { id: gs.dataset.peGuardarSerie, numSerie: inp ? inp.value.trim() : '' })
-        .then(async (r) => { if (r && r.ok === false) throw new Error(r.error); C.aviso('Nº de serie guardado.', 'bien'); await cargar(); repintarQuieto(); })
+      C.postJson('api/materiales', { id: gs.dataset.peGuardarSerie, numSerie: inp ? inp.value.trim() : '', ...(mod ? { modelo: mod.value.trim() } : {}) })
+        .then(async (r) => { if (r && r.ok === false) throw new Error(r.error); C.aviso('Nº de serie y modelo guardados.', 'bien'); await cargar(); repintarQuieto(); })
         .catch((e) => { gs.disabled = false; C.aviso(e.message); });
       return;
     }
