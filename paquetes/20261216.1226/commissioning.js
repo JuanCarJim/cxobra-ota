@@ -245,9 +245,31 @@
   }
   /* En la pantalla del equipo, cada unidad en su línea, también la que no lo tiene. */
   function htmlNumSerie(e, cj, puede) {
-    const us = cj && cj.unidades && cj.unidades.length > 1 ? cj.unidades : [{ id: e.id, tag: e.tag, numSerie: e.numSerie, seriePlaca: e.seriePlaca }];
+    const us = cj && cj.unidades && cj.unidades.length > 1 ? cj.unidades : [{ id: e.id, tag: e.tag, numSerie: e.numSerie, seriePlaca: e.seriePlaca, modelo: e.modelo }];
     return `<dl class="num-serie">${us.map((u) => `<dt>Nº serie${us.length > 1 ? ` <em>${esc(u.papel || '')}</em>` : ''}</dt>
-      <dd class="${u.numSerie ? 'cifra' : 'aviso'}">${valorSerie(u, puede)}${us.length > 1 ? ` <small>${esc(u.tag)}</small>` : ''}${htmlSeriePlaca(u, puede)}</dd>`).join('')}</dl>`;
+      <dd class="${u.numSerie ? 'cifra' : 'aviso'}">${valorSerie(u, puede)}${us.length > 1 ? ` <small>${esc(u.tag)}</small>` : ''}${htmlSeriePlaca(u, puede)}</dd>
+      <dt>Modelo</dt><dd class="${u.modelo ? 'cifra' : 'aviso'}">${valorModelo(u, puede)}</dd>`).join('')}</dl>`;
+  }
+  /* EL MODELO, DEBAJO DEL Nº DE SERIE (16-dic-2026, JC: «debajo del número de serie en cada equipo se ponga el
+     modelo que se puede leer también de la placa del equipo en la misma foto»). Lo pone la misma lectura de la
+     placa si el equipo no lo tiene (electron/data/lecturaPlaca.js) y se escribe con un toque, igual que el nº. */
+  function valorModelo(u, puede) {
+    const texto = u.modelo ? esc(u.modelo) : '<span class="sin-serie">Sin modelo</span>';
+    if (!puede || !u.id) return texto;
+    return `<button type="button" class="enlace serie-boton" data-cx="serie" data-campo="modelo" data-equipo="${esc(u.id)}" data-valor="${esc(u.modelo || '')}" aria-label="Escribir el modelo de ${esc(u.tag || '')}">${texto}</button>`;
+  }
+  async function guardarModelo(ins) {
+    const equipoId = ins.dataset.equipo;
+    const modelo = ins.value.replace(/\s+/g, ' ').trim();
+    if (ficha && ficha.equipo && ficha.equipo.id === equipoId) ficha.equipo.modelo = modelo || null;
+    for (const u of (ficha && ficha.conjunto && ficha.conjunto.unidades) || []) if (u.id === equipoId) u.modelo = modelo || null;
+    ins.blur();
+    repintarConScroll();
+    try {
+      const r = await C.postJson('api/equipo/modelo', { equipoId, modelo });
+      if (!r.ok) throw new Error(r.error || 'No se ha guardado el modelo.');
+      refrescarEnCalma();
+    } catch (e) { C.aviso(e.message); }
   }
   /* EL Nº LEÍDO DE LA FOTO DE LA PLACA (29-oct-2026, JC: «si al hacer una foto
      a la placa de ese equipo no hay número de serie, automáticamente se lee de
@@ -345,7 +367,8 @@
   function abrirSerie(b) {
     const caja = document.createElement('span');
     caja.className = 'serie-edita';
-    caja.innerHTML = `<input type="text" class="serie-campo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80" placeholder="Nº de serie" value="${esc(b.dataset.valor || '')}" data-equipo="${esc(b.dataset.equipo)}" aria-label="Nº de serie"><button type="button" class="boton serie-ok" data-cx="serie-guardar">Guardar</button><button type="button" class="enlace serie-no" data-cx="serie-cancelar">Cancelar</button>`;
+    const rotulo = b.dataset.campo === 'modelo' ? 'Modelo' : 'Nº de serie';
+    caja.innerHTML = `<input type="text" class="serie-campo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80" placeholder="${rotulo}" value="${esc(b.dataset.valor || '')}" data-equipo="${esc(b.dataset.equipo)}"${b.dataset.campo === 'modelo' ? ' data-campo="modelo"' : ''} aria-label="${rotulo}"><button type="button" class="boton serie-ok" data-cx="serie-guardar">Guardar</button><button type="button" class="enlace serie-no" data-cx="serie-cancelar">Cancelar</button>`;
     b.replaceWith(caja);
     const ins = caja.querySelector('input');
     ins.addEventListener('keydown', (ev) => {
@@ -380,6 +403,7 @@
   }
   async function guardarSerie(caja) {
     const ins = caja.querySelector('input');
+    if (ins.dataset.campo === 'modelo') { guardarModelo(ins); return; }
     const equipoId = ins.dataset.equipo;
     const numSerie = ins.value.replace(/\s+/g, ' ').trim();
     const cuerpo = { equipoId, numSerie, volver: ficha ? ficha.equipo.id : equipoId };

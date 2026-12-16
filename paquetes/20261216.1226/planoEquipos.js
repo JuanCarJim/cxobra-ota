@@ -69,6 +69,8 @@
   let ocultos = new Set(); /* colores que no se enseñan */
   /* 14-nov (JC): el chip «Con incidencia N» deja en el plano solo los equipos con incidencia abierta. */
   let soloInc = false;
+  /* 14-dic (JC, a NCN a fotografiar placas): el chip «Sin nº de serie N» deja solo los equipos sin nº (m.sinSerie, del servidor), con aro. */
+  let soloSerie = false;
   /* 1-dic (JC: «si se planifica PM de equipos para un día concreto, esos deben resaltar en el plano»): el aro granate de
      shared/commissioning/pmPlanificada.js; el día, hoy o el próximo con PM planificada, o el elegido en su desplegable. */
   const PMP = window.PM_PLANIFICADA;
@@ -360,6 +362,10 @@
   .pe-leyenda .pe-chip-inc{border-color:var(--incidencia);color:var(--incidenciaTexto)}
   .pe-leyenda .pe-chip-inc[aria-pressed="false"]{opacity:1}
   .pe-leyenda .pe-chip-inc[aria-pressed="true"]{background:color-mix(in srgb,var(--incidencia) 16%,var(--panel));font-weight:700}
+  .pe-leyenda .pe-chip-serie{border-color:var(--acento-vivo);color:var(--acento)}
+  .pe-leyenda .pe-chip-serie[aria-pressed="true"]{background:color-mix(in srgb,var(--acento-vivo) 14%,var(--panel))}
+  .pe-aro-serie{display:inline-block;width:12px;height:12px;border:2.5px solid var(--acento-vivo);border-radius:50%;box-sizing:border-box;flex:none}
+  .pe-lienzo .marca-boca.sin-serie::before{content:"";position:absolute;inset:-5px;border:2.5px solid var(--acento-vivo);border-radius:50%;box-shadow:0 0 0 1.5px var(--panel);pointer-events:none;z-index:-1}
   .pe-leyenda .pe-chip-res{border-color:var(--incResuelta);color:var(--incResuelta)}
   .pe-leyenda .pe-chip-res[aria-pressed="true"]{background:color-mix(in srgb,var(--incResuelta) 14%,var(--panel))}
   .pe-lienzo .marca-boca.con-incres .pe-inc{background:var(--incResuelta)}
@@ -794,9 +800,14 @@
   }
   function chipInc(p) {
     const n = IP ? IP.recuento(p.equipos) : p.equipos.filter(conInc).length;
-    if (!n && !soloInc) return chipTer(p) + chipRes(p);
+    if (!n && !soloInc) return chipTer(p) + chipRes(p) + chipSerie(p);
     const nombre = IP ? IP.NOMBRE : 'Con incidencia';
-    return `<button class="pe-chip-inc" data-pe-solo-inc aria-pressed="${soloInc}" title="${esc(nombre)}: ${soloInc ? 'ver todos' : 'ver solo estos'}"><i class="pe-punto bq-punto-incidencia"></i><span class="pe-chip-txt">${esc(nombre)}</span> <b>${cifra(n)}</b></button>${chipTer(p)}${chipRes(p)}`;
+    return `<button class="pe-chip-inc" data-pe-solo-inc aria-pressed="${soloInc}" title="${esc(nombre)}: ${soloInc ? 'ver todos' : 'ver solo estos'}"><i class="pe-punto bq-punto-incidencia"></i><span class="pe-chip-txt">${esc(nombre)}</span> <b>${cifra(n)}</b></button>${chipTer(p)}${chipRes(p)}${chipSerie(p)}`;
+  }
+  function chipSerie(p) {
+    const n = p.equipos.filter((e) => e.sinSerie).length;
+    if (!n && !soloSerie) return '';
+    return `<button class="pe-chip-inc pe-chip-serie" data-pe-solo-serie aria-pressed="${soloSerie}" title="Sin nº de serie: ${soloSerie ? 'ver todos' : 'ver solo estos'}"><i class="pe-aro-serie"></i><span class="pe-chip-txt">Sin nº de serie</span> <b>${cifra(n)}</b></button>`;
   }
   /* «Incidencia de terceros N» (18-nov): abierta e imputable a otro industrial o al cliente (IP.recuentoTerceros); pulsado, filtra. */
   function chipTer(p) {
@@ -1326,7 +1337,7 @@
     /* 13-nov (JC: «número de sala es muy importante»): también por número de sala, con o sin puntos («00.STE.036», «00 036»). */
     const BM = window.BUSCADOR_MOVIL;
     const textosEq = (m) => [m.tag, m.sala, m.codSala, m.local];
-    const visibles = p.equipos.filter((m) => !ocultos.has(bq(m)) && (!soloInc || conInc(m)) && (!soloRes || conRes(m)) && (!soloTer || conTer(m)) && (!soloTipo || !(soloTipo === 'splits' || soloTipo === 'vrf' || (datos && datos.iconos && datos.iconos[soloTipo])) || grupoTipo(m.icono) === soloTipo) && (!qq || (BM && BM.coincide ? BM.coincide(filtro.trim(), textosEq(m)) : textosEq(m).some((v) => String(v || '').toLowerCase().includes(qq)))));
+    const visibles = p.equipos.filter((m) => !ocultos.has(bq(m)) && (!soloInc || conInc(m)) && (!soloRes || conRes(m)) && (!soloTer || conTer(m)) && (!soloSerie || m.sinSerie) && (!soloTipo || !(soloTipo === 'splits' || soloTipo === 'vrf' || (datos && datos.iconos && datos.iconos[soloTipo])) || grupoTipo(m.icono) === soloTipo) && (!qq || (BM && BM.coincide ? BM.coincide(filtro.trim(), textosEq(m)) : textosEq(m).some((v) => String(v || '').toLowerCase().includes(qq)))));
     const enPlano = capasOff.has('equipos') ? [] : visibles.filter((m) => m.x !== null && !m.franja);
     const enFranja = capasOff.has('equipos') ? [] : visibles.filter((m) => m.x !== null && m.franja).sort((a, b) => String(a.tag || '').localeCompare(String(b.tag || ''), 'es', { numeric: true }));
     const enConjunto = idsDelConjunto();
@@ -1354,7 +1365,7 @@
           ${FA.marcas(p)}
           ${propuestaDe(p) ? `<div class="pe-propuesta" data-pe-propuesta style="left:${propuestaDe(p).x * 100}%;top:${propuestaDe(p).y * 100}%"><span>Propuesto desde el IFC</span></div>` : ''}
           ${bus && bus.sala ? `<div class="pe-sala-buscada" data-pe-sala-buscada style="left:${bus.sala.x * 100}%;top:${bus.sala.y * 100}%;width:${(bus.sala.w || 0) * 100}%;height:${(bus.sala.h || 0) * 100}%"><span>${esc(bus.sala.t)}</span></div>` : ''}
-          ${enPlano.map((x) => `<button class="marca-boca bq-${bq(x)}${incClase(x)}${enPM(x) ? ' pm-plan' : ''}${enConjunto.has(x.id) ? ' elegida' : ''}${x.revisar ? ' revisar' : ''}${bus && bus.refs.has(x.id) ? ' pe-referencia' : ''}${moviendo && moviendo.id === x.id ? ' pe-moviendo' : ''}" style="left:${x.x * 100}%;top:${x.y * 100}%;--wp:${(cajaEq(x, p).wf * 100).toFixed(4)}%" data-pe-marca="${esc(x.id)}" aria-label="${esc(`${x.tag}, ${x.sala || 'sin sala'}: ${NOMBRE[bq(x)]}${dichoInc(x)}${x.revisar ? '; revisar ubicación' : ''}`)}">${simbolo(x.icono)}${incMarca(x)}<span class="rotulo-boca">${esc(x.tag)}</span></button>`).join('')}
+          ${enPlano.map((x) => `<button class="marca-boca bq-${bq(x)}${incClase(x)}${enPM(x) ? ' pm-plan' : ''}${soloSerie && x.sinSerie ? ' sin-serie' : ''}${enConjunto.has(x.id) ? ' elegida' : ''}${x.revisar ? ' revisar' : ''}${bus && bus.refs.has(x.id) ? ' pe-referencia' : ''}${moviendo && moviendo.id === x.id ? ' pe-moviendo' : ''}" style="left:${x.x * 100}%;top:${x.y * 100}%;--wp:${(cajaEq(x, p).wf * 100).toFixed(4)}%" data-pe-marca="${esc(x.id)}" aria-label="${esc(`${x.tag}, ${x.sala || 'sin sala'}: ${NOMBRE[bq(x)]}${dichoInc(x)}${x.revisar ? '; revisar ubicación' : ''}`)}">${simbolo(x.icono)}${incMarca(x)}<span class="rotulo-boca">${esc(x.tag)}</span></button>`).join('')}
         </div>
       </div>
       ${!compacto && p.esIfc && !(p.plano.salas || []).length ? '<p class="nota pe-sin-nombres" data-pe-sin-nombres>El modelo de esta planta no trae nombres de sala y no hay plano de arquitectura para situarlos.</p>' : ''}${!compacto && p.esIfc && p.plano.fuenteSalas === 'plano' ? '<p class="nota pe-sin-nombres" data-pe-nombres-pdf>Nombres de sala del plano de arquitectura, situados por los equipos: el modelo no los trae.</p>' : ''}
@@ -1371,7 +1382,7 @@
     const ops = plantasCx();
     /* 22-nov (revisión UI/UX): los chips de color, incidencias y tipo iban en 2-3 renglones sobre el plano; ahora, plegados en «Filtros»
        (con cuántos hay activos) en la misma fila que la planta, y el panel flota sobre el plano sin empujarlo. */
-    const nFiltros = ocultos.size + (soloInc ? 1 : 0) + (soloRes ? 1 : 0) + (soloTer ? 1 : 0) + (soloTipo ? 1 : 0) + (colorRdf ? 1 : 0);
+    const nFiltros = ocultos.size + (soloInc ? 1 : 0) + (soloRes ? 1 : 0) + (soloTer ? 1 : 0) + (soloSerie ? 1 : 0) + (soloTipo ? 1 : 0) + (colorRdf ? 1 : 0);
     const filtrosCx = p.equipos.length ? `<details class="pe-filtros" data-pe-filtros${verFiltros ? ' open' : ''}><summary aria-label="Filtros${nFiltros ? `: ${nFiltros} activos` : ''}">Filtros${nFiltros ? ` <b>${cifra(nFiltros)}</b>` : ''}</summary><div class="pe-leyenda pe-una-fila" role="group" aria-label="Estados">${botonRdf}${ordenV().filter((k) => cuentaV(k) > 0 || ocultos.has(k)).map((k) => `<button data-pe-color="${k}" aria-pressed="${!ocultos.has(k)}" title="${esc(NOMBRE[k])}"><i class="pe-punto bq-punto-${k}"></i>${esc(CORTO[k] || NOMBRE[k])} <b>${cifra(cuentaV(k))}</b></button>`).join('')}${chipInc(p)}${selTipo(p)}${selPM}</div></details>` : '';
     /* 1-dic (JC en obra): dos filas de mandos como mucho; «PM planificada» va dentro de «Filtros». */
     const desplegable = `<div class="pe-planta-sel"><label><span class="pe-planta-et">Planta</span> <select data-pe-planta-sel aria-label="Planta">${(ops.length ? ops : [p]).map((x) => `<option value="${esc(x.planta || '')}"${(x.planta || '') === (p.planta || '') ? ' selected' : ''}>${esc(etiqueta(x))} · ${x.ifc ? `${cifra(nIfc(x))} de ${cifra(nEquipos(x))} en el modelo` : `sin IFC · ${cifra(nEquipos(x))} equipos`}</option>`).join('')}</select></label>${p.esIfc || !p.plano ? '' : '<span class="pe-sin-ifc" data-pe-sin-ifc>Falta el IFC: plano PDF</span>'}${filtrosCx}${filtrosCx ? '' : selPM}</div>`;
@@ -2150,6 +2161,7 @@
     }
     if (ev.target.closest('[data-pe-solo-inc]')) { soloInc = !soloInc; repintarQuieto(); return; }
     if (ev.target.closest('[data-pe-solo-res]')) { soloRes = !soloRes; repintarQuieto(); return; }
+    if (ev.target.closest('[data-pe-solo-serie]')) { soloSerie = !soloSerie; repintarQuieto(); return; }
     if (ev.target.closest('[data-pe-solo-ter]')) { soloTer = !soloTer; repintarQuieto(); return; }
     if (ev.target.closest('[data-pe-rdf]')) { colorRdf = !colorRdf; ocultos = new Set(); repintarQuieto(); return; }
     const co = ev.target.closest('[data-pe-color]');
