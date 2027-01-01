@@ -2393,3 +2393,6 @@ body.cx-actualizando::before { content: ''; position: fixed; top: 0; left: 0; ri
 .agrupar-ncr button.activa { background: var(--panel2); color: var(--vd-aire-impulsion); }
 .boton.nueva-ncr { position: sticky; bottom: 70px; margin-top: 12px; background: var(--vd-aire-impulsion); color: var(--sobre-relleno); }
 .marca-grupo-ncr { display: inline-block; width: 4px; height: 14px; margin-right: 8px; border-radius: 2px; vertical-align: -2px; }
+
+/* 1-ene: Documentación del móvil: el destino y el aviso de cada fichero, a lo ancho de la fila. */
+.dc-fila > .dc-destino, .dc-fila > .dc-aviso { grid-column: 1 / -1; text-align: left; }

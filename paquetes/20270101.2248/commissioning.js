@@ -750,6 +750,15 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     }
   }
   window.CX_COMMISSIONING_IR = (id, accion) => irA(id, accion);
+  /* 23-nov: volver de «Documentación» a la pestaña Documentos del equipo desde el que se abrió. */
+  window.CX_COMMISSIONING_DOCS = async (id) => {
+    origenPlano = false; directoPlano = false; hojaDirecta = false; ficha = null; fichasEq = null;
+    await abrir(id);
+    if (!ficha || ficha.equipo.id !== id) return;
+    pestFicha = 'docs';
+    pintarFicha();
+    window.scrollTo(0, 0);
+  };
 
   async function abrir(id, { quieto = false } = {}) {
     /* quieto: se repinta el mismo equipo (llegó algo de la oficina) sin moverse de donde estaba. */
@@ -1287,7 +1296,9 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
         ? `<button type="button" class="doc-ic ${v ? 'ok' : 'no'}" data-cx="doc-equipo" data-tipo="${TIPO_DOC[n]}"><b aria-hidden="true">${v ? '✓' : '✗'}</b> ${n}</button>`
         : `<span class="doc-ic ${v ? 'ok' : 'no'}"><b aria-hidden="true">${v ? '✓' : '✗'}</b> ${n}</span>`)).join('')}</p>`;
     if (parte === 'firmas') return `<section class="hoja-tabla rejilla-datos estado-eq">${htmlFirmas(puede)}</section>${firmando ? htmlLienzoFirma() : ''}`;
-    return `${parte === 'docs' ? iconos : ''}<h3 class="banda">Documentación y estado</h3>
+    /* 23-nov (JC): varios documentos de una vez, en la pantalla de Documentación, con este equipo de destino. */
+    const varios = puede && window.CX_DOCUMENTACION ? '<div class="fila-botones"><button type="button" class="boton secundario" data-cx="doc-varios"><i class="ic ic-doc"></i>Subir varios en Documentación →</button></div>' : '';
+    return `${parte === 'docs' ? iconos + varios : ''}<h3 class="banda">Documentación y estado</h3>
       <section class="hoja-tabla rejilla-datos estado-eq">
         ${fila('Instalación', k.instalada
           ? `<strong>Verificada</strong>${k.instalacionVerificadaEn ? ` <span class="tenue">${esc(String(k.instalacionVerificadaEn).slice(0, 10).split('-').reverse().join('/'))}${k.instalacionVerificadaPor ? ` · ${esc(k.instalacionVerificadaPor)}` : ''}</span>` : ''}`
@@ -4916,6 +4927,7 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
     else if (que === 'verificar-instalacion' && ficha) verificarInstalacion(b);
     else if (que === 'foto-equipo') fotoEquipo(b);
     else if (que === 'doc-equipo') documentoEquipo(b);
+    else if (que === 'doc-varios' && ficha && window.CX_DOCUMENTACION) window.CX_DOCUMENTACION.desdeEquipo({ id: ficha.equipo.id, tag: ficha.equipo.tag, obraId: ficha.equipo.obraId });
     else if (que === 'foto-ui-grande' && ficha) fotoUiGrande(b.dataset.equipo);
     else if (que === 'firmar' && ficha) abrirFirma(b.dataset.rol);
     else if (que === 'cancelar-firma' && ficha) cerrarFirma({ olvidar: true });

@@ -92,7 +92,10 @@
       /* 26-nov: otra obra u otro equipo → otra conversación (charla.js · temaDe). */
       const tema = Charla && Charla.temaDe ? Charla.temaDe({ obraId, mirando: contexto && contexto.mirando }) : null;
       const conversacion = idConversacion(almacen, false, tema);
-      const fila = { id: uuid(), espacio, persona_id: personaId, obra_id: obraId || null, app, pregunta: texto, contexto: { ...(contexto || {}), conversacion }, adjuntos };
+      /* 17-dic (JC: «No te he dado ningún listado»): la memoria de la app (coherencia.js: lo que ya contestó sin la nube)
+         venía en contexto.conversacion y el id de la conversación la pisaba desde el 26-nov; ahora viaja en `memoria`. */
+      const memoria = contexto && contexto.conversacion && typeof contexto.conversacion === 'object' ? { memoria: contexto.conversacion } : {};
+      const fila = { id: uuid(), espacio, persona_id: personaId, obra_id: obraId || null, app, pregunta: texto, contexto: { ...(contexto || {}), ...memoria, conversacion }, adjuntos };
       if (!nube || !personaId) {
         ponerCola([...leerCola(), fila]);
         return { id: fila.id, estado: 'pendiente', respuesta: SIN_RED, enCola: true };

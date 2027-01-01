@@ -613,6 +613,24 @@ function limpiarLineas(lineas = [], nLineasPedido = 0) {
   return { lineas: fuera };
 }
 
+/**
+ * LOS ALBARANES AGRUPADOS POR PROVEEDOR (17-dic-2026, JC: «por miniaturas y
+ * agrupados por proveedor»): un grupo por proveedor, por orden alfabético
+ * («Sin proveedor» al final), y dentro el más reciente primero.
+ */
+function porProveedor(albaranes) {
+  const grupos = new Map();
+  for (const a of albaranes || []) {
+    const nombre = llano(a.proveedor) || 'Sin proveedor';
+    if (!grupos.has(nombre)) grupos.set(nombre, { proveedor: nombre, albaranes: [] });
+    grupos.get(nombre).albaranes.push(a);
+  }
+  const lista = [...grupos.values()];
+  for (const g of lista) g.albaranes.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+  const ultimo = (g) => (g.proveedor === 'Sin proveedor' ? 1 : 0);
+  return lista.sort((a, b) => ultimo(a) - ultimo(b) || a.proveedor.localeCompare(b.proveedor, 'es'));
+}
+
 (function exportar(API) {
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof window !== 'undefined') window.ALBARANES_MOTOR = API;
@@ -620,7 +638,7 @@ function limpiarLineas(lineas = [], nLineasPedido = 0) {
   RECEPCION, ESTADO_LINEA, UMBRAL_PARECIDO,
   numero, normal, unidad, esUnidad, chocanUnidades, palabras, parecido, puntuar, casar,
   recepcion, resultadoAlbaran, filasDeTrozos, filasDeTexto, buscarCabecera, leer, fechaEn,
-  elegirPedido, propuesta, limpiarLineas, cifra,
+  elegirPedido, propuesta, limpiarLineas, cifra, porProveedor,
 });
 
 })();

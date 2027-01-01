@@ -371,7 +371,7 @@ function modeloDePasadas(pasadas) {
   return vistos.size === 1 ? [...vistos][0] : '';
 }
 
-const API = { extraerModelo, modeloDePasadas, extraerNumeroSerie, pareceSerie, pareceplaca, estadoSerie, esFotoPlaca, decidir, leerEstado, combinarLecturas, leerPasadas, lecturaCaducada, renglonesDeTrozos, FORMATO_MARCA, VERSION_REGLAS };
+const API = { extraerModelo, modeloDePasadas, extraerNumeroSerie, pareceSerie, pareceplaca, estadoSerie, esFotoPlaca, decidir, leerEstado, combinarLecturas, leerPasadas, lecturaCaducada, renglonesDeTrozos, FORMATO_MARCA, VERSION_REGLAS, marcaDe };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else globalThis.PLACA_SERIE = API;
 })();
