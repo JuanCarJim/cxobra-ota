@@ -165,13 +165,13 @@
     inicio: 'Inicio', commissioning: 'Cx', partes: 'Avisos', ncr: 'No conformidades', reparaciones: 'Reparaciones', avance: 'Avance de obra', albaranes: 'Albaranes',
     inventario: 'Inventario', almacenCentral: 'Almacén central', bloc: 'Notas', personal: 'Personal', estanqueidad: 'Estanqueidad', cuenta: 'Perfil',
     misTareas: 'Mis tareas', avisos: 'Reclamables', qhse: 'QHSE', reportesQhse: 'Reportes QHSE', recorridos: 'Recorridos', plano: 'Plano de equipos', planoMant: 'Plano de mantenimiento', jornada: 'Mi jornada',
-    iarvis: 'Iarvis', mas: 'Más',
+    iarvis: 'Iarvis', mas: 'Más', documentacion: 'Documentación',
   };
   /* Las que no dependen de la obra elegida no enseñan el selector. */
   const SIN_OBRA = new Set(['cuenta', 'albaranes', 'almacenCentral', 'jornada', 'mas']);
 
   const sesion = () => (window.ACCESO_MOVIL && window.ACCESO_MOVIL.sesion()) || null;
-  const permitidas = () => { const s = sesion(); return s ? ['inicio', ...(s.secciones || []), 'iarvis', 'cuenta'].concat('mas') : []; }; /* 7-nov: Iarvis, todo rol (iarvisMovil.js). */
+  const permitidas = () => { const s = sesion(); return s ? ['inicio', ...BR().conBase(s.secciones || []), 'iarvis', 'cuenta'].concat('mas') : []; }; /* 7-nov: Iarvis, todo rol (iarvisMovil.js). */
   const seccion = () => location.hash.slice(1);
   const pestanaDe = (s) => { const p = BR().pestanaDeSeccion((sesion() || {}).rol, secsSesion(), s); return p ? pestanas().find((x) => x.id === p.id) || null : null; };
 

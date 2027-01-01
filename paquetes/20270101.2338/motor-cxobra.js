@@ -50,9 +50,9 @@ globalThis.CX_VARIANTE="cxobra";
   ));
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // node_modules/base64-js/index.js
+  // ../Vidaire_Obras/node_modules/base64-js/index.js
   var require_base64_js = __commonJS({
-    "node_modules/base64-js/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/base64-js/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       exports.byteLength = byteLength;
@@ -152,9 +152,9 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/ieee754/index.js
+  // ../Vidaire_Obras/node_modules/ieee754/index.js
   var require_ieee754 = __commonJS({
-    "node_modules/ieee754/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/ieee754/index.js"(exports) {
       var import_buffer_global10 = __toESM(require_buffer_global());
       exports.read = function(buffer, offset, isLE2, mLen, nBytes) {
         var e, m;
@@ -236,9 +236,9 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/buffer/index.js
+  // ../Vidaire_Obras/node_modules/buffer/index.js
   var require_buffer = __commonJS({
-    "node_modules/buffer/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/buffer/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var base64 = require_base64_js();
@@ -1850,9 +1850,9 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/sql.js/dist/sql-wasm-browser.js
+  // ../Vidaire_Obras/node_modules/sql.js/dist/sql-wasm-browser.js
   var require_sql_wasm_browser = __commonJS({
-    "node_modules/sql.js/dist/sql-wasm-browser.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/sql.js/dist/sql-wasm-browser.js"(exports, module) {
       var import_buffer_global10 = __toESM(require_buffer_global());
       var initSqlJsPromise = void 0;
       var initSqlJs = function(moduleConfig) {
@@ -4304,12 +4304,14 @@ globalThis.CX_VARIANTE="cxobra";
       var import_buffer_global10 = __toESM(require_buffer_global());
       (function() {
         const LOGO_CLIENTE = "<b>Vidaire Cx</b>";
+        const LOGO_CBRE_BLANCO = "<b>Vidaire Cx</b>";
         const MARCA = {
           clave: "cbre",
           nombre: "CBRE",
           /* Cómo se la reconoce en el nombre de la empresa que ejecuta una obra o de su cliente. */
           reconoce: /\bcbre\b/i,
           svg: LOGO_CLIENTE,
+          svgBlanco: LOGO_CBRE_BLANCO,
           /* El PNG del logo para los Excel (la ruta, vista desde shared/) y su tamaño en píxeles. */
           pngRuta: "../clientes/cbre/mapaLogo",
           pngTamano: [696, 268],
@@ -4324,7 +4326,9 @@ globalThis.CX_VARIANTE="cxobra";
           calendario: {
             reservados: ["2026-11-03", "2026-11-11", "2026-11-12"],
             cierres: [{ desde: "2026-12-21", hasta: "2027-01-08", motivo: "JC no est\xE1 (21-dic a 8-ene)" }]
-          }
+          },
+          /* El verde de sus informes y Excel (shared/informes/formatoUsuario.js). */
+          colorInformes: "#006A4D"
         };
         if (typeof module !== "undefined" && module.exports) module.exports = MARCA;
         if (typeof window !== "undefined") (window.VIDAIRE_CLIENTES = window.VIDAIRE_CLIENTES || {}).cbre = MARCA;
@@ -4616,8 +4620,26 @@ globalThis.CX_VARIANTE="cxobra";
           }
           return e === null ? void 0 : e;
         }
-        const rotuloDeObra = (obra) => (MARCAS[empresaDeObra(obra)] || {}).documento || "Vidaire";
+        const empresaPropiaDeObra = (obra) => {
+          const o = obra && typeof obra === "object" ? obra : {};
+          if (empresaDeObra(o)) return "";
+          const f = formatoU(o);
+          if (f && f.clave === "propia") return String(f.empresa || "");
+          const dicha = empresaDicha(o);
+          return typeof dicha === "string" ? dicha.trim() : "";
+        };
+        const rotuloDeObra = (obra) => (MARCAS[empresaDeObra(obra)] || {}).documento || empresaPropiaDeObra(obra) || "Vidaire";
         const logoEmpresaDeObra = (obra) => (MARCAS[empresaDeObra(obra)] || {}).svg || "";
+        const logoBlancoDeObra = (obra) => (MARCAS[empresaDeObra(obra)] || {}).svgBlanco || "";
+        const nombreEmpresaDeObra = (obra, si = "") => {
+          const m = MARCAS[empresaDeObra(obra)];
+          const enCx = m && (!esSvg(m.svg) || typeof globalThis !== "undefined" && globalThis.CX_VARIANTE === "cxobra");
+          return m && !enCx && m.nombre || empresaPropiaDeObra(obra) || si;
+        };
+        const deEmpresaDeObra = (obra) => {
+          const e = nombreEmpresaDeObra(obra);
+          return e ? ` (${e})` : "";
+        };
         function marcaDeObra(obra) {
           if (obra === false) return null;
           const o = obra && typeof obra === "object" ? obra : {};
@@ -4789,7 +4811,7 @@ globalThis.CX_VARIANTE="cxobra";
         }, get marcaDocumento() {
           const m = MARCAS[titular()];
           return m ? m.documento : "Vidaire";
-        }, MARCAS, marcaDeObra, empresaDeObra, leerEmpresaCon, rotuloDeObra, logoEmpresaDeObra, modelosOficiales, esOficial, logoObra, pngLogoObra, excelConLogo, hoja, portada, cifras, fechaEs, incrustarEstilos, documentoHtml, imprimirEnMarco, sinCabecerasDelNavegador });
+        }, MARCAS, marcaDeObra, empresaDeObra, leerEmpresaCon, rotuloDeObra, empresaPropiaDeObra, logoEmpresaDeObra, logoBlancoDeObra, nombreEmpresaDeObra, deEmpresaDeObra, modelosOficiales, esOficial, logoObra, pngLogoObra, excelConLogo, hoja, portada, cifras, fechaEs, incrustarEstilos, documentoHtml, imprimirEnMarco, sinCabecerasDelNavegador });
       })();
     }
   });
@@ -4906,7 +4928,7 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/utils.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/utils.js
   function isBytes(a) {
     return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
   }
@@ -5039,7 +5061,7 @@ globalThis.CX_VARIANTE="cxobra";
   }
   var import_buffer_global, atitle, aobject, aopts, isLE, swap32IfBE, oidNist;
   var init_utils = __esm({
-    "node_modules/@noble/hashes/utils.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/utils.js"() {
       import_buffer_global = __toESM(require_buffer_global(), 1);
       atitle = (title) => title ? `"${title}" ` : "";
       aobject = (value, label) => {
@@ -5064,10 +5086,10 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/hmac.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/hmac.js
   var import_buffer_global2, _HMAC, hmac;
   var init_hmac = __esm({
-    "node_modules/@noble/hashes/hmac.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/hmac.js"() {
       import_buffer_global2 = __toESM(require_buffer_global(), 1);
       init_utils();
       _HMAC = class {
@@ -5148,7 +5170,7 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/pbkdf2.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/pbkdf2.js
   function pbkdf2Init(hash, _password, _salt, _opts) {
     ahash(hash);
     const opts = checkOpts({ dkLen: 32, asyncTick: 10 }, _opts);
@@ -5224,14 +5246,14 @@ globalThis.CX_VARIANTE="cxobra";
   }
   var import_buffer_global3;
   var init_pbkdf2 = __esm({
-    "node_modules/@noble/hashes/pbkdf2.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/pbkdf2.js"() {
       import_buffer_global3 = __toESM(require_buffer_global(), 1);
       init_hmac();
       init_utils();
     }
   });
 
-  // node_modules/@noble/hashes/_u64.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/_u64.js
   function fromBig(n, le = false) {
     if (le)
       return { h: Number(n & U32_MASK64), l: Number(n >> _32n & U32_MASK64) };
@@ -5259,7 +5281,7 @@ globalThis.CX_VARIANTE="cxobra";
   }
   var import_buffer_global4, U32_MASK64, _32n, fromNumH, fromNumL, shrSH, shrSL, rotrSH, rotrSL, rotrBH, rotrBL, add3L, add3H, add4L, add4H, add5L, add5H;
   var init_u64 = __esm({
-    "node_modules/@noble/hashes/_u64.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/_u64.js"() {
       import_buffer_global4 = __toESM(require_buffer_global(), 1);
       U32_MASK64 = /* @__PURE__ */ (() => BigInt(2 ** 32 - 1))();
       _32n = /* @__PURE__ */ BigInt(32);
@@ -5280,7 +5302,7 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/_md.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/_md.js
   function Chi(a, b, c) {
     return a & b ^ ~a & c;
   }
@@ -5289,7 +5311,7 @@ globalThis.CX_VARIANTE="cxobra";
   }
   var import_buffer_global5, HashMD, SHA256_IV, SHA224_IV, SHA384_IV, SHA512_IV;
   var init_md = __esm({
-    "node_modules/@noble/hashes/_md.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/_md.js"() {
       import_buffer_global5 = __toESM(require_buffer_global(), 1);
       init_u64();
       init_utils();
@@ -5447,7 +5469,7 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/sha2.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/sha2.js
   var sha2_exports = {};
   __export(sha2_exports, {
     _SHA224: () => _SHA224,
@@ -5465,7 +5487,7 @@ globalThis.CX_VARIANTE="cxobra";
   });
   var import_buffer_global6, SHA256_K, SHA256_W, SHA2_32B, _SHA256, _SHA224, K512, SHA512_Kh, SHA512_Kl, SHA512_W_H, SHA512_W_L, SHA2_64B, _SHA512, _SHA384, T224_IV, T256_IV, _SHA512_224, _SHA512_256, sha256, sha224, sha512, sha384, sha512_256, sha512_224;
   var init_sha2 = __esm({
-    "node_modules/@noble/hashes/sha2.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/sha2.js"() {
       import_buffer_global6 = __toESM(require_buffer_global(), 1);
       init_md();
       init_u64();
@@ -5940,7 +5962,7 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
-  // node_modules/@noble/hashes/scrypt.js
+  // ../Vidaire_Obras/node_modules/@noble/hashes/scrypt.js
   var scrypt_exports = {};
   __export(scrypt_exports, {
     scrypt: () => scrypt,
@@ -6129,7 +6151,7 @@ globalThis.CX_VARIANTE="cxobra";
   }
   var import_buffer_global7, SCRYPT_DEFAULT_MAXMEM;
   var init_scrypt = __esm({
-    "node_modules/@noble/hashes/scrypt.js"() {
+    "../Vidaire_Obras/node_modules/@noble/hashes/scrypt.js"() {
       import_buffer_global7 = __toESM(require_buffer_global(), 1);
       init_pbkdf2();
       init_sha2();
@@ -6873,7 +6895,7 @@ globalThis.CX_VARIANTE="cxobra";
          */
         ordenesMant: "\xD3rdenes de trabajo de mantenimiento",
         /*
-         * LAS NO CONFORMIDADES (NCR): lo que la DEO, la DF o el propio CBRE
+         * LAS NO CONFORMIDADES (NCR): lo que la DEO, la DF o el propio contratista
          * encuentran mal en obra, hasta que se corrige, se verifica y —si toca— se
          * cobra. Módulo propio y no dentro de commissioning: la mayoría no tocan
          * ningún equipo, y quien las clasifica en obra no tiene por qué poder
@@ -7269,7 +7291,7 @@ globalThis.CX_VARIANTE="cxobra";
       var contratoFijado = () => contratoEnUso;
       var TODO = ["ver", "crear", "editar", "borrar", "exportar"];
       var SOLO_VER = ["ver"];
-      var ROLES = [
+      var ROLES2 = [
         {
           id: "gerente",
           nombre: "Gerente",
@@ -8419,7 +8441,7 @@ globalThis.CX_VARIANTE="cxobra";
           externo: true,
           descripcion: "El mantenimiento del due\xF1o del edificio en el commissioning: toma datos y rellena las fichas de los equipos; todo lo suyo sale marcado \xABMANTENIMIENTO\xBB. Una sola obra, sin importes.",
           /* Lo único que escribe en la nube (shared/sync/frontera.js › permisosDeRol). */
-          escribeNube: ["notas", "fichasPM", "fotosEquipo", "firmasEquipo", "hojasBalanceo"],
+          escribeNube: ["notas", "fichasPM", "fotosEquipo", "firmasEquipo", "hojasBalanceo", "medidasParte"],
           alcance: "propio",
           permisos: {
             notas: BLOC,
@@ -8441,7 +8463,7 @@ globalThis.CX_VARIANTE="cxobra";
           externo: true,
           descripcion: "La DF/DEO en el commissioning: consulta equipos, plano, fichas y documentos, y valida (o no) cada equipo o conjunto. No edita nada m\xE1s.",
           /* Lo único que escribe en la nube (shared/sync/frontera.js › permisosDeRol). */
-          escribeNube: ["notas", "validacionesEquipo"],
+          escribeNube: ["notas", "validacionesEquipo", "medidasParte"],
           alcance: "propio",
           permisos: CONSULTA_CX(),
           camposVetados: VETADOS_EXTERNOS(),
@@ -8482,13 +8504,13 @@ globalThis.CX_VARIANTE="cxobra";
         ["alcance", "borrar"]
       ];
       (function anadirJefeProduccion() {
-        const i = ROLES.findIndex((r) => r.id === "jefeObra");
-        const jo = ROLES[i];
+        const i = ROLES2.findIndex((r) => r.id === "jefeObra");
+        const jo = ROLES2[i];
         const permisos = Object.fromEntries(Object.entries(jo.permisos).map(([m, v]) => [m, [...v]]));
         for (const [m, v] of RESTRICCIONES_JEFE_PRODUCCION) {
           if (permisos[m]) permisos[m] = permisos[m].filter((x) => x !== v);
         }
-        ROLES.splice(i + 1, 0, {
+        ROLES2.splice(i + 1, 0, {
           ...jo,
           id: "jefeProduccion",
           nombre: "Jefe de Producci\xF3n",
@@ -8506,15 +8528,15 @@ globalThis.CX_VARIANTE="cxobra";
         alcance: ["traspasar"]
       };
       (function anadirJefeDepartamento() {
-        const i = ROLES.findIndex((r) => r.id === "jefeProyectos");
-        const jp = ROLES[i];
+        const i = ROLES2.findIndex((r) => r.id === "jefeProyectos");
+        const jp = ROLES2[i];
         const permisos = {};
         for (const [m, v] of Object.entries(jp.permisos)) {
           const fuera = QUITADO_AL_JEFE_DEPARTAMENTO[m];
           if (fuera === null) continue;
           permisos[m] = v.filter((x) => !(fuera || []).includes(x));
         }
-        ROLES.splice(i + 1, 0, {
+        ROLES2.splice(i + 1, 0, {
           ...jp,
           id: "jefeDepartamento",
           nombre: "Jefe del departamento de Proyectos",
@@ -8531,13 +8553,13 @@ globalThis.CX_VARIANTE="cxobra";
       var RESTRICCIONES_TECNICO_QHSE = [];
       var ROLES_QHSE = ["jefeQhse", "tecnicoQhse", "administrador"];
       (function anadirRolesQhse() {
-        const i = ROLES.findIndex((r) => r.id === "jefeQhse");
-        const jq = ROLES[i];
+        const i = ROLES2.findIndex((r) => r.id === "jefeQhse");
+        const jq = ROLES2[i];
         const permisos = Object.fromEntries(Object.entries(jq.permisos).map(([m, v]) => [m, [...v]]));
         for (const [m, v] of RESTRICCIONES_TECNICO_QHSE) {
           if (permisos[m]) permisos[m] = permisos[m].filter((x) => x !== v);
         }
-        ROLES.splice(i + 1, 0, {
+        ROLES2.splice(i + 1, 0, {
           ...jq,
           id: "tecnicoQhse",
           nombre: "T\xE9cnico de QHSE",
@@ -8548,7 +8570,7 @@ globalThis.CX_VARIANTE="cxobra";
           sinObraDeTrabajo: [...jq.sinObraDeTrabajo],
           home: jq.home.map((b) => ({ ...b }))
         });
-        for (const r of ROLES) {
+        for (const r of ROLES2) {
           if (ROLES_QHSE.includes(r.id)) continue;
           if ((r.permisos.qhse || []).includes("ver")) r.permisos.qhsePlantillas = ["ver"];
           else delete r.permisos.qhsePlantillas;
@@ -8584,8 +8606,8 @@ globalThis.CX_VARIANTE="cxobra";
           /* Lo que la casa apunta de su revisión y no le toca leer. */
           "notasInternas"
         ];
-        const i = ROLES.findIndex((r) => r.id === "operario");
-        ROLES.splice(i + 1, 0, {
+        const i = ROLES2.findIndex((r) => r.id === "operario");
+        ROLES2.splice(i + 1, 0, {
           id: "subcontrata",
           nombre: "Encargado de subcontrata",
           departamento: "proyectos",
@@ -8613,7 +8635,7 @@ globalThis.CX_VARIANTE="cxobra";
             { bloque: "miBloc", ancho: "un-tercio", titulo: "Mi bloc" }
           ]
         });
-        ROLES.splice(i + 2, 0, {
+        ROLES2.splice(i + 2, 0, {
           id: "operarioSubcontrata",
           nombre: "Operario de subcontrata",
           departamento: "proyectos",
@@ -8641,9 +8663,9 @@ globalThis.CX_VARIANTE="cxobra";
             { bloque: "miBloc", ancho: "un-tercio", titulo: "Mi bloc" }
           ]
         });
-        ROLES.find((r) => r.id === "subcontrata").camposVetados = [...CAMPOS_DE_VENTA, "claveQr"];
+        ROLES2.find((r) => r.id === "subcontrata").camposVetados = [...CAMPOS_DE_VENTA, "claveQr"];
         const dar = (id, modulo, verbos) => {
-          const r = ROLES.find((x) => x.id === id);
+          const r = ROLES2.find((x) => x.id === id);
           if (r) r.permisos[modulo] = [...verbos];
         };
         for (const id of ["jefeObra", "jefeProduccion"]) {
@@ -8662,10 +8684,10 @@ globalThis.CX_VARIANTE="cxobra";
         for (const id of ["jefeQhse", "tecnicoQhse"]) {
           dar(id, "portalSubcontratas", SOLO_VER);
           dar(id, "inducciones", [...TODO, "aprobar"]);
-          const r = ROLES.find((x) => x.id === id);
+          const r = ROLES2.find((x) => x.id === id);
           if (r) r.sinObraDeTrabajo = [...r.sinObraDeTrabajo || [], "inducciones"];
         }
-        const admin = ROLES.find((x) => x.id === "administrador");
+        const admin = ROLES2.find((x) => x.id === "administrador");
         for (const m of ["portalSubcontratas", "inducciones"]) admin.permisos[m] = [...VERBOS];
         for (const id of ["jefeObra", "jefeProduccion"]) dar(id, "planesConcretos", TODO);
         for (const id of ["jefeGrupo", "jefeProyectos", "jefeDepartamento", "gerente"]) dar(id, "planesConcretos", ["ver", "exportar"]);
@@ -8678,7 +8700,7 @@ globalThis.CX_VARIANTE="cxobra";
       })();
       var ROLES_VEN_TODOS_LOS_REPORTES = ["jefeQhse", "tecnicoQhse", "gerente", "administrador"];
       (function anadirReportesQhse() {
-        for (const r of ROLES) {
+        for (const r of ROLES2) {
           const q = r.permisos.qhse || [];
           if (r.id === "administrador") r.permisos.reportesQhse = [...VERBOS];
           else if (ROLES_VEN_TODOS_LOS_REPORTES.includes(r.id) || q.includes("aprobar")) r.permisos.reportesQhse = [...TODO, "aprobar"];
@@ -8687,7 +8709,7 @@ globalThis.CX_VARIANTE="cxobra";
       })();
       var JEFES_RECORRIDO = ["gerente", "jefeDepartamento", "jefeProyectos", "jefeGrupo", "jefeObra", "jefeProduccion"];
       (function anadirRecorridosZona() {
-        for (const r of ROLES) {
+        for (const r of ROLES2) {
           if (r.id === "administrador") r.permisos.recorridosZona = [...VERBOS];
           else if (JEFES_RECORRIDO.includes(r.id)) r.permisos.recorridosZona = [...TODO];
           else if (r.id === "encargadoObra" || r.id === "jefeCommissioning") r.permisos.recorridosZona = ["ver", "crear", "exportar"];
@@ -8728,7 +8750,7 @@ globalThis.CX_VARIANTE="cxobra";
           "operarioMantenimiento",
           "administrador"
         ];
-        for (const r of ROLES.filter((x) => DE_OBRA.includes(x.id))) {
+        for (const r of ROLES2.filter((x) => DE_OBRA.includes(x.id))) {
           if (r.home.some((b) => b.bloque === "agendaHoy")) continue;
           let i = r.home.findIndex((b) => PENDIENTE.has(b.bloque));
           if (i < 0) i = r.home.findIndex((b) => b.bloque === "miBloc" || b.bloque === "miBlocGrande");
@@ -8742,27 +8764,27 @@ globalThis.CX_VARIANTE="cxobra";
           );
         }
       })();
-      ROLES.find((r) => r.id === "operario").soloLoSuyo = {
+      ROLES2.find((r) => r.id === "operario").soloLoSuyo = {
         tareasObra: { columna: "responsableId" },
         tareaComentarios: { porTarea: "tareaId" },
         tareaPedidos: { porTarea: "tareaId" }
       };
-      for (const r of ROLES) {
+      for (const r of ROLES2) {
         if (r.permisos.jornada) continue;
         const casa = ["gerente", "administrador"].includes(r.id);
         const lleva = casa || (r.permisos.vacaciones || []).includes("aprobar");
         r.permisos.jornada = ["ver", "crear", "editar", ...lleva ? ["aprobar"] : [], ...casa ? ["exportar"] : []];
       }
-      for (const r of ROLES) {
+      for (const r of ROLES2) {
         if (!r.permisos.balanceo && r.permisos.commissioning) r.permisos.balanceo = r.permisos.commissioning;
       }
-      for (const r of ROLES) {
+      for (const r of ROLES2) {
         if (r.permisos.planoEquipos) continue;
         const cx = r.permisos.commissioning || [];
         r.permisos.planoEquipos = ["ver", ...["crear", "editar", "borrar"].filter((v) => cx.includes(v))];
       }
       var MODULOS_DE_OBRA_DOCS = ["obras", "commissioning", "alcance", "avanceObra", "pedidos", "qhse", "certificaciones", "mantenimiento"];
-      for (const r of ROLES) {
+      for (const r of ROLES2) {
         if (r.permisos.documentos) continue;
         if (r.id === "subcontrata" || r.id === "operarioSubcontrata" || r.soloLoSuyo) {
           r.permisos.documentos = [];
@@ -8774,7 +8796,7 @@ globalThis.CX_VARIANTE="cxobra";
         const borra = tiene(["obras", "commissioning", "avanceObra", "pedidos"], "borrar");
         r.permisos.documentos = ["ver", ...escribe ? ["crear", "editar"] : [], ...borra ? ["borrar"] : [], "exportar"];
       }
-      for (const r of ROLES) {
+      for (const r of ROLES2) {
         if (r.permisos.inventarioCampo) continue;
         if (r.id === "operario") {
           r.permisos.inventarioCampo = ["ver", "crear"];
@@ -8784,7 +8806,7 @@ globalThis.CX_VARIANTE="cxobra";
         if (!p) continue;
         r.permisos.inventarioCampo = [...p];
       }
-      for (const r of ROLES) {
+      for (const r of ROLES2) {
         if (r.permisos.actas || !r.permisos.tareas || r.soloMovil) continue;
         r.permisos.actas = [...r.permisos.tareas];
       }
@@ -8886,7 +8908,7 @@ globalThis.CX_VARIANTE="cxobra";
         return [...secciones.slice(0, i + 1), ...agenda, ...secciones.slice(i + 1)];
       }
       var inicioPorFase = (rolId) => Boolean(PANEL_INICIO[rolId] && PANEL_INICIO[rolId].porFase);
-      var porId = new Map(ROLES.map((r) => [r.id, r]));
+      var porId = new Map(ROLES2.map((r) => [r.id, r]));
       function rol(id) {
         return porId.get(id) || null;
       }
@@ -9330,7 +9352,7 @@ globalThis.CX_VARIANTE="cxobra";
         MODULOS,
         SIN_PANTALLA,
         VERBOS,
-        ROLES,
+        ROLES: ROLES2,
         MODULOS_CONTRATABLES,
         CONTRATABLE_DE,
         CONTRATABLE_ATAJO,
@@ -11061,7 +11083,7 @@ globalThis.CX_VARIANTE="cxobra";
   <header class="cabeceraPedido">
     <div>
       ${logoPedido(obra) ? `<p class="logoPedido" style="margin:0 0 2mm">${logoPedido(obra)}</p>` : ""}
-      <p class="marca">Project Management</p>
+      <p class="marca">${esc((typeof __require !== "undefined" ? require_papel() : window.PAPEL).empresaPropiaDeObra(obra) || "Project Management")}</p>
       <h1>Solicitud de precio</h1>
       <p class="ref">Referencia <strong>${esc(pedido.codigo)}</strong>${obra.codigo ? ` \xB7 Obra ${esc(obra.codigo)}` : ""}</p>
     </div>
@@ -11079,7 +11101,7 @@ globalThis.CX_VARIANTE="cxobra";
     </div>
     <div class="parte">
       <h2>Solicita</h2>
-      <p class="nombre">${esc(emisor.nombre || "Vidaire Cx")}</p>
+      <p class="nombre">${esc(emisor.nombre || (typeof __require !== "undefined" ? require_papel() : window.PAPEL).nombreEmpresaDeObra(obra, "Vidaire"))}</p>
       ${emisor.email ? `<p>${esc(emisor.email)}</p>` : ""}
       ${emisor.telefono ? `<p>${esc(emisor.telefono)}</p>` : ""}
     </div>
@@ -11871,7 +11893,7 @@ globalThis.CX_VARIANTE="cxobra";
     "shared/movil/paquete.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var FORMATO = "cxobra-paquete";
       var VERSION = 1;
       var TABLAS_SECCION = {
@@ -11890,6 +11912,8 @@ globalThis.CX_VARIANTE="cxobra";
           /* 21-nov: la validación de la DF y la recepción de la propiedad (recepcionDF.js). */
           "validacionesEquipo",
           "recepcionesEquipo",
+          /* 25-nov: las medidas de cada parte (DF, Mantenimiento, Obra) con su firma. */
+          "medidasParte",
           /* 5-nov: el PDF con todas las hojas del equipo, preparado en el móvil (shared/commissioning/archivoPreparado.js). */
           "archivosPreparados",
           "segInstalaciones",
@@ -12006,6 +12030,7 @@ globalThis.CX_VARIANTE="cxobra";
         "fichasPM",
         "validacionesEquipo",
         "recepcionesEquipo",
+        "medidasParte",
         "registrosMant",
         "segHitos",
         "incidencias",
@@ -12132,7 +12157,7 @@ globalThis.CX_VARIANTE="cxobra";
         return o;
       };
       function tablasDeRol(rol) {
-        const secciones = ROLES.seccionesMovil(rol);
+        const secciones = ROLES2.seccionesMovil(rol);
         const porObra = /* @__PURE__ */ new Set();
         const catalogos = /* @__PURE__ */ new Set();
         for (const s of secciones) {
@@ -12184,7 +12209,7 @@ globalThis.CX_VARIANTE="cxobra";
             }
           }
         }
-        if ((alcance.secciones.includes("albaranes") || alcance.secciones.includes("inventario")) && ROLES.veCruceCompras(yo.rol) && existe(db, "almacenMovimientos")) {
+        if ((alcance.secciones.includes("albaranes") || alcance.secciones.includes("inventario")) && ROLES2.veCruceCompras(yo.rol) && existe(db, "almacenMovimientos")) {
           poner("almacenMovimientos", db.prepare("SELECT * FROM almacenMovimientos WHERE obraId IS NULL").all().map((f) => ({ ...f, precio: null })));
         }
         if (tablas.imagenesPlanoDif) {
@@ -12194,11 +12219,11 @@ globalThis.CX_VARIANTE="cxobra";
         }
         if (tablas.documentos) {
           const REGD = require_reglas();
-          const sinDinero = ROLES.campoVetado(yo.rol, "precioCoste");
-          const sinClaim = !ROLES.puede(yo.rol, "reclamaciones", "ver");
-          const reservadas = existe(db, "reclamaciones") && !ROLES.veReclamacionesReservadas(yo.rol) ? new Set(db.prepare("SELECT id FROM reclamaciones WHERE reservada = 1").all().map((r) => r.id)) : /* @__PURE__ */ new Set();
+          const sinDinero = ROLES2.campoVetado(yo.rol, "precioCoste");
+          const sinClaim = !ROLES2.puede(yo.rol, "reclamaciones", "ver");
+          const reservadas = existe(db, "reclamaciones") && !ROLES2.veReclamacionesReservadas(yo.rol) ? new Set(db.prepare("SELECT id FROM reclamaciones WHERE reservada = 1").all().map((r) => r.id)) : /* @__PURE__ */ new Set();
           const hechosReservados = reservadas.size && existe(db, "reclamacionHechos") ? new Set(db.prepare("SELECT id, reclamacionId FROM reclamacionHechos").all().filter((h) => reservadas.has(h.reclamacionId)).map((h) => h.id)) : /* @__PURE__ */ new Set();
-          tablas.documentos = tablas.documentos.filter((d) => !d.borradoEn && ROLES.puede(yo.rol, "documentos", "ver")).filter((d) => !(sinDinero && REGD.CATEGORIAS_CON_DINERO.includes(d.categoria))).filter((d) => !(sinClaim && REGD.AMBITOS_DE_RECLAMACION.includes(d.ambito))).filter((d) => !(d.ambito === "reclamacion" && reservadas.has(d.ambitoId))).filter((d) => !(d.ambito === "hecho" && hechosReservados.has(d.ambitoId))).map(({ texto, archivo, ...d }) => d);
+          tablas.documentos = tablas.documentos.filter((d) => !d.borradoEn && ROLES2.puede(yo.rol, "documentos", "ver")).filter((d) => !(sinDinero && REGD.CATEGORIAS_CON_DINERO.includes(d.categoria))).filter((d) => !(sinClaim && REGD.AMBITOS_DE_RECLAMACION.includes(d.ambito))).filter((d) => !(d.ambito === "reclamacion" && reservadas.has(d.ambitoId))).filter((d) => !(d.ambito === "hecho" && hechosReservados.has(d.ambitoId))).map(({ texto, archivo, ...d }) => d);
           if (!tablas.documentos.length) delete tablas.documentos;
         }
         if (tablas.plantasIfc) {
@@ -12442,7 +12467,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var CONFIG = require_ota();
-      var VERSION = true ? "20261226.1605" : "0";
+      var VERSION = true ? "20270101.2338" : "0";
       var URL_OTA = "" ? "" : CONFIG.url;
       var CANAL = "produccion" ? "produccion" : CONFIG.canal;
       var CLAVE = "cxobra.ota";
@@ -13228,7 +13253,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var G = typeof __require !== "undefined" ? require_garantia() : window.GARANTIA_CX;
-      var ROLES = typeof __require !== "undefined" ? require_roles() : window.ROLES;
+      var ROLES2 = typeof __require !== "undefined" ? require_roles() : window.ROLES;
       var FPM = () => typeof __require === "function" ? require_fechaPM() : window.FECHA_PM;
       var DIA = 864e5;
       var diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / DIA);
@@ -13267,7 +13292,7 @@ globalThis.CX_VARIANTE="cxobra";
         if (g.estado === "vencida") return { ...sal, estado: "caducada", tono: "gris", quedanDias: quedan, resumen: `Caducada hace ${-quedan} ${-quedan === 1 ? "d\xEDa" : "d\xEDas"}` };
         return { ...sal, estado: "vigente", tono: "bien", quedanDias: quedan, resumen: `Vigente \xB7 quedan ${quedan} ${quedan === 1 ? "d\xEDa" : "d\xEDas"}` };
       }
-      var veCertificacion = (rol, { entregable = false } = {}) => !entregable && Boolean(ROLES && ROLES.puede(rol, "certificaciones", "ver"));
+      var veCertificacion = (rol, { entregable = false } = {}) => !entregable && Boolean(ROLES2 && ROLES2.puede(rol, "certificaciones", "ver"));
       var norm = (t) => ` ${String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim()} `;
       var casable = (t) => {
         const n = norm(t).trim();
@@ -13574,7 +13599,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var PQ2 = require_paquete();
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var ABIERTA = (o) => o.estado !== "cerrada" && o.estado !== "anulada";
       var clave = (tabla, id) => `${tabla}\0${id}`;
       var existe = (db, t) => Boolean(db.prepare("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?").get(t));
@@ -13593,11 +13618,11 @@ globalThis.CX_VARIANTE="cxobra";
         for (const x of a.personales) t.add(x);
         const soloVer = /* @__PURE__ */ new Set();
         const conEscritura = /* @__PURE__ */ new Set();
-        const consulta = (ROLES.rol(rol) || {}).movilSoloVer || [];
+        const consulta = (ROLES2.rol(rol) || {}).movilSoloVer || [];
         for (const s of a.secciones) for (const x of PQ2.TABLAS_SECCION[s] || []) (consulta.includes(s) ? soloVer : conEscritura).add(x);
-        const marcas = Object.values(ROLES.MARCAS_EQUIPO).map((m) => m.tabla);
-        const lista = (ROLES.rol(rol) || {}).escribeNube;
-        const veta = (tabla) => tabla === "equiposObra" && !ROLES.puede(rol, "commissioning", "editar") || marcas.includes(tabla) && !ROLES.tablasDeMarcas(rol).includes(tabla) || Array.isArray(lista) && !lista.includes(tabla);
+        const marcas = Object.values(ROLES2.MARCAS_EQUIPO).map((m) => m.tabla);
+        const lista = (ROLES2.rol(rol) || {}).escribeNube;
+        const veta = (tabla) => tabla === "equiposObra" && !ROLES2.puede(rol, "commissioning", "editar") || marcas.includes(tabla) && !ROLES2.tablasDeMarcas(rol).includes(tabla) || Array.isArray(lista) && !lista.includes(tabla);
         return [...t].map((tabla) => ({ tabla, escribe: PQ2.TABLAS_VUELTA.includes(tabla) && !veta(tabla) && !(soloVer.has(tabla) && !conEscritura.has(tabla)) }));
       }
       function indiceEscritorio(db) {
@@ -15209,6 +15234,7 @@ globalThis.CX_VARIANTE="cxobra";
         modelosEquipo: { porObra: "obraId" },
         configCommissioning: { porObra: "obraId" },
         hojasBalanceo: { porObra: "obraId" },
+        medidasParte: { porObra: "obraId" },
         redesAgua: { porObra: "obraId" },
         planosDifusores: { porObra: "obraId" },
         planosEquipos: { porObra: "obraId" },
@@ -19699,6 +19725,299 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
+  // shared/commissioning/medidasPorParte.js
+  var require_medidasPorParte = __commonJS({
+    "shared/commissioning/medidasPorParte.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function() {
+        const PARTES = [
+          { id: "df", nombre: "Direcci\xF3n Facultativa", corto: "DF" },
+          { id: "mantenimiento", nombre: "Mantenimiento", corto: "Mant." },
+          { id: "obra", nombre: "Obra", corto: "Obra" }
+        ];
+        const PARTE = Object.fromEntries(PARTES.map((p) => [p.id, p]));
+        const MAGNITUDES = {
+          caudal: { nombre: "Caudal", modo: "relativa", tolerancia: 10, unidad: "m\xB3/h" },
+          presion: { nombre: "Presi\xF3n", modo: "relativa", tolerancia: 10, unidad: "Pa" },
+          temperatura: { nombre: "Temperatura", modo: "absoluta", tolerancia: 1, unidad: "\xB0C" },
+          velocidad: { nombre: "Velocidad", modo: "relativa", tolerancia: 10, unidad: "m/s" },
+          intensidad: { nombre: "Intensidad", modo: "relativa", tolerancia: 10, unidad: "A" },
+          tension: { nombre: "Tensi\xF3n", modo: "relativa", tolerancia: 5, unidad: "V" },
+          humedad: { nombre: "Humedad", modo: "absoluta", tolerancia: 5, unidad: "%HR" },
+          otra: { nombre: "Otra", modo: null, tolerancia: null, unidad: "" }
+        };
+        const c = (campo, magnitud, unidad) => ({ campo, magnitud, unidad: unidad || MAGNITUDES[magnitud].unidad });
+        const CAMPOS_POR_TIPO = [
+          [/^(UTA|CL|CLI|AHU|RCU|RECUP)/, [c("Caudal de impulsi\xF3n", "caudal"), c("Caudal de retorno", "caudal"), c("Presi\xF3n est\xE1tica disponible", "presion"), c("Temperatura de impulsi\xF3n", "temperatura"), c("Temperatura de retorno", "temperatura")]],
+          [/^(VE|VI|VEX|VIM|EXT)/, [c("Caudal", "caudal")]],
+          [/^(FC|FAN)/, [c("Caudal de aire", "caudal"), c("Temperatura de impulsi\xF3n", "temperatura"), c("Temperatura de retorno", "temperatura")]],
+          [/^(B|BC|BOM)\b|^(B|BC)[-_.\d]/, [c("Caudal de agua", "caudal"), c("Presi\xF3n de aspiraci\xF3n", "presion", "bar"), c("Presi\xF3n de impulsi\xF3n", "presion", "bar"), c("Intensidad", "intensidad")]],
+          [/^(ENF|BDC|CH|EF)/, [c("Temperatura de entrada de agua", "temperatura"), c("Temperatura de salida de agua", "temperatura"), c("Caudal de agua", "caudal"), c("Intensidad", "intensidad")]],
+          [/^(U\.?E|UE|CD)/, [c("Presi\xF3n de alta", "presion", "bar"), c("Presi\xF3n de baja", "presion", "bar"), c("Intensidad", "intensidad")]],
+          [/^(U\.?I|UI|SP)/, [c("Temperatura de impulsi\xF3n", "temperatura"), c("Temperatura de retorno", "temperatura")]]
+        ];
+        const llano = (t) => String(t == null ? "" : t).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
+        const numero = (v) => {
+          if (v === null || v === void 0 || v === "") return null;
+          const n = typeof v === "number" ? v : Number(String(v).trim().replace(/\s/g, "").replace(",", "."));
+          return Number.isFinite(n) ? n : null;
+        };
+        const red = (n, d = 2) => n === null ? null : Math.round(n * 10 ** d) / 10 ** d;
+        const parteValida = (p) => PARTE[p] ? p : null;
+        function camposSugeridos(equipo) {
+          const tag = String(equipo && equipo.tag || "").trim().toUpperCase();
+          for (const [re, campos] of CAMPOS_POR_TIPO) if (re.test(tag)) return campos.map((x) => ({ ...x }));
+          return [];
+        }
+        function parteDeRol(rol) {
+          const r = String(rol || "");
+          if (/^df$|direccionFacultativa|portalDf/i.test(r)) return "df";
+          if (/mantenimiento/i.test(r)) return "mantenimiento";
+          return "obra";
+        }
+        function normalizar(entrada) {
+          const e = entrada || {};
+          const parte = parteValida(e.parte);
+          if (!parte) return { ok: false, error: "Falta la parte que mide: DF, Mantenimiento u Obra." };
+          if (!e.equipoId) return { ok: false, error: "Falta el equipo." };
+          const fecha = String(e.fecha || "").slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { ok: false, error: "Falta la fecha de la toma (aaaa-mm-dd)." };
+          const valores = [];
+          const vistos = /* @__PURE__ */ new Set();
+          for (const v of Array.isArray(e.valores) ? e.valores : []) {
+            const campo = String(v && v.campo || "").trim();
+            if (!campo || v.valor === "" || v.valor === null || v.valor === void 0) continue;
+            const n = numero(v.valor);
+            if (n === null) return { ok: false, error: `\xAB${campo}\xBB: el valor no es un n\xFAmero.` };
+            if (vistos.has(llano(campo))) return { ok: false, error: `\xAB${campo}\xBB est\xE1 dos veces en la misma toma.` };
+            vistos.add(llano(campo));
+            const magnitud = MAGNITUDES[v.magnitud] ? v.magnitud : "otra";
+            valores.push({ campo, magnitud, unidad: String(v.unidad || "").trim(), valor: n });
+          }
+          if (!valores.length) return { ok: false, error: "No hay ning\xFAn valor medido." };
+          return {
+            ok: true,
+            medicion: {
+              equipoId: e.equipoId,
+              parte,
+              fecha,
+              medidoPor: String(e.medidoPor || "").trim().slice(0, 120),
+              autorId: e.autorId || null,
+              autorNombre: String(e.autorNombre || "").trim().slice(0, 120),
+              notas: String(e.notas || "").trim().slice(0, 1e3),
+              valores
+            }
+          };
+        }
+        const orden = (a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")) || String(a.creadoEn || "").localeCompare(String(b.creadoEn || ""));
+        function versionesPorParte(mediciones) {
+          const por = Object.fromEntries(PARTES.map((p) => [p.id, []]));
+          for (const m of [...mediciones || []].sort(orden)) if (por[m.parte]) por[m.parte].push(m);
+          for (const id of Object.keys(por)) por[id] = por[id].map((m, i) => ({ ...m, version: i + 1 }));
+          return por;
+        }
+        const ROLES_FIRMA = Object.freeze({
+          df: Object.freeze(["direccionFacultativa"]),
+          mantenimiento: Object.freeze(["jefeMantenimiento", "encargadoMantenimiento", "operarioMantenimiento", "mantenimientoPropiedad"]),
+          obra: Object.freeze(["jefeObra", "jefeProduccion", "jefeCommissioning", "encargadoObra"])
+        });
+        function parteQueFirma(rol) {
+          for (const [parte, roles] of Object.entries(ROLES_FIRMA)) if (roles.includes(String(rol || ""))) return parte;
+          return null;
+        }
+        const puedeFirmar = (rol, parte) => Boolean(PARTE[parte] && ROLES_FIRMA[parte].includes(String(rol || "")));
+        function firmar(medicion, { personaId = null, nombre = "", rol = "", fecha = "" } = {}) {
+          const m = medicion || {};
+          if (!PARTE[m.parte]) return { ok: false, error: "La toma no tiene parte." };
+          if (m.firmadoEn) return { ok: false, error: `Esta toma ya la firm\xF3 ${m.firmaNombre || "otra persona"}: una firma no se cambia; si hay que medir otra vez, es una toma nueva.` };
+          if (!puedeFirmar(rol, m.parte)) return { ok: false, error: `La toma de ${PARTE[m.parte].nombre} solo la firma su parte: tu rol no puede.` };
+          const n = String(nombre || "").trim().slice(0, 120);
+          if (!n) return { ok: false, error: "Falta el nombre de quien firma." };
+          const f = String(fecha || "").trim();
+          if (!/^\d{4}-\d{2}-\d{2}/.test(f)) return { ok: false, error: "Falta la fecha de la firma." };
+          return { ok: true, firma: { firmaPersonaId: personaId || null, firmaNombre: n, firmaRol: String(rol), firmadoEn: f } };
+        }
+        function normalizarTolerancias(t) {
+          const fuera = {};
+          if (!t || typeof t !== "object") return fuera;
+          for (const [k, v] of Object.entries(t)) {
+            if (!MAGNITUDES[k] || !MAGNITUDES[k].modo) continue;
+            const n = numero(typeof v === "string" ? v.replace("%", "") : v);
+            if (n !== null && n >= 0 && n <= 1e3) fuera[k] = n;
+          }
+          return fuera;
+        }
+        function toleranciasDeObra({ perfil = null, obra = null } = {}) {
+          const p = normalizarTolerancias(perfil);
+          const o = normalizarTolerancias(obra);
+          const valores = {};
+          const fuente = {};
+          for (const [k, M] of Object.entries(MAGNITUDES)) {
+            if (!M.modo) continue;
+            if (k in o) {
+              valores[k] = o[k];
+              fuente[k] = "obra";
+            } else if (k in p) {
+              valores[k] = p[k];
+              fuente[k] = "perfil";
+            } else {
+              valores[k] = M.tolerancia;
+              fuente[k] = "app";
+            }
+          }
+          return { valores, fuente };
+        }
+        const MAGNITUD_DE_UNIDAD = [
+          [/^(m3\/h|m³\/h|l\/s|l\/h|m3\/s|m³\/s)$/i, "caudal"],
+          [/^(pa|kpa|bar|mbar|mca|m\.c\.a\.)$/i, "presion"],
+          [/^(°c|ºc|c)$/i, "temperatura"],
+          [/^m\/s$/i, "velocidad"],
+          [/^a$/i, "intensidad"],
+          [/^v$/i, "tension"],
+          [/^(%hr|% hr|hr)$/i, "humedad"]
+        ];
+        function magnitudDeUnidad(u) {
+          const t = String(u || "").trim();
+          for (const [re, m] of MAGNITUD_DE_UNIDAD) if (re.test(t)) return m;
+          return null;
+        }
+        const dia = (t) => /^\d{4}-\d{2}-\d{2}/.test(String(t || "")) ? String(t).slice(0, 10) : "";
+        const firmaClave = (valores) => JSON.stringify((valores || []).map((v) => [llano(v.campo), v.unidad, v.valor]).sort());
+        function tomaDeFicha(equipoId, f, puntosDe) {
+          const d = f.datos || {};
+          const cab = d.cabecera || {};
+          const val = d.valores || {};
+          const valores = [];
+          const vistos = /* @__PURE__ */ new Set();
+          for (const pt of puntosDe && puntosDe(f.plantilla) || []) {
+            const x = val[pt.codigo];
+            const n = x && typeof x === "object" ? numero(x.m) : null;
+            const magnitud = magnitudDeUnidad(pt.unidad);
+            if (n === null || !magnitud) continue;
+            const campo = String(pt.etiqueta || pt.codigo).trim();
+            if (vistos.has(llano(campo))) continue;
+            vistos.add(llano(campo));
+            valores.push({ campo, magnitud, unidad: String(pt.unidad).trim(), valor: n });
+          }
+          if (!valores.length) return null;
+          const fecha = dia(cab.fechaEnsayo) || dia(d.fechaMedicion) || dia(f.modificadoEn);
+          if (!fecha) return null;
+          return { id: `hoja:${f.id}`, equipoId, parte: f.marca ? "mantenimiento" : "obra", fecha, medidoPor: String(cab.realizadoPor || "").trim(), autorId: null, autorNombre: "", notas: "", valores, creadoEn: f.modificadoEn || "", automatica: true, origen: `fichaPM:${f.id}` };
+        }
+        const NOMBRE_CIRCUITO = { impulsion: "impulsi\xF3n", retorno: "retorno", extraccion: "extracci\xF3n", aireExterior: "aire exterior" };
+        const TEMPS_BALANCEO = [["tempImpulsion", "Temperatura de impulsi\xF3n"], ["tempRetorno", "Temperatura de retorno"], ["tempAguaEntrada", "Temperatura de entrada de agua"], ["tempAguaSalida", "Temperatura de salida de agua"]];
+        function tomaDeBalanceo(equipoId, h) {
+          const d = h.datos || {};
+          const valores = [];
+          for (const [k, campo] of TEMPS_BALANCEO) {
+            const n = numero((d.medido || {})[k]);
+            if (n !== null) valores.push({ campo, magnitud: "temperatura", unidad: "\xB0C", valor: n });
+          }
+          for (const [clave, c2] of Object.entries(d.circuitos || {})) {
+            const bocas = c2 && Array.isArray(c2.bocas) ? c2.bocas : [];
+            const medidas = bocas.map((b) => numero(b && b.caudalMedido));
+            const nombre = NOMBRE_CIRCUITO[clave] || clave;
+            if (medidas.length && medidas.every((n) => n !== null)) valores.push({ campo: `Caudal de ${nombre}`, magnitud: "caudal", unidad: "m\xB3/h", valor: red(medidas.reduce((s, n) => s + n, 0)) });
+            bocas.forEach((b, i) => {
+              if (medidas[i] !== null) valores.push({ campo: `Boca ${String(b && b.nombre || i + 1).trim()} (${nombre})`, magnitud: "caudal", unidad: "m\xB3/h", valor: medidas[i] });
+            });
+          }
+          if (!valores.length) return null;
+          const fecha = dia(d.fechaMedicion) || dia(h.modificadoEn);
+          if (!fecha) return null;
+          return { id: `hoja:${h.id}`, equipoId, parte: "obra", fecha, medidoPor: String(d.realizadoPor || "").trim(), autorId: null, autorNombre: "", notas: "", valores, creadoEn: h.modificadoEn || "", automatica: true, origen: `hojasBalanceo:${h.id}` };
+        }
+        function tomasDeHojas({ equipoId, fichas = [], hojaBalanceo = null, puntosDe = null, guardadas = [] } = {}) {
+          const tomas = [];
+          for (const f of fichas || []) {
+            if (!f || f.clase !== "fichaPM") continue;
+            const t = tomaDeFicha(equipoId, f, puntosDe);
+            if (t) tomas.push(t);
+          }
+          if (hojaBalanceo) {
+            const t = tomaDeBalanceo(equipoId, hojaBalanceo);
+            if (t) tomas.push(t);
+          }
+          const ya = new Set((guardadas || []).filter((g) => g.origen).map((g) => `${g.origen}|${firmaClave(g.valores)}`));
+          return tomas.filter((t) => !ya.has(`${t.origen}|${firmaClave(t.valores)}`));
+        }
+        const toleranciaDe = (magnitud, tolerancias) => {
+          const M = MAGNITUDES[magnitud] || MAGNITUDES.otra;
+          const t = tolerancias && Object.prototype.hasOwnProperty.call(tolerancias, magnitud) ? numero(tolerancias[magnitud]) : M.tolerancia;
+          return { modo: M.modo, tolerancia: t === null || t === void 0 || !M.modo ? null : t };
+        };
+        function contrastar(mediciones, { tolerancias = null, entre = null } = {}) {
+          const por = versionesPorParte(mediciones);
+          const usar = Array.isArray(entre) && entre.length ? entre.filter(parteValida) : PARTES.map((p) => p.id);
+          const partes = PARTES.map((p) => ({ ...p, versiones: por[p.id], vigente: por[p.id][por[p.id].length - 1] || null }));
+          const campos = /* @__PURE__ */ new Map();
+          for (const p of partes) {
+            for (const t of p.versiones) {
+              for (const v of t.valores || []) {
+                const k = llano(v.campo);
+                if (!campos.has(k)) campos.set(k, { campo: v.campo, magnitud: v.magnitud, unidad: v.unidad, valores: Object.fromEntries(PARTES.map((x) => [x.id, null])) });
+                campos.get(k).valores[p.id] = { valor: v.valor, unidad: v.unidad, fecha: t.fecha, medidoPor: t.medidoPor || "", autorNombre: t.autorNombre || "", version: t.version, firmada: Boolean(t.firmadoEn), automatica: Boolean(t.automatica), origen: t.origen || null };
+              }
+            }
+          }
+          const filas = [];
+          for (const f of campos.values()) {
+            const presentes = usar.map((id) => f.valores[id]).filter(Boolean);
+            const { modo, tolerancia } = toleranciaDe(f.magnitud, tolerancias);
+            const fila = { ...f, diferencia: null, diferenciaPct: null, tolerancia, modo, estado: "porConfirmar", motivo: "" };
+            if (presentes.length < 2) fila.motivo = "Solo lo ha medido una parte.";
+            else if (new Set(presentes.map((x) => llano(x.unidad))).size > 1) fila.motivo = "Las partes lo dan en unidades distintas.";
+            else {
+              const vs = presentes.map((x) => x.valor);
+              const max = Math.max(...vs);
+              const min = Math.min(...vs);
+              const media = vs.reduce((s, x) => s + x, 0) / vs.length;
+              fila.diferencia = red(max - min);
+              fila.diferenciaPct = media ? red((max - min) / Math.abs(media) * 100, 1) : null;
+              if (tolerancia === null) fila.motivo = "Esta magnitud no tiene tolerancia puesta.";
+              else if (modo === "relativa" && fila.diferenciaPct === null) fila.motivo = "La media es cero: no se puede dar en %.";
+              else {
+                const medida = modo === "relativa" ? fila.diferenciaPct : fila.diferencia;
+                fila.estado = medida > tolerancia + 1e-9 ? "fuera" : "dentro";
+              }
+            }
+            filas.push(fila);
+          }
+          const peso = { fuera: 0, porConfirmar: 1, dentro: 2 };
+          filas.sort((a, b) => peso[a.estado] - peso[b.estado] || a.campo.localeCompare(b.campo, "es"));
+          const cuenta = (e) => filas.filter((x) => x.estado === e).length;
+          return { partes, campos: filas, entre: usar, resumen: { campos: filas.length, fuera: cuenta("fuera"), dentro: cuenta("dentro"), porConfirmar: cuenta("porConfirmar") } };
+        }
+        const cifra = (v) => v === null || v === void 0 ? "\u2014" : Number(v).toLocaleString("es-ES", { maximumFractionDigits: 2, useGrouping: "always" });
+        const textoTol = (f) => f.tolerancia === null ? "sin tolerancia" : f.modo === "relativa" ? `\xB1${cifra(f.tolerancia)} %` : `\xB1${cifra(f.tolerancia)} ${f.unidad}`;
+        function textoDiferencias(mediciones, a, b, { tag = "", tolerancias = null, max = 12 } = {}) {
+          const A = PARTE[a];
+          const B = PARTE[b];
+          if (!A || !B || a === b) return "Dime qu\xE9 dos partes comparo: DF, Mantenimiento u Obra.";
+          const r = contrastar(mediciones, { tolerancias, entre: [a, b] });
+          const quien = tag ? ` en ${tag}` : "";
+          const faltan = [A, B].filter((p) => !r.partes.find((x) => x.id === p.id).vigente);
+          if (faltan.length) return `${faltan.map((p) => p.nombre).join(" ni ")} no ${faltan.length > 1 ? "han" : "ha"} apuntado ninguna medida${quien}: no hay contraste que dar.`;
+          const comunes = r.campos.filter((f) => f.valores[a] && f.valores[b]);
+          if (!comunes.length) return `${A.corto} y ${B.corto} no han medido ning\xFAn campo en com\xFAn${quien}.`;
+          const fuera = comunes.filter((f) => f.estado === "fuera").length;
+          const linea = (f) => `- ${f.campo}: ${A.corto} **${cifra(f.valores[a].valor)}** ${f.valores[a].unidad} \xB7 ${B.corto} **${cifra(f.valores[b].valor)}** ${f.valores[b].unidad}` + (f.diferencia === null ? ` \u2014 por confirmar (${f.motivo.replace(/\.$/, "").toLowerCase()})` : ` \u2014 diferencia ${cifra(f.diferencia)} ${f.unidad}${f.diferenciaPct === null ? "" : ` (${cifra(f.diferenciaPct)} %)`}, tolerancia ${textoTol(f)}: **${f.estado === "fuera" ? "FUERA" : f.estado === "dentro" ? "dentro" : "por confirmar"}**`);
+          const va = r.partes.find((x) => x.id === a).vigente;
+          const vb = r.partes.find((x) => x.id === b).vigente;
+          return `${A.nombre} frente a ${B.nombre}${quien}: **${comunes.length}** campos en com\xFAn, **${fuera}** fuera de tolerancia.
+${comunes.slice(0, max).map(linea).join("\n")}${comunes.length > max ? `
+- \u2026 y ${comunes.length - max} m\xE1s, en la ficha del equipo.` : ""}
+
+Versiones vigentes: ${A.corto} v${va.version} del ${va.fecha}${va.medidoPor ? ` (${va.medidoPor})` : ""} \xB7 ${B.corto} v${vb.version} del ${vb.fecha}${vb.medidoPor ? ` (${vb.medidoPor})` : ""}. Ninguna sobrescribe a otra.`;
+        }
+        const API = { PARTES, PARTE, MAGNITUDES, ROLES_FIRMA, camposSugeridos, parteDeRol, parteQueFirma, puedeFirmar, firmar, normalizarTolerancias, toleranciasDeObra, magnitudDeUnidad, tomasDeHojas, normalizar, versionesPorParte, contrastar, textoDiferencias };
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.MEDIDAS_POR_PARTE = API;
+      })();
+    }
+  });
+
   // electron/db/repositorio.js
   var require_repositorio = __commonJS({
     "electron/db/repositorio.js"(exports, module) {
@@ -19706,6 +20025,7 @@ globalThis.CX_VARIANTE="cxobra";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var alcance = require_alcance();
       var { puede, planifica, tablasDeMarcas, MARCAS_EQUIPO, marcaDeFichas } = require_roles();
+      var { parteQueFirma } = require_medidasPorParte();
       var TABLAS_MARCAS = new Set(Object.values(MARCAS_EQUIPO).map((m) => m.tabla));
       var auditoria = require_auditoria2();
       var trazaDirecta = require_trazaDirecta();
@@ -19787,6 +20107,8 @@ globalThis.CX_VARIANTE="cxobra";
         modelosEquipo: "commissioning",
         configCommissioning: "commissioning",
         hojasBalanceo: "commissioning",
+        /* 25-nov: las medidas por parte (DF, Mantenimiento, Obra), una fila por toma. */
+        medidasParte: "commissioning",
         redesAgua: "commissioning",
         planosDifusores: "commissioning",
         planosEquipos: "planoEquipos",
@@ -20054,6 +20376,7 @@ globalThis.CX_VARIANTE="cxobra";
         if (TABLAS_MARCAS.has(entidad) && verbo !== "ver") return verbo === "crear" && tablasDeMarcas(idRol).includes(entidad);
         if (entidad === "pedidosCompra" && verbo === "crear") return puede(idRol, modulo, "crear") && puede(idRol, modulo, "editar");
         if (puede(idRol, modulo, v)) return true;
+        if (entidad === "medidasParte" && (verbo === "crear" || verbo === "editar") && parteQueFirma(idRol)) return true;
         if (ENTIDADES_DE_PLANOS.has(entidad) && puede(idRol, "planosDelineacion", v)) return true;
         return false;
       }
@@ -27224,7 +27547,9 @@ globalThis.CX_VARIANTE="cxobra";
           placa: "Le\xEDdo de la placa"
         };
         const ROLES_FIRMA = {
-          JEFE: "Jefe de obra"
+          get JEFE() {
+            return `Jefe de obra${(typeof __require !== "undefined" ? require_papel() : window.PAPEL).deEmpresaDeObra()}`;
+          }
         };
         const rolFirma = (r) => r === "CBRE" ? "JEFE" : r;
         const llanoFx = (v) => String(v ?? "").trim();
@@ -30405,6 +30730,34 @@ ${obsO}` : obsO).slice(0, 4e3);
      obraId             TEXT NOT NULL REFERENCES obras(id) ON DELETE CASCADE,
      equipoId           TEXT NOT NULL UNIQUE REFERENCES equiposObra(id) ON DELETE CASCADE,
      datos              TEXT NOT NULL,
+     creadoEn           TEXT NOT NULL,
+     modificadoEn       TEXT NOT NULL
+   )`,
+        /*
+         * LAS MEDIDAS POR PARTE (25-nov-2026, JC): la DF, Mantenimiento y Obra miden
+         * cada uno el mismo equipo y cada toma es una fila NUEVA —nunca se edita ni
+         * se pisa la de otro—. La vigente de cada parte es la última por fecha; el
+         * contraste lo hace shared/commissioning/medidasPorParte.js. `valores` es el
+         * JSON [{ campo, magnitud, unidad, valor }] de esa toma.
+         */
+        `CREATE TABLE IF NOT EXISTS medidasParte (
+     id                 TEXT PRIMARY KEY,
+     obraId             TEXT NOT NULL REFERENCES obras(id) ON DELETE CASCADE,
+     equipoId           TEXT NOT NULL REFERENCES equiposObra(id) ON DELETE CASCADE,
+     parte              TEXT NOT NULL CHECK (parte IN ('df','mantenimiento','obra')),
+     fecha              TEXT NOT NULL,
+     medidoPor          TEXT,
+     autorId            TEXT,
+     autorNombre        TEXT,
+     valores            TEXT NOT NULL,
+     notas              TEXT,
+     /* De d\xF3nde sale una toma autom\xE1tica (fichaPM:<id>, hojasBalanceo:<id>); null, a mano. */
+     origen             TEXT,
+     /* La firma de la parte (qui\xE9n + rol + fecha), solo de su rol; firmada, no cambia. */
+     firmaPersonaId     TEXT,
+     firmaNombre        TEXT,
+     firmaRol           TEXT,
+     firmadoEn          TEXT,
      creadoEn           TEXT NOT NULL,
      modificadoEn       TEXT NOT NULL
    )`,
@@ -34047,7 +34400,7 @@ ${obsO}` : obsO).slice(0, 4e3);
    )`,
         /*
          * LOS DOCUMENTOS PROPIOS DEL PROYECTO (Documentación › Documentos, 16-oct):
-         * los que sube la obra junto a los modelos de CBRE (una ficha del
+         * los que sube la obra junto a los modelos de la empresa (una ficha del
          * fabricante, el protocolo de estanqueidad que pide la DF…). El archivo se
          * COPIA a la carpeta de documentos de la app, para que no se pierda si el
          * original se mueve. `seccion`: la de la barra donde se subió.
@@ -35402,6 +35755,7 @@ ${obsO}` : obsO).slice(0, 4e3);
         `CREATE INDEX IF NOT EXISTS idx_ncr_externo        ON ncr (obraId, codExterno)`,
         `CREATE INDEX IF NOT EXISTS idx_ncrequipos_ncr     ON ncrEquipos (ncrId)`,
         `CREATE INDEX IF NOT EXISTS idx_ncrequipos_equipo  ON ncrEquipos (equipoId)`,
+        `CREATE INDEX IF NOT EXISTS idx_medidasparte_equipo ON medidasParte (equipoId, parte, fecha)`,
         `CREATE INDEX IF NOT EXISTS idx_ncraplaz_ncr       ON ncrAplazamientos (ncrId, fechaRegistro)`,
         `CREATE INDEX IF NOT EXISTS idx_seginst_obra       ON segInstalaciones (obraId, orden)`,
         `CREATE INDEX IF NOT EXISTS idx_seglineas_inst     ON segLineas (instalacionId, orden)`,
@@ -35488,6 +35842,8 @@ ${obsO}` : obsO).slice(0, 4e3);
         `CREATE INDEX IF NOT EXISTS idx_estprovcom_obra   ON estudioProveedorComentarios (obraId, clave, creadoEn)`
       ];
       var COLUMNAS_A\u00D1ADIDAS = [
+        /* 1-ene-2027: el documento del proyecto subido desde la web, su clave en el cubo cx-docs (electron/data/documentosProyecto.js). */
+        ["documentosProyecto", "nube", "TEXT"],
         /* 18-nov (planificación concreta editable a mano): los capítulos del plan en orden y la gente de un día concreto de una tarea. */
         ["planesConcretos", "capitulos", "TEXT"],
         ["planConcretoTareas", "personasDia", "TEXT"],
@@ -35834,6 +36190,13 @@ ${obsO}` : obsO).slice(0, 4e3);
         ["equiposObra", "revalidadoPor", "TEXT"],
         ["configCommissioning", "tolTotal", "REAL"],
         ["configCommissioning", "tolBoca", "REAL"],
+        /* 25-nov: las tolerancias del contraste DF/Mantenimiento/Obra de esta obra (JSON por magnitud; sin ellas, las del perfil). */
+        ["configCommissioning", "tolMedidasParte", "TEXT"],
+        ["medidasParte", "origen", "TEXT"],
+        ["medidasParte", "firmaPersonaId", "TEXT"],
+        ["medidasParte", "firmaNombre", "TEXT"],
+        ["medidasParte", "firmaRol", "TEXT"],
+        ["medidasParte", "firmadoEn", "TEXT"],
         /* La prueba del refrigerante: presión mínima y caída admisible (bar). Como
            las tolerancias, las pone el jefe de obra; sin ellas no se juzga. */
         ["configCommissioning", "psRefrigerante", "REAL"],
@@ -42521,9 +42884,9 @@ ${a.texto}` : a.texto;
     }
   });
 
-  // node_modules/fflate/lib/browser.cjs
+  // ../Vidaire_Obras/node_modules/fflate/lib/browser.cjs
   var require_browser = __commonJS({
-    "node_modules/fflate/lib/browser.cjs"(exports) {
+    "../Vidaire_Obras/node_modules/fflate/lib/browser.cjs"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       exports.deflate = deflate;
@@ -58296,7 +58659,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
             return (ev.firmas || []).find((f) => f.rol === rol) || equipo;
           };
           const trazoFh = (f) => f && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(f.imagen || "") ? `<img class="trazo" src="${f.imagen}" alt="">` : "";
-          const rotuloJefe = deVidaireFh(ctx.obra) ? "JEFE DE OBRA" : "JEFE DE OBRA";
+          const rotuloJefe = deVidaireFh(ctx.obra) ? "JEFE DE OBRA" : `JEFE DE OBRA${(typeof __require !== "undefined" ? require_papel() : window.PAPEL).deEmpresaDeObra(ctx.obra)}`;
           const soloJefe = plantilla && (plantilla.clase === "estanqRefrigerante" || plantilla.clase === "estanqAgua");
           const cuadroFirma = (rol, rotulo) => {
             const f = firma(rol);
@@ -58868,6 +59231,10 @@ ${subtitulo}`, c[5]] : c.slice())]);
         const CLASE_ESTADO = { abierta: "mal", enCurso: "aviso", enviadaRevision: "info", pteVerificar: "info", cerrada: "bien", observacion: "info", anulada: "neutra" };
         const CLASE_PLAZO = { vencida: "mal", proximosDias: "aviso", sinPlanificar: "neutra", enPlazo: "bien" };
         const chip = (texto, clase) => texto ? `<span class="chipDoc ${clase || ""}">${esc(texto)}</span>` : "";
+        const rolPropio = (obra) => {
+          const P = typeof __require !== "undefined" ? require_papel() : typeof window !== "undefined" ? window.PAPEL : null;
+          return esc(P && P.nombreEmpresaDeObra ? P.nombreEmpresaDeObra(obra, "CONTRATISTA") : "CONTRATISTA");
+        };
         const cab = (titulo, obra, sub = "") => `
   <header class="cabDoc">
     <div class="logo">${logoDoc(obra)}</div>
@@ -58918,7 +59285,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
     </table></section>
     <table class="firmasDoc"><tr>
       <td><div class="rol">INDUSTRIAL</div><div class="hueco">Nombre, firma y fecha</div></td>
-      <td><div class="rol">Vidaire Cx</div><div class="hueco">Nombre, firma y fecha</div></td>
+      <td><div class="rol">${rolPropio(ctx.obra)}</div><div class="hueco">Nombre, firma y fecha</div></td>
       <td><div class="rol">DEO / DF</div><div class="hueco">Nombre, firma y fecha</div></td>
     </tr></table>
     <footer class="pieDoc">${esc(n.codigo)} \xB7 impresa el ${fecha(ctx.hoy || (/* @__PURE__ */ new Date()).toISOString())}</footer>
@@ -58944,7 +59311,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
       </tr>`).join("") || '<tr><td colspan="8">Ninguna activa.</td></tr>'}</tbody>
     </table>
     <table class="firmasDoc"><tr><td><div class="rol">RECIBIDO (${esc(industrial || "")})</div><div class="hueco">Nombre, firma y fecha</div></td>
-      <td><div class="rol">Vidaire Cx</div><div class="hueco">Nombre, firma y fecha</div></td></tr></table>
+      <td><div class="rol">${rolPropio(d.obra)}</div><div class="hueco">Nombre, firma y fecha</div></td></tr></table>
     <footer class="pieDoc">${esc(d.obra.codigo)} \xB7 ${fecha(ctx.hoy || (/* @__PURE__ */ new Date()).toISOString())}</footer>
   </article>`;
         }
@@ -58969,7 +59336,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           <td>${esc(f.industrialResponsable)}</td><td>${esc(estadoTxt(f.estado))}</td>
           <td class="c">${caja}</td><td class="c">${caja}</td><td class="obsHueco"></td></tr>`).join("")}</tbody>
       </table>`).join("")}
-    <table class="firmasDoc"><tr><td><div class="rol">Vidaire Cx</div><div class="hueco">Nombre, firma y fecha</div></td>
+    <table class="firmasDoc"><tr><td><div class="rol">${rolPropio(d.obra)}</div><div class="hueco">Nombre, firma y fecha</div></td>
       <td><div class="rol">DEO / DF</div><div class="hueco">Nombre, firma y fecha</div></td></tr></table>
     <footer class="pieDoc">${esc(d.obra.codigo)} \xB7 ${fecha(ctx.hoy || (/* @__PURE__ */ new Date()).toISOString())}</footer>
   </article>`;
@@ -59194,7 +59561,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/tslib/tslib.es6.js
+  // ../Vidaire_Obras/node_modules/tslib/tslib.es6.js
   var tslib_es6_exports = {};
   __export(tslib_es6_exports, {
     __assign: () => __assign,
@@ -59499,7 +59866,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
   }
   var import_buffer_global8, extendStatics, __assign;
   var init_tslib_es6 = __esm({
-    "node_modules/tslib/tslib.es6.js"() {
+    "../Vidaire_Obras/node_modules/tslib/tslib.es6.js"() {
       import_buffer_global8 = __toESM(require_buffer_global());
       extendStatics = function(d, b) {
         extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
@@ -59522,9 +59889,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/base64.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/base64.js
   var require_base64 = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/base64.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/base64.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -59592,9 +59959,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/strings.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/strings.js
   var require_strings = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/strings.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/strings.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -59745,9 +60112,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/arrays.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/arrays.js
   var require_arrays = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/arrays.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/arrays.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -59876,9 +60243,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/async.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/async.js
   var require_async = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/async.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/async.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -59893,9 +60260,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/unicode.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/unicode.js
   var require_unicode = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/unicode.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/unicode.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -60036,9 +60403,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/numbers.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/numbers.js
   var require_numbers = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/numbers.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/numbers.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -60079,9 +60446,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/errors.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/errors.js
   var require_errors = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/errors.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/errors.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -60092,9 +60459,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/utils/common.js
+  // ../Vidaire_Obras/node_modules/pako/lib/utils/common.js
   var require_common = __commonJS({
-    "node_modules/pako/lib/utils/common.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/utils/common.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var TYPED_OK = typeof Uint8Array !== "undefined" && typeof Uint16Array !== "undefined" && typeof Int32Array !== "undefined";
@@ -60184,9 +60551,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/trees.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/trees.js
   var require_trees = __commonJS({
-    "node_modules/pako/lib/zlib/trees.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/trees.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var utils = require_common();
@@ -60827,9 +61194,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/adler32.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/adler32.js
   var require_adler32 = __commonJS({
-    "node_modules/pako/lib/zlib/adler32.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/adler32.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       function adler32(adler, buf, len, pos) {
@@ -60850,9 +61217,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/crc32.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/crc32.js
   var require_crc32 = __commonJS({
-    "node_modules/pako/lib/zlib/crc32.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/crc32.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       function makeTable() {
@@ -60879,9 +61246,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/messages.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/messages.js
   var require_messages = __commonJS({
-    "node_modules/pako/lib/zlib/messages.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/messages.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       module.exports = {
@@ -60907,9 +61274,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/deflate.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/deflate.js
   var require_deflate = __commonJS({
-    "node_modules/pako/lib/zlib/deflate.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/deflate.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var utils = require_common();
@@ -61957,9 +62324,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/utils/strings.js
+  // ../Vidaire_Obras/node_modules/pako/lib/utils/strings.js
   var require_strings2 = __commonJS({
-    "node_modules/pako/lib/utils/strings.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/utils/strings.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var utils = require_common();
@@ -62100,9 +62467,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/zstream.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/zstream.js
   var require_zstream = __commonJS({
-    "node_modules/pako/lib/zlib/zstream.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/zstream.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       function ZStream() {
@@ -62123,9 +62490,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/deflate.js
+  // ../Vidaire_Obras/node_modules/pako/lib/deflate.js
   var require_deflate2 = __commonJS({
-    "node_modules/pako/lib/deflate.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/deflate.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var zlib_deflate = require_deflate();
@@ -62285,9 +62652,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/inffast.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/inffast.js
   var require_inffast = __commonJS({
-    "node_modules/pako/lib/zlib/inffast.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/inffast.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var BAD = 30;
@@ -62515,9 +62882,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/inftrees.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/inftrees.js
   var require_inftrees = __commonJS({
-    "node_modules/pako/lib/zlib/inftrees.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/inftrees.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var utils = require_common();
@@ -62832,9 +63199,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/inflate.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/inflate.js
   var require_inflate = __commonJS({
-    "node_modules/pako/lib/zlib/inflate.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/inflate.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var utils = require_common();
@@ -64072,9 +64439,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/constants.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/constants.js
   var require_constants = __commonJS({
-    "node_modules/pako/lib/zlib/constants.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/constants.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       module.exports = {
@@ -64120,9 +64487,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/zlib/gzheader.js
+  // ../Vidaire_Obras/node_modules/pako/lib/zlib/gzheader.js
   var require_gzheader = __commonJS({
-    "node_modules/pako/lib/zlib/gzheader.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/lib/zlib/gzheader.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       function GZheader() {
@@ -64141,9 +64508,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/lib/inflate.js
+  // ../Vidaire_Obras/node_modules/pako/lib/inflate.js
   var require_inflate2 = __commonJS({
-    "node_modules/pako/lib/inflate.js"(exports) {
+    "../Vidaire_Obras/node_modules/pako/lib/inflate.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var zlib_inflate = require_inflate();
@@ -64316,9 +64683,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pako/index.js
+  // ../Vidaire_Obras/node_modules/pako/index.js
   var require_pako = __commonJS({
-    "node_modules/pako/index.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/pako/index.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var assign = require_common().assign;
@@ -64331,9 +64698,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/utils.js
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/utils.js
   var require_utils = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/utils.js"(exports) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/utils.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -64394,107 +64761,107 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Courier-Bold.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-Bold.compressed.json
   var require_Courier_Bold_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Courier-Bold.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-Bold.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Courier-BoldOblique.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-BoldOblique.compressed.json
   var require_Courier_BoldOblique_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Courier-BoldOblique.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-BoldOblique.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Courier-Oblique.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-Oblique.compressed.json
   var require_Courier_Oblique_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Courier-Oblique.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier-Oblique.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Courier.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier.compressed.json
   var require_Courier_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Courier.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Courier.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Bold.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Bold.compressed.json
   var require_Helvetica_Bold_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Bold.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Bold.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Helvetica-BoldOblique.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-BoldOblique.compressed.json
   var require_Helvetica_BoldOblique_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Helvetica-BoldOblique.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-BoldOblique.compressed.json"(exports, module) {
       module.exports = "eJyNnVtzG0eyrf8KA0/7RMhzRIq6+U2+zMX2mJYsEuJMzANEtihsgYQMEITaO/Z/P41CV+bKlaug86JQf6uArsrKXNVX8H8m3y9vb7u7+8m3k4t/btazm+7o+PT0xcnRsxdPXzybPJr8dXl3/+vsthsa/L1bPHT386vZN98tF9dn7xfzPzbdrslmseAmR7smR9Bmdjtf9NxqEKbd/Objbve7Dwzb/7ifLeZXr+5uFkPLb45PBrL+6/xLd/3b/P7q4+Tb+9WmezT5/uNsNbu671a/d7vP/vjlvru77q7fLG9nd2Onv/tu+WXy7b+/OX5++uibk5MXj46Pj08fvXx28p9Hk/Oh8Woxv+t+W67n9/Pl3W5Xjx+D8Pbj/OrTXbdeT759OvCLbrUuzSaPH5/85fHjx8NOfl0OQ9gN5/vl5361G8XRf139n6Pjly+ePtr9+7z8+3L378vH5d/nR6+ul++7o9/79X13uz76x93VcvV5uZrdd9d/OTp6tVgcvdl9z/roTbfuVg8D9YDO10ezo/vV7Lq7na0+HS0/HP0yv1ve95+7b4ZGi6NXfzua3V3/3+XqaD58wXrzfj2/ns9W8279l6GzPw67up7f3fx+9bErc1B68vv98JHZ6rqqQ8PvZ5//Pk7J8+MXjybv6tbTJ8NcvFpf7QK9GsUfOtv+5uTx80eT3++v/z6dfHu8E4f/X+z+f/p4P1//7O5X86shoP/+n8n03eTbk+dDo1+Hrqw/z4Y4/u+jPX7y5Mked1+uFrNb46fDPBb+x2Y5xOv9wpSnT5/tlbvN7fvdRN3cZe16uVjMVsZfDBNT+OdudbXL/yo8PznZC7PbQVoP8THJOlx6UGY89/rzbNXdLboPLYk+VrsxW+++cf3JO/5iHO7nxWadu3A1lO0s7+Jj//ljd5ebD0OZL8VI1ovZ+mMO1p/dapnp8q7L8H4rWt5/XHWi7YflZiXo/EG0Xc+/CNg9dGJuuxBTT4f5nUirq+VieZfxurudR8lmYLGzgUS7PzazRcY3q24oZx/ms+PjmjTdulhNVV4+fzrOvci+Vxl9l9H3Gf3ge372fI9+zJ35q3+wpsLf8nf9PSfMP3KYf8of/Dnv8RcvvRryf+YP/pr7dZYH9Ftu9Tp/15v8wd9zv97mD57nD174rJ2OEz3Nrd5ldJn3+K+cfO+HxexTdx9sw0L+ftBinfLnoqdYKs7WV/P51Xx1tbnNs7bZ2fZ6WH+6vMfib6Ez9rFZHs/73Ooqt7rOrURxfsgfvMnoY+7yPKP/znv8lFt5CduScJv3eJfRMqPPouqz1QsLXOdI3Ofv2uQPPuRK2OZWwkl7R7vjnmL6uau7/IqJcPLicc3KVaP9oWy8ny+um0v99XIrzD2szh6x+3Kc5slxXCvuw+7AEH3Wx6zWjg+L5Wou+LprfMvVZjUs41cewJMnWDbreTl0TdGtRy26rG4280G5Xd7rI4edXL74K3IMvSXOh7lg4vhpOJSThwPXs5ubTqTtnuOhGB1w7OauW3Wi9odjodnNavYZTO1pzazhdKITPujhfT9bH4jwYXWljxVsAqI+nBSMnx8Oseef1/O1kIax3n9cbsKxYlr2Q3L7zK1mD6IeZlebe3XoUrz8w6L7krVGZd3OrlbqcOf9qlM7vl7ez65Cxbk0H2YSA2DKCuvQO9tdDyFVx6ibu5vZanO7mG3EbpY3w2HmJ/F1MxwHzMttyFkXXvlhz5PnI1uurj8Mx3nhwNCPUOIi6wcgkfsezmAPz57aHm4Hp9sscBe2sszEYnu9K/r1Wixgi7hjX3kityOSpRjUUJ/DKfGQ9+Ic4h9pSt0JYgb68h/zxpcmOan+dXH2/Ogo96AuF9fzhzkktH8k9swPmEVxeLcbHzo/9KG+EYN1OfeiMoGh5q/0/YVScdyeiBnVg38m9s5ngj7gZwFpJ37OMHgEnIScVCdWA33+5HkVx6seYlfkOr52xjzwUeq4/Ko64OXRytFoqn6kL4djp1Ktb4vGCuFMVgkZooe5Zk/0w9e499OX9dRz+Wd3dyMy903chZ/FqUF6chwskkOZ+4oXEjuabYz1isfq5z85chbVtx+XKzGqM9q7h4GqwE70qOBP6yJGYbNqoh14xPTiVi5wrDflKGcl+htT0KPY4tFWzQRvN4v7+edFL/rVKP+3cYCWSMPx1v18trief/iQ56pvW8OvcT+esCJZvDYOptmBVactXTXGe9eywVbG/BoD5Ish1T9efhuOGPAanJ0CrZafujs8ETJzXHU383U89PUSjZMNy3Gui3qosd4MVR3ORzzYdAxphdmIzLKV6v9qfOBfVOGnL+uxa7nSFa+DWZx/vP+Y4fdNA1wo37Kx3DdMpmuuji3hVevw4UBWxgD7+XKrNHjf5gqtGWktPa1ldN3ac65j2/fBwxJeMetxQbe4FwZ+H0zaPXG7POCIqWv2dbcbMZLGGr6Ux5leC3zwY1ef4hHOiyen4ONDAq+GRF7n7/ud8/W0Tv6isZD8fHD9/SVOnJ9K2H0dZYrJFtwyYpict2r8l9hti8MQtY+zBSwNtch3pyaxwn0u1BJgvhwPmzzVvjKBjVLoWgO6iWaKAxqnVc2qPhv5XR4gWgbLnltCXA820amMbSz531MnbOEitzk1O7+eXymj/SF+ERyYHTrc/ZUOa627jXl7czivD+7rVeM7XzVNOp4O2AzE73EjPnBA+WNruad9+yVieXZnB2TxSMC+7WAp0ASZXx7c02J5s5vvu6UI97Jtppu8jtUMGr6qUck3Bye3g5XcY95I3zu5jtvFnbt80Oye31ruftzs7kb+59Hk525199tsvtrdQ/735NXubvXk0Tenj//zaNzau0dA+35GNJo6wr8NW099a+8qAeHAUDgL33OWu4BLb+A2VYHu6z+g4DxBGUMW2P7qUED7wkH0Omy9HbZe+laNGaIwehfOQyzO6+gBhdEDh9EDraMHRKMHxUYPbKzrwIqdILkYtl7Y1nTYemZbl8PW8bFv1iEhg74D3gybT3yrfhBQiAVw+D6gNRaAKBagWCyAWSyAjbFw8hAyYRu0Pm7lEfW552MjLE1DVBzGqUidc6VWBcrVENWscVm4VT3L380lbFzVsYm5mE2iijauy9pkrm0TqMCNU5VX/jojqHdDVPTOVeVX9TxHlD3AuDICE7MbmESWYFz7gslsDiawQ5gQbaJi8IqKwDAqQtcwxtZhgvCPqoGJGKK6M67sxMR2ZbKxGNfuYjJbjAnsMyZEs6n4ISfkNrfqBWoEQrjQaAboQoaovo2TCzlnF6oKuJAhciHj0oWqepa/m13IuHIhE7MLmUQuZFy7kMnsQiaQCxknF6r8dUbgQobIhZwrF6rqeY4ou5Bx5UImZhcyiVzIuHYhk9mFTGAXMiG6UMXgQhWBC1WELmSMXcgE4UJVAxcyRMVnXLmQie3KZBcyrl3IZHYhE9iFTIguVPFDTshtbtUL1AiEcCEMDVpR5FTpUSRTIpGdKchgT5GTR0VRGlVoctbYH1tWFJVvxRbZvKJODhZFbWOxDXtZVMnQokiuFsTXDQ7+FjmZHInK6UKT88a8sOdFURlfbJHdL+pkgVHUPhjbsBlGlR0xqtEWgwbeGDgYZODoklFgq4yq8MvQAEwzcjKMKCr7jC2+4itspFHUbhrbsKVGlX01qtFcg/bQqItto33f4ofiJ1zXCXouUjIqlMhvg8RuCyJ4LVJyWpSkz0KDM7kf9liUlMOinv0VVXJXlLS3Ygt2VtTIV1EiVwXptaTgqEjJT4Ok3BQanMvYs5OipHwU9eyiqJKHoqQdFFuwf6LG7ola9E5QwDmBgm8CRddEzJ6JmnBMkMEvkVK1o6S8EvWDXsA+iZJ2SWzBHokaOyRq0R9BeZAZvpVte03bkRKuOI4eLdEQmYpxMkPn7IRVARs0RB5oXBpgVc/yd7P1GVe+Z2I2PZPI8YxruzOZvc4EMjrj5HKVv84I/M0QmZtz5WxVPc8RZU8zrgzNxOxmJpGVGdc+ZjKbmAnsYCZE+6oYvKsiMK6K0LWMsWWZIPyqamBWhqj+jCubMrFdmWxQxrU7mczWZAL7kgnRlCp+yAm5za16gRqBEC5U+4o25Iwq3AUyIhDYiUwCK3JGXuSCNCOTz8T3sx25oPzI1WxIrpEjuaAtyXX2JFfIlFwgVzLhtWDgS87ImEBQzmTyuYgve5MLypxcze7kGtmTC9qfXGeDcoUdypVoUcbBo4yBSRlDl3LINuWK8CkTwaicUYG6oKzK1QP1y2blgnYr19muXGG/ciUalvEHkatb0a5XrBUT4Vq1Y+hazsgIXCDXAoFdyyRwLWfkWi5I1zL5THw/u5YLyrVcza7lGrmWC9q1XGfXcoVcywVyLRNeCwau5YxcCwTlWiafi/iya7mgXMvV7FqukWu5oF3LdXYtV9i1XImuZRxcyxi4ljF0LYfsWq4I1zIRXMsZVagLyrVcPVC/7FouaNdynV3LFXYtV6JrGX8QuboV7XrFWjERrrUaf9HDd1cJmUDF5FeG2a1GAbyqEnKqiqVPjeJZ+l72qIqVQ1Ut+1NVyJ0q1t5UVXamysmXKiZXGvHrRMCRKiE/MqzcaBTPUwzZiSpWPlS17EJVIQ+qWDtQVdl/Kmf3qTx6z0jBeUYCvjMSdJ2K2HMqF44zSuA3lVBlVay8pmrNmmOfqVi7TFXZYypnh6k8+stIH1LWbVObPhM9euEqY66jrRiiwjVOxuKcnaUqYC2GyFuMS3Op6ln+brYX48pfTMwGYxI5jHFtMSazx5hAJmOcXKby1xmBzxgio3GunKaq5zmi7DXGldmYmN3GJLIb49pvTGbDMYEdx4RoORWD51QEplMRuo4xth0ThO9UDYzHENWecWU9JrYrk83HuHYfk9l+TGD/MSEaUMUPOSG3uVUvUCMQ2YW+G+iruBU/W1B1DEAipIXrPcRAFkRBKoziU1gITSG1fB3tquvYtyydHIXuAscEc1q7C4imHBQbCDAbCLBxIHvywxj3U9+KbvoDxh2Q8NYfKO5Ao6P+EOIOzLoLbOwukGibP4wl71vTsLUr9Oe+VUcHCLrsdP97bHVyd2T8yTVDo/9i+AxRDI1TII2raJqYQ2oSxdU4B9cEjrAJMcyGKdaVX2Q0zQhCb4jibzxPQpVoJipO01FeCIzTURFPR+U8HZXL6aiimI4q8XRUnqajCmk6qkDTUTFPx8gvMppmhNNREU9H5WI6RomnY8Q0HX8dZ+KFb9VdAarxBxRCDxw6BLQGHJDFGpiFGdgYYSA1uI524zzxrToCQHUEgMIIgMMIgNYRALIRALMRABtHAKSOwFGdrePHhmymRvbTOFUnvhUH+hNOFSAx0J9oqoDGgf4UpgoYDfQnmCogcaA/wUCd2DgdbeJWHuamMaaNHNMmj4kPyUARo92I0W7CaH+e7E95nvhWPC4qSBwEFZ4OggqNB0EFyQPJotDhUWH1fAZQPBbaoXLc8tS27FjIUT2BQRQOj5zj4RFQe000YDtqcuTHRs782MjYcjcC37JIO4qRdo6RdmqRdsSRdsUj7cwi7cgibWgT4r7J+aHOO36eqFOOnyfpbONnkdWgiPzg04ufJ3xmsSO9LVBlKy7RBaWFNryLH+qCBAoBqSoa1CQHhhpQjEjV4aJGHDmSqchIpXqLKiQ/CVSFpFJBsipqk5rkMuUGuWKpBRUvqVzHJHNJRxmqmwQqdFJVzVOTXP7UgJyAVG0K1Ij9gWSyClLJNaK6aSUSewmpXy8k4TDU4GAhNXyHGh0upORGJEdjiiJ4FAlkV6Qm5/plgtfwyla8fLdH4srdTtgd3o+XnXabUztG3W2VC1knvmklDgzr0nH8Bc1BOo2S4H6N55dJurzzy0Rd2fklv6PqiIJw8B1VUzEc+Abni4gwMPkNThZEiKrWilPQW2KfA8Fha7/1+EvMK4ggCRRHVlU0YxuMaVQgslHA+JLCUSZZxDq2aEVctDrcpG+FkuegXcBjg9FecQ4MUfSdq7hXFSNeGcS6IoyyMY6vCSKyVWvFNOgtsc+B4AgaT7EbjtPKCeZT34q3HAqKd4MKEjcgCk/3HgqNtx0KolsKhdHdhMLCjYRC6nrp6K2Z+RnOOaIw3S5chO+Zhq13Ycuv0JxN0sWZs4m6LrOj9dzXd2nnviOqFgPTYIjmwjhNiHE1KybmqTGJ5sc4T5IJPFMmxOkyTHOG6w6FgWevse6QepG/e5rRu4xgWtNCxDxPcJVolivmqQ4vU8F8R06THkWa+Siq6Y8tcg5EnRIhipwNUeWUiGrMi6hRcqT3OlX0OE0Ovdepmlw09jdt8HcNDvmjX2+UYs6koFM6BY1zCl5EgYxCSvmEEmUTSiqXUM+ZhCrlEUqcRahxDqEWMwgVyh96hy3HiXOn/Q5bbnAh9zOV9J2kkDHq1S4h5WwBlXIFFM6U+qYApIkhyhHjlCDGVXaYmFPDJMoL45wUJnBGmBDTwTDlAr7sQ2HgLGi87EPqRf7uaUbvMoJpT+/GMM8TXiWa7Yp5quO5Oc44KzTxLNP8s6zSgNvkbOAWlBQsc26wzinCeswUVilhSH7bjCmnT5JVFlGji+Z+p03lXVOBDGOFEo3lnG/UgtKOVM4+e7of8s4ZZZwLlGsuqCxzNeeXa5RZLnBOucLZ5ErMI+eUQeFFHo4IZ03rRR6WL8T3TwV7JxjkRX7fJQk5F0yjLDDO819PN2H6DdHsG6fJN67m3sQ89SbRzBvniTeB592EOO2GadbxGgSFgee8cQ2C1Iv83dOM3mUE050uSjDPk10lmuuKearrU2Mw1YZoqo3TVBtXU21inmqTaKqN81SbwFNtQpxqwzTV+OAnhYGnuvHgJ6kX+bunGb3LCKY6PSfJPE91lWiqK6ap/m2c5fHJhN9whpHV2UVGT9a5EB6tc+zP1jmDR+gcwjN0Du0hOkd1BoH5czJlK14xKyg+0ViQuKtSeLquVmi8f1IQ3Q8pjG6CFBbufBQS7yr+BvM2Xk3codigy4Oy+4iI9KA6OahwmxBwHmsnxtqJsS5Ditn9PkDika/C062cQuODXgXJh8OLQk9/FRYfCS8oPtv1G1bHGP3XE3zEtGzFR0wLEo+YFp4eMS00PmJakHzEtCj0iGlh9IhpYeER09eeRj6MOrQ9eTPZ382HrfhsTkHi2ZzC07M5hcZncwqSz+YUhZ7NKaxOEaD42NGb0Z9hq2Y+ouDKLpzHrTze88Z4z+V4z/N4eSJBEeM9p2eR3sBEOvFl5M0EHzJ8M64Url3GpfkNrQ8jrVcxYfYNUUiMq7iYmINjEkXIuA6TyRwrEyhBjFOW4HVoRpQvjevQpJ4L1IiVzCET27HibDJ+OFYpr0zg5DIhZli+1G4Icg2vq1Mrzjp1XX2U6oPEkHqGKJzGVThNzOE0icJpXIfTZA6nCZR6xin1Kn8rEKWec5V6VT0XqBErmXomtmPFqWf8cKxS6pnAqWdCTD18tJ0yBFIPH22nVpx66tH2KqXn2E6kwKE98BybbiLCrJ9j02oj5I3n2LTMqaqfY5Pq26bAyXvoeQfZ5rwpHIy5TurY5GsxTwke1f+fmOdkj3JK+ShT4qcHQWSWYhGk50DkJ1JBNJ8C2TcYpruc/b30rfoNgOoZE6AwKcBhD0Br+AFZOIFZDIGNgQNS89eRv6D6FksYkDjVeEvFCjSearwVZQkKnWq8xQIEFE81dmh3jvfCt+K7GgXFdzUKEu9qFJ7e1Sg0vqtREL2rURi9q1FYeFejkPiuxg5dLRc08nru6m12n3jmW3WUgKqxIMJRAodRIoVTV8B18IBs8MBs8M4+9p8/duWc68TYMoxqmWdr2ZiapZyaZZ4aPp0FRUyanc4CyjNkp7OOVnErD2QVvdyFdXc7z1O+CaW4yfaxaXjFRnrFJnsFP5IKinCRjXCRTXKRbZjwPm7lJO1z5uG7iC8JURDSu4jMVYTUu4gsUazyu4gscGz4XUTG5LV4/H5KiFxXH7+zmP03Hb8z106cj99ZIE9Ox+/EwcUMUa0YJ582rhzBxGwLJpE3GGcbMIEN3ITo4obJKPy1z4UKHZl6xV2uBbZ34+TxzoXRm9iuOWX5ppHvG2fzN4FXgCqkZaAKyxwMXhCMH8oBsTSY1MiBxiJhcitFeLkw3kgFXjgqXwnUGLpeR6oqFpMqwYpiqOGocm0xse2cvMoY10uNyS1jTYuOCdpYtznbeoEa5aRWo3Cgj2tSFDiOUeX1Kaoy1rGJiHhswHGPagpvlFOQo0yhjiKvZOlywKkUeFU7cDlANxErnL4coNXGate4HKBlXvn05QCpou1HgYs+qrwiRlV6YmwinDE2YH+MarLBKKf1Msq0akaRDTOo7GgkxnU0vkjXquW0pkaVV1ZS1foam3zNS+RaG1vwihvVtO5GOa2+Qc5rcHzJrhXOtB5H9esZqNbm2OBgBrbW6djocJqmNTuqBxMxrd9BXTWFg2FrrOihjVrXQwNc3aNwcG3SK31s8rXVJ636UW2s/bHR4SUqHwdE+dAStW3VQN8UDlpDPko4n+ATPed4PAAoPsdznlZ+4Ol64jmu8YDomZ3zsJoDC0/qnOO67aja6BMj9EMo9XoyjrXx6o1zGvWhV29czONvvHrjnCPRevXGhRiTxqs3xik66ZWVkTdeWSFOwTr0ygqJKmxfeWWFdArgwVdWSOVQHnhlhTQKqnx7Q0WQwyvf3giUQtt+eyNIKqwH394IKoX0wNsbQeNwNt/eCAqFUrzakGPFYcyvNjiiADZebXCuQtd+tcElClrr1QYXOFz61QbHFCh+JYBCwSFqvhKQFArY4VcCkqzC99VXAlILCuZXXglIOof24CsBSaVAN56F13HlsItn4YFRqFvPwoOgwnvgWXjQKKTNZ+FB4TA2noUHTqFLj45zVDhc9hPbEC5nFC4XKFwuqHC5msPlGoXLBQ6XKxwuV2K4nFO4TKBwGedwjb8cDMGqhEJVMQWqYhWmquUgVYVCVDEHqHIOT+UxOJVSaEZMgRkpheViDMkL34qnKxcYCkDibO+CQgA0ntddhKEDo2sIFzBkIPEkbYf8Z5nLVpy5guJZlgtncSumQkFivgtPc11onOeC5O8FF4Vmv7B6fgooTu8O7ab1mW/FU5aCaggAiesWhadTmkLj9YeC6KJDYXSlobBxxoDUETiKp7MXk/SI9g7FQXd5cuxKDSI9X52cr3AhBnCexk5MVkdlumN2ccWzc3dB5aVvxVPygsR5eOHp5LvQeMZdkDzNLgqdWxdWcwxQvJR7MclPbe9YvhCxo5sws5ucjZtG6m1k6m1y6vFlBFBEUm5EUm5CUk5H14Ot2Ospuh4gMZApuR7QOJBpcD1g1N0puB6QWEPTCT5wN0XvAiQe85qSdwGND3RNhXeBQo9uTdG7AMUH46ajd536VrwZMEXvAiRuCkzJu4DGy//T4F3A6Fdrp+BdQOK1/Cl41zEQvAo9Ha1r/yNlU7QuQPZ2CaD8C21Tsi6k+HaJ4/gTbdNgXcD87RJjZl0+1GVIuGUukmWjIpayIpa5Iti6QBG1YtYFKBcGXaidknP5vO2c69TGb84FKCaec0w8p5Z4jvhmkyueks48JZ3VlDTSh3rqc933qb4vR8Mbf6npEh0Pmb2RBiy+iAMCvokD2F7FAeZv3AD0V24A1nduANkbac521vfct+KLfJfJ+oCnd/su0foA0cSBYoMBVvMSUO22o5ktsJdofYDizeLLZH3A07HBJVofIDoCuAzWByxcR79E63NUS+gpkFv8ZebL0fte+FY8n7hE70OUzycuyfuQgvcBjqcZl8H7gNFpxuVodDAEczpk6tXMS/I6xPRq5qVwO5T4rc1L9Dtk9Ibm5ST/GPYlWZ7P1yY22oiBbloD3eiBbsRA2fdQUgN150MYX0+9tOv0YAbpJkQS2NP0bYikCndLNyKSkHwu34pICjleuhnBAnhfeseMuXJB9Y4ZS+SHrXfMWGZnTO+YMSePrByM0hC5pXGyTOPKN03M5mkSOahxtlET2EtNiIZqmFzVbzKFUuV7T1wDYHOGyGmNk906F55rYjZel7L7mkYWbJx92AQ24yosxaCTLZsgLctU4VumsXmZ0HAw05ONmcKmbQI7d7qTyILw8CptRPPk5iYcjI/yddNa8Wk5vOnN+GSvN4UMn275VSdU9/yUxs7fvOunGgj/V/f9lJZWAXnnT4m0Fqh7f0KDFQEpLQooqXUB9bw0oEqrA0p6gcAWvEagRssESrRSgASLBVJaL1CiJQMltWqgnhcOVGntQImXD9R4BUEtLiKo0DoSbgYHxxC3iUWBgWkjpTUFJVpWgiRWFtTz4hLUvL6gTEsMSrzKoMYLDWhLHZK03KAmHRUbCFNFmX0VtYa1YpPkrijyAoQar0HqUQGhiZUI1I3+UFqPUPtaANWqhPKBALbWJmxyKIB5hUIxLlJDOU38V0LKlv+uj6F4/8mF3d8k3P+Vh93WNmz5dZ6yFa/zFJSu81TXwx4Zom4Zl32rKnSwom1Gfe4B99d47vTYMey0Ieq0cdnpqkKnK9pm1OcecKeN506HZ5Wg55FT96MoxxCawEAC3zZ43+gfjyuKeXCQ7jA0pDQwlOSwoAEMCuhW0l72iYeDUh5MfcwHRmKIhmFcjqGqMICKthn1uQfcb+O50/bYB/TaGXXbBdlvk6HjxraC9aIf3HcXcuftIQzovDPqvAuy8+HP048dDX+enlkv+sGdl3+eftTGByWg65VQxyuW3Ya/ej12EP7qdSR92jd3V/zV61Gpv0AHvTVE3TUu+4t/JHfsHv6RXEJ97gH3Wf2R3L30fqAL23PZ8uMEQ6qXRfCDm4o24avp7+G9T8cawGXf6O/hvRcHFKDQjdD34fABWPi1ivdjpH2rj1t5DDmOVwP1QOy2PgXtk/oBkasx+LAV93WVgw9CvMV7NXbce9DHmbyijo+0Hgt8zAiGYEj2pqoLgWhExg9/EY0Nj22okzxKdWwzSvbia0YwVEOyh1VdCERDNX74i2io+L4kdZKHqt6XrNJwWrdYzGiwBnG4DnU/TV9IyIN25WtfxwM3pVddToN3JQ9/f3I0WX+eXe0+cjrScsKd/2zNSZYbWvzC4fRscm07LVtX+79dC8hN/Dr493UdqG/ZCB3h0PZ03APu2BDtvfKH/OltRr1A1CPjqVu7ihuDtN85Xko9MfIQPrANW1/CVh+3YkdSfe8pXacfO8IXdk8ifsif32b0JaNeIOqm9KK9RD8+MPaVX08/ifghf36b0ZeMeoGor9JMRkm8JlI7rN4SORHaQ+Prtg3+pcH7FufhtM6qRj1fiBtHJK7BnCTlQX7RVtIvkvaa0igaJ1NV9WtzPAhQeBQgPejv2mr8ReO+gXkoqOWx0Gsh4zj4rZCTiB/y57cZfcmoF4j6q84HR4lfDxg7m94OOCH+IL5iK9gXwXrFqMvyNHDU+Bn9sc/pEf0T4g/iK7aCfRGsV4z6LM/+9tqHCV4kr6SLW/GooKB6LRxR/gHjwtORw57in5R1HH/XuCD69eLC6NeLd2xpRzllKx4yFSROigpPJxqFxpOiguRJUVHopKiweOhVUHw69MMkXIKuiA6dnkQh0Jv9XB37xjhsIONMIYE4APYwIPRpAjrGBkgNAKA6R478pF1cXmheWqjtYKRG4nANxzE7zgM3LY3elRQCk2IcDFMwjFNE8mXgm8Zl4JuDl4EjhDDpH4HQYgzZgZ+A0C1S+No/AKEbxFA2fv5BqxTWqN60wsQhJlUFuv5JzRPfijbDf0hzTz+N7rR33E/oToCifTpPlv0J3QkQ3wNyxR3UmV1VcmR3yvYo/0qGFmgsh34lQzfJI2z8SoZW9bhbv5KhZYpG41cy9uoirM6LsAYv8uq7kOvuIp8HLfJJz6Jx0rNon/TEKwL49fkHIbRAu2r/IMTYoP79l21GvUD09ervz+6l2wle6SxbsdoKEot64akKC42LekFyUS8KLeqF0ZXOwsKVztsJ/tndWxwxIOjdnt5N6k1l24pHXXdpsMDTIdbdJNwwNiT/RsTdJN4eNkZHWXcTvBlcye7g9dS23B7FPRR99+QuPuEVEQWh9XxXFHM4xNNdkevAqGe7osAhyk92BQzByreS71K1M8+xw9+7OyZEsdO/d8dijl36vTvmOnb59+5Y4Njx790RhtjhJRcKBMdOXXKpUvpNoWMpcBwP/KaQbiJiqn9TSKuN+DZ+U0jLKdbyN4WkiHFPS4gMZZqD5hIyNqj3zmAODFH0jau4m5gjbhLF2riOsskcXxM4sibEmOL9xtOI+hwIjmD75uJygnfWlmEd3m35H25ahl0t816WegfoXYRgV3gR90ls1ecP8p7bDrdMVzgVh46kK5xPRPu+8T3cr688NwKHrtg1ebkSKXRLPvsRKHXp4LMfS7xqRwi6glftnsRWff4g96D9FAcdi2MvSIHOkAJ9IqVvfhv3kOXc0XC9kBl0LlwvfELtevFZ7sqBx0bqWQf2IR9MG4Ie4PE1fZD3r46vRwktiRDsviLYfTauZcO4lm3j+jzB84PP+FlA6aygXjBr3WGMekuM9xjpq0x94eqi+3Bfv3T//29On5laP3gdP2S43jMUmt/wjTjGMWrqpm9sEa89Bi3ERYxhFcNiuHZIafVqsNRCZ0WL3dw+E7juUGnxF0tJqzettRq6o1rkya+SF8oQpN2zHrgVJ6yg2ktE1jmA4/X3Z0aug27p4+jG6qFs2aUsR3T9ygR76d2/bBm38kDUlfPCU1EXGk+yC5In2UWhk+zCYvYWFK+c75BdOfew/REarMO419FcVphFiGx+EDZieV9v5ZSN0Mr5Q70wudobHmyEC7KraHcjtNvtPjRDNFHGKe2cc+7RvfwayYqvc0tORXum2uNiiJLSuIymPSFF6Vn5UqDG+GW2mphT1iTKW+M6eU3mDDaB0tg45TI/O8HT8Eduus6B4/w2TknunDPdlUMT5LltRCU+nDRQJveZxDoQ5wKjYs9zeEQMUTIYp2JwzsXAf6niWcTXuSUXQ+VQDIaoGIzLWKc/HkE7WArUGL8sBvW3I1iiYmj97QiWuRjS345gTsWQ/nYETcMfuek6B46LwTgVg3MuBlcOTZDnuxFVDHAFizK5zyQWg7h8VZVwUQVLIgqcGFHl8iA1FUnUqVSCeN36VCqbfL/uqRK4hA7er1NtUjmlG1xaOBhBXWDNG1y6ARfbwRtculEqPH2DS6tchEFNpRjUP1ofW7emIRVnVLlESU2FSvrX0wDqMnJZunwpVFZf3+JUzK3roHs9Xi+qYUKUH0j0gATYuAcILzXSKfC4Vf525/iinyF/1oc43SIP6oWdQlUyTWT3JyjHM3NDlhzE8UJAlOrZ+3ha/iKLo7LP32EOJ+5oZSsWeEHVbACJQi88VXehsaQLohItjO4nFhbuJxYS6/MBrPeFkZ1/PfGteNPxITkV8HQz8gE9CRAZESj+i2vOquUAquNwRD9dtoWhnRpxa95mP942THgrnXeb7Xbb9NitMNZtdtNtttAtDm0/kN0VZL/vULbirY2C4nN1e5RvdBSe7nHsaXquruB416MguqNRGN3M6MdaeeJbMa96rBVAItV6qhWgMdX6UCvA/Cf8nI21AiTmWJ9qpQ/z0Od56PM89I156OU89Hoe+jwPvZiHvjEPpQie2pYVgaNYBM6xCJxaETjiInDFi8CZFYEjKwJDVN91QcSsMkSpZZzyy7hKMhNzpplE6Wacc84ETjwTYvYZphTkyywUCkgHQ5SRxiktnYvcNDEnqEs5S02jVDXO+WoCJ224dvM0IkrfxrUbEnMi52s3xHVKi2s3JFBy52s3kXOaw006yHSklOwoUb6jpFIe9Zz1qFLio8S5jxqnP2qxAlChIsjvgohYQbohpWpAiQoiSKImUM9lEdRcGShTcaDE9YEalwhoUCVIqVBQUrWCei4XVKliUNJFgy24blCj0kGJqke8BjQmxZ8TeI75T8gBIOGJ5T95xgHzedafNL9Aw1PIf+JsAorPG/8JPs4kdppdPOHcfeHhSUkDYQdnTENK/j3yerLZZRLHZTiOy3Eel2lpXK6kcZkUx2WYxmWcxoUvSXWaxvEFKY4xSnmcQU9jjWoab5DjmINE4w4ajP0///v/AGoZ428=";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Oblique.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Oblique.compressed.json
   var require_Helvetica_Oblique_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Oblique.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica-Oblique.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Helvetica.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica.compressed.json
   var require_Helvetica_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Helvetica.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Helvetica.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Times-Bold.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Bold.compressed.json
   var require_Times_Bold_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Times-Bold.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Bold.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Times-BoldItalic.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-BoldItalic.compressed.json
   var require_Times_BoldItalic_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Times-BoldItalic.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-BoldItalic.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Times-Italic.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Italic.compressed.json
   var require_Times_Italic_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Times-Italic.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Italic.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Times-Roman.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Roman.compressed.json
   var require_Times_Roman_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Times-Roman.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Times-Roman.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Symbol.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Symbol.compressed.json
   var require_Symbol_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Symbol.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Symbol.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/ZapfDingbats.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/ZapfDingbats.compressed.json
   var require_ZapfDingbats_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/ZapfDingbats.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/ZapfDingbats.compressed.json"(exports, module) {
       module.exports = "eJxtmNtu20YQhl+F4FULyMGeD7pz3AY1ChtG7NpFA18w1NomIlECSRcxgrx7SVk7+wOdG8H5OJydf2Z2d5gf9cV+t0v9VK/r+6vXsXlOlbHe28paq229qj/t++m62aXZ4J/m8PRb1z9/baZxefK63Z6eXN5dVMvTCh83u277xr/6kLrnl2XNq7TpXnczuZyabdee98/b2VzM/x4/dd/T5qab2pd6PQ2vaVVfvDRD005puE3Lu7eH1HbN9hTjx4/77/X6y5lcnUmjVzHIVVDicVX/1W/SsO36dLMfu6nb9/X6TAoBD+5euvZbn8axXtuZ36dhPJrVQqgPQoh5hev91LWLkIv94W1Ygq9+aX+tZAx2tfz64284/sblN/rqfLP/mqrbt3FKu7G67Nv9cNgPzZQ2H6rz7bb6vLgZq89pTMO/M/xfEqturJpqSM/d7GJIm2oamk3aNcO3av80O5xh3yyKmm1193ZIT02bqovTKjP+MAf++7zsZvZ3276kYyWWXB0z99S18/PbafPHQ71W4fjn/fxnFO+ZvkrT0LVzTr78qB/+nk38bHM9exgP8zr1z9U7jt6840YW5uSJKcZOCaBBnKgm5mU8MVNYyMwWFvO7Ukagkmgg6sDWQ5yFFqjzUrLEaQ3BEmiwNsMSaZS0vgWfOkPHWQowNeTUc0kumnxZvsgPxlGai6VTGUqAVCTQ6QkWnc77DKEiLktSUBJKqHIQZ86d8gCpHYoiEzMsb1ubYy8vW50DChB5ZhGqrijD0EqUIeiaEHIfCg5Kpuu0ApiToaGPSY0uaQsyr65L2oKi1yFt1PLaQ3lzfXTgXodGoJYzglndSLDMPg1sTPJpQJHJigw0QrGERqD9YhyTOgONQDUyuF1zaxuokc/BW2ztXCMrGZ9WMW1oQZHIXWNBkSCfRZEL5BMUiZw6CzVSFCfUSGZFNjIldoKDkonTKQiJIGzWmFd3BizJJ9SINoLDriOfUCOZS+zg+KGD1qGiLNMLxtJD1/ns00ON6EzyUCM6vbxhoBKaqbG3DFQCNiL1iHccBPV0DHhQH/JW8EW90dkyFKGywCJU0WkVSvSGeiSUODWFFD0HYdPQVoiRgfPMA+/nnRgiAyNYSjpWNQcNSMrtFCUH4ZIRpSCWocFCSuhCEY6hoUClc0WC52BJlCYYLQdhN+hygRRRlo5BKRRLS6oihSqh+ZzzRGG1Mo4Iz1LoP0qsxDGFzk0JE42ji0jCPejomJKCuwil4m5CiRMEUMVSzVLDUstSx1Juc0oVWMpqY295qVltmtWmWW2a1aZZbZrVplltmtWmWW2G1WZYbYbVZlhthtVmWG2G1WZYbYbVZlhtltVmWW2W1WZZbZbVZlltltVmWW2W1QYjQCh7E2aAQHeGhCFgPoNoy8KNb2wxBhmGKBxoUZXlLGsLI6AsftEDHV0wIURVbANLcTKlGGBIKPOAxCmhePCKUwFzAmpDFRQvjA9R06Hq8TONvshgKDCuRAZTXigUxjxNFfKRo3CLhnIJBMFRvMZpqpNBMlQJzGT5WFQMVQI/AikPMIhEU1aDjqJvQwmjSHB05cC9jbYwc5UtAHNLhDw41ha+lEqF4JaH3gmB61SYcqInxTDmQK8v08vjqv4zDf1N0w3Lf4A8/vwPpfK11w==";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Font.js
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Font.js
   var require_Font = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Font.js"(exports) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Font.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -64589,16 +64956,16 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/all-encodings.compressed.json
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/all-encodings.compressed.json
   var require_all_encodings_compressed = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/all-encodings.compressed.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/all-encodings.compressed.json"(exports, module) {
       module.exports = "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";
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/Encoding.js
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js
   var require_Encoding = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/Encoding.js"(exports) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/Encoding.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -64644,9 +65011,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/@pdf-lib/standard-fonts/lib/index.js
+  // ../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/index.js
   var require_lib = __commonJS({
-    "node_modules/@pdf-lib/standard-fonts/lib/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/standard-fonts/lib/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       function __export2(m) {
@@ -64658,9 +65025,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/objects.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/objects.js
   var require_objects = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/objects.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/objects.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64681,9 +65048,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/validators.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/validators.js
   var require_validators = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/validators.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/validators.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64867,9 +65234,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/pdfDocEncoding.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/pdfDocEncoding.js
   var require_pdfDocEncoding = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/pdfDocEncoding.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/pdfDocEncoding.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64934,9 +65301,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/Cache.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/Cache.js
   var require_Cache = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/Cache.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/Cache.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64968,9 +65335,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/index.js
   var require_utils2 = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -64992,9 +65359,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/errors.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/errors.js
   var require_errors2 = __commonJS({
-    "node_modules/pdf-lib/cjs/core/errors.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/errors.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65403,9 +65770,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/CharCodes.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/CharCodes.js
   var require_CharCodes = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/CharCodes.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/CharCodes.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65474,9 +65841,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/document/PDFHeader.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFHeader.js
   var require_PDFHeader = __commonJS({
-    "node_modules/pdf-lib/cjs/core/document/PDFHeader.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFHeader.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65525,9 +65892,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFObject.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFObject.js
   var require_PDFObject = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFObject.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFObject.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65556,9 +65923,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFNumber.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFNumber.js
   var require_PDFNumber = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFNumber.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFNumber.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65604,9 +65971,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFArray.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFArray.js
   var require_PDFArray = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFArray.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFArray.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65732,9 +66099,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFBool.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFBool.js
   var require_PDFBool = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFBool.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFBool.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65792,9 +66159,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/Delimiters.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Delimiters.js
   var require_Delimiters = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/Delimiters.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Delimiters.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65815,9 +66182,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/Whitespace.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Whitespace.js
   var require_Whitespace = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/Whitespace.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Whitespace.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65834,9 +66201,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/Irregular.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Irregular.js
   var require_Irregular = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/Irregular.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Irregular.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65855,9 +66222,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFName.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFName.js
   var require_PDFName = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFName.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFName.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -65991,9 +66358,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFNull.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFNull.js
   var require_PDFNull = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFNull.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFNull.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66033,9 +66400,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFDict.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFDict.js
   var require_PDFDict = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFDict.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFDict.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66178,9 +66545,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFStream.js
   var require_PDFStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66262,9 +66629,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFRawStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFRawStream.js
   var require_PDFRawStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFRawStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFRawStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66305,9 +66672,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFRef.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFRef.js
   var require_PDFRef = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFRef.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFRef.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66363,9 +66730,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/operators/PDFOperator.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/operators/PDFOperator.js
   var require_PDFOperator = __commonJS({
-    "node_modules/pdf-lib/cjs/core/operators/PDFOperator.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/operators/PDFOperator.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66429,9 +66796,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/operators/PDFOperatorNames.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/operators/PDFOperatorNames.js
   var require_PDFOperatorNames = __commonJS({
-    "node_modules/pdf-lib/cjs/core/operators/PDFOperatorNames.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/operators/PDFOperatorNames.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66515,9 +66882,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFFlateStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFFlateStream.js
   var require_PDFFlateStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFFlateStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFFlateStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66559,9 +66926,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFContentStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFContentStream.js
   var require_PDFContentStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFContentStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFContentStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66632,9 +66999,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/rng.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/rng.js
   var require_rng = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/rng.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/rng.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66659,9 +67026,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/PDFContext.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/PDFContext.js
   var require_PDFContext = __commonJS({
-    "node_modules/pdf-lib/cjs/core/PDFContext.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/PDFContext.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -66859,9 +67226,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFPageLeaf.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFPageLeaf.js
   var require_PDFPageLeaf = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFPageLeaf.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFPageLeaf.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67074,9 +67441,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/PDFObjectCopier.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/PDFObjectCopier.js
   var require_PDFObjectCopier = __commonJS({
-    "node_modules/pdf-lib/cjs/core/PDFObjectCopier.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/PDFObjectCopier.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67172,9 +67539,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/document/PDFCrossRefSection.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFCrossRefSection.js
   var require_PDFCrossRefSection = __commonJS({
-    "node_modules/pdf-lib/cjs/core/document/PDFCrossRefSection.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFCrossRefSection.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67302,9 +67669,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/document/PDFTrailer.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFTrailer.js
   var require_PDFTrailer = __commonJS({
-    "node_modules/pdf-lib/cjs/core/document/PDFTrailer.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFTrailer.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67354,9 +67721,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/document/PDFTrailerDict.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFTrailerDict.js
   var require_PDFTrailerDict = __commonJS({
-    "node_modules/pdf-lib/cjs/core/document/PDFTrailerDict.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/document/PDFTrailerDict.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67397,9 +67764,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFObjectStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFObjectStream.js
   var require_PDFObjectStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFObjectStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFObjectStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67484,9 +67851,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/writers/PDFWriter.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/writers/PDFWriter.js
   var require_PDFWriter = __commonJS({
-    "node_modules/pdf-lib/cjs/core/writers/PDFWriter.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/writers/PDFWriter.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67638,9 +68005,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFInvalidObject.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFInvalidObject.js
   var require_PDFInvalidObject = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFInvalidObject.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFInvalidObject.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67681,9 +68048,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFCrossRefStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFCrossRefStream.js
   var require_PDFCrossRefStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFCrossRefStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFCrossRefStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67874,9 +68241,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/writers/PDFStreamWriter.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/writers/PDFStreamWriter.js
   var require_PDFStreamWriter = __commonJS({
-    "node_modules/pdf-lib/cjs/core/writers/PDFStreamWriter.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/writers/PDFStreamWriter.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -67998,9 +68365,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFHexString.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFHexString.js
   var require_PDFHexString = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFHexString.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFHexString.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68081,9 +68448,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js
   var require_StandardFontEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/StandardFontEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68175,9 +68542,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/CMap.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CMap.js
   var require_CMap = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/CMap.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CMap.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68225,9 +68592,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/FontFlags.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/FontFlags.js
   var require_FontFlags = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/FontFlags.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/FontFlags.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68271,9 +68638,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/objects/PDFString.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFString.js
   var require_PDFString = __commonJS({
-    "node_modules/pdf-lib/cjs/core/objects/PDFString.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/objects/PDFString.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68393,9 +68760,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/CustomFontEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CustomFontEmbedder.js
   var require_CustomFontEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/CustomFontEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CustomFontEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68637,9 +69004,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/CustomFontSubsetEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CustomFontSubsetEmbedder.js
   var require_CustomFontSubsetEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/CustomFontSubsetEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/CustomFontSubsetEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68714,9 +69081,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/FileEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/FileEmbedder.js
   var require_FileEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/FileEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/FileEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68795,9 +69162,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/JpegEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/JpegEmbedder.js
   var require_JpegEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/JpegEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/JpegEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -68915,9 +69282,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/@pdf-lib/upng/cjs/UPNG.js
+  // ../Vidaire_Obras/node_modules/@pdf-lib/upng/cjs/UPNG.js
   var require_UPNG = __commonJS({
-    "node_modules/@pdf-lib/upng/cjs/UPNG.js"(exports) {
+    "../Vidaire_Obras/node_modules/@pdf-lib/upng/cjs/UPNG.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", {
@@ -70386,9 +70753,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/utils/png.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/png.js
   var require_png = __commonJS({
-    "node_modules/pdf-lib/cjs/utils/png.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/utils/png.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70462,9 +70829,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/PngEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/PngEmbedder.js
   var require_PngEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/PngEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/PngEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70537,9 +70904,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/Stream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/Stream.js
   var require_Stream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/Stream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/Stream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70645,9 +71012,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/DecodeStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/DecodeStream.js
   var require_DecodeStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/DecodeStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/DecodeStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70793,9 +71160,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/Ascii85Stream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/Ascii85Stream.js
   var require_Ascii85Stream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/Ascii85Stream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/Ascii85Stream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70877,9 +71244,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/AsciiHexStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/AsciiHexStream.js
   var require_AsciiHexStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/AsciiHexStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/AsciiHexStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -70943,9 +71310,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/FlateStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/FlateStream.js
   var require_FlateStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/FlateStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/FlateStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71831,9 +72198,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/LZWStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/LZWStream.js
   var require_LZWStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/LZWStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/LZWStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -71963,9 +72330,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/RunLengthStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/RunLengthStream.js
   var require_RunLengthStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/RunLengthStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/RunLengthStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72014,9 +72381,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/streams/decode.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/decode.js
   var require_decode = __commonJS({
-    "node_modules/pdf-lib/cjs/core/streams/decode.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/streams/decode.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72077,9 +72444,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/PDFPageEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/PDFPageEmbedder.js
   var require_PDFPageEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/PDFPageEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/PDFPageEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72173,9 +72540,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/interactive/ViewerPreferences.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/interactive/ViewerPreferences.js
   var require_ViewerPreferences = __commonJS({
-    "node_modules/pdf-lib/cjs/core/interactive/ViewerPreferences.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/interactive/ViewerPreferences.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72421,9 +72788,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroField.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroField.js
   var require_PDFAcroField = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroField.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroField.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72569,9 +72936,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/BorderStyle.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/BorderStyle.js
   var require_BorderStyle = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/BorderStyle.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/BorderStyle.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72608,9 +72975,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/PDFAnnotation.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/PDFAnnotation.js
   var require_PDFAnnotation = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/PDFAnnotation.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/PDFAnnotation.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72738,9 +73105,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/AppearanceCharacteristics.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/AppearanceCharacteristics.js
   var require_AppearanceCharacteristics = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/AppearanceCharacteristics.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/AppearanceCharacteristics.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72868,9 +73235,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/PDFWidgetAnnotation.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/PDFWidgetAnnotation.js
   var require_PDFWidgetAnnotation = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/PDFWidgetAnnotation.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/PDFWidgetAnnotation.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -72987,9 +73354,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroTerminal.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroTerminal.js
   var require_PDFAcroTerminal = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroTerminal.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroTerminal.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73056,9 +73423,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroButton.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroButton.js
   var require_PDFAcroButton = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroButton.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroButton.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73155,9 +73522,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroCheckBox.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroCheckBox.js
   var require_PDFAcroCheckBox = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroCheckBox.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroCheckBox.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73214,9 +73581,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/flags.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/flags.js
   var require_flags = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/flags.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/flags.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73259,9 +73626,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroChoice.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroChoice.js
   var require_PDFAcroChoice = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroChoice.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroChoice.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73391,9 +73758,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroComboBox.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroComboBox.js
   var require_PDFAcroComboBox = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroComboBox.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroComboBox.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73426,9 +73793,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroNonTerminal.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroNonTerminal.js
   var require_PDFAcroNonTerminal = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroNonTerminal.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroNonTerminal.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73469,9 +73836,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroSignature.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroSignature.js
   var require_PDFAcroSignature = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroSignature.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroSignature.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73494,9 +73861,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroText.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroText.js
   var require_PDFAcroText = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroText.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroText.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73572,9 +73939,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroPushButton.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroPushButton.js
   var require_PDFAcroPushButton = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroPushButton.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroPushButton.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73607,9 +73974,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroRadioButton.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroRadioButton.js
   var require_PDFAcroRadioButton = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroRadioButton.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroRadioButton.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73673,9 +74040,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroListBox.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroListBox.js
   var require_PDFAcroListBox = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroListBox.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroListBox.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73706,9 +74073,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/utils.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/utils.js
   var require_utils3 = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/utils.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/utils.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73817,9 +74184,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/PDFAcroForm.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroForm.js
   var require_PDFAcroForm = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/PDFAcroForm.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/PDFAcroForm.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73906,9 +74273,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/acroform/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/index.js
   var require_acroform = __commonJS({
-    "node_modules/pdf-lib/cjs/core/acroform/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/acroform/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -73970,9 +74337,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFCatalog.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFCatalog.js
   var require_PDFCatalog = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFCatalog.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFCatalog.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74051,9 +74418,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/structures/PDFPageTree.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFPageTree.js
   var require_PDFPageTree = __commonJS({
-    "node_modules/pdf-lib/cjs/core/structures/PDFPageTree.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/structures/PDFPageTree.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74207,9 +74574,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/Numeric.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Numeric.js
   var require_Numeric = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/Numeric.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Numeric.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74240,9 +74607,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/BaseParser.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/BaseParser.js
   var require_BaseParser = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/BaseParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/BaseParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74356,9 +74723,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/ByteStream.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/ByteStream.js
   var require_ByteStream = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/ByteStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/ByteStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74429,9 +74796,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/syntax/Keywords.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Keywords.js
   var require_Keywords = __commonJS({
-    "node_modules/pdf-lib/cjs/core/syntax/Keywords.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/syntax/Keywords.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74521,9 +74888,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/PDFObjectParser.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFObjectParser.js
   var require_PDFObjectParser = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/PDFObjectParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFObjectParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74742,9 +75109,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/PDFObjectStreamParser.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFObjectStreamParser.js
   var require_PDFObjectStreamParser = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/PDFObjectStreamParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFObjectStreamParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74829,9 +75196,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/PDFXRefStreamParser.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFXRefStreamParser.js
   var require_PDFXRefStreamParser = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/PDFXRefStreamParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFXRefStreamParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -74924,9 +75291,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/parser/PDFParser.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFParser.js
   var require_PDFParser = __commonJS({
-    "node_modules/pdf-lib/cjs/core/parser/PDFParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/parser/PDFParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75266,9 +75633,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/flags.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/flags.js
   var require_flags2 = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/flags.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/flags.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75292,9 +75659,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/annotation/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/index.js
   var require_annotation = __commonJS({
-    "node_modules/pdf-lib/cjs/core/annotation/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/annotation/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75315,9 +75682,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/index.js
   var require_core = __commonJS({
-    "node_modules/pdf-lib/cjs/core/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75519,9 +75886,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/objects.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/objects.js
   var require_objects2 = __commonJS({
-    "node_modules/pdf-lib/cjs/api/objects.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/objects.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75539,9 +75906,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/rotations.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/rotations.js
   var require_rotations = __commonJS({
-    "node_modules/pdf-lib/cjs/api/rotations.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/rotations.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75620,9 +75987,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/operators.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/operators.js
   var require_operators = __commonJS({
-    "node_modules/pdf-lib/cjs/api/operators.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/operators.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75867,9 +76234,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/colors.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/colors.js
   var require_colors = __commonJS({
-    "node_modules/pdf-lib/cjs/api/colors.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/colors.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -75920,9 +76287,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/svgPath.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/svgPath.js
   var require_svgPath = __commonJS({
-    "node_modules/pdf-lib/cjs/api/svgPath.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/svgPath.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76283,9 +76650,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/operations.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/operations.js
   var require_operations = __commonJS({
-    "node_modules/pdf-lib/cjs/api/operations.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/operations.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76736,9 +77103,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/errors.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/errors.js
   var require_errors3 = __commonJS({
-    "node_modules/pdf-lib/cjs/api/errors.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/errors.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76946,9 +77313,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/text/alignment.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/alignment.js
   var require_alignment = __commonJS({
-    "node_modules/pdf-lib/cjs/api/text/alignment.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/alignment.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -76962,9 +77329,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/text/layout.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/layout.js
   var require_layout = __commonJS({
-    "node_modules/pdf-lib/cjs/api/text/layout.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/layout.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77166,9 +77533,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/appearances.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/appearances.js
   var require_appearances = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/appearances.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/appearances.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77567,9 +77934,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFEmbeddedPage.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFEmbeddedPage.js
   var require_PDFEmbeddedPage = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFEmbeddedPage.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFEmbeddedPage.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77628,9 +77995,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFFont.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFFont.js
   var require_PDFFont = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFFont.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFFont.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77713,9 +78080,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFImage.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFImage.js
   var require_PDFImage = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFImage.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFImage.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77791,9 +78158,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/image/alignment.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/image/alignment.js
   var require_alignment2 = __commonJS({
-    "node_modules/pdf-lib/cjs/api/image/alignment.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/image/alignment.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77807,9 +78174,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/image/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/image/index.js
   var require_image = __commonJS({
-    "node_modules/pdf-lib/cjs/api/image/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/image/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -77818,9 +78185,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFField.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFField.js
   var require_PDFField = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFField.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFField.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -78047,9 +78414,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFCheckBox.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFCheckBox.js
   var require_PDFCheckBox = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFCheckBox.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFCheckBox.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -78165,9 +78532,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFDropdown.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFDropdown.js
   var require_PDFDropdown = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFDropdown.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFDropdown.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -78384,9 +78751,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFOptionList.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFOptionList.js
   var require_PDFOptionList = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFOptionList.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFOptionList.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -78581,9 +78948,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFRadioGroup.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFRadioGroup.js
   var require_PDFRadioGroup = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFRadioGroup.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFRadioGroup.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -78747,9 +79114,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFSignature.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFSignature.js
   var require_PDFSignature = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFSignature.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFSignature.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -78782,9 +79149,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFTextField.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFTextField.js
   var require_PDFTextField = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFTextField.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFTextField.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79025,9 +79392,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/StandardFonts.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/StandardFonts.js
   var require_StandardFonts = __commonJS({
-    "node_modules/pdf-lib/cjs/api/StandardFonts.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/StandardFonts.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79052,9 +79419,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFForm.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFForm.js
   var require_PDFForm = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFForm.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFForm.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79432,9 +79799,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/sizes.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/sizes.js
   var require_sizes = __commonJS({
-    "node_modules/pdf-lib/cjs/api/sizes.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/sizes.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79494,9 +79861,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFDocumentOptions.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFDocumentOptions.js
   var require_PDFDocumentOptions = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFDocumentOptions.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFDocumentOptions.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79511,9 +79878,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFEmbeddedFile.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFEmbeddedFile.js
   var require_PDFEmbeddedFile = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFEmbeddedFile.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFEmbeddedFile.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79578,9 +79945,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFJavaScript.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFJavaScript.js
   var require_PDFJavaScript = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFJavaScript.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFJavaScript.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79641,9 +80008,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/core/embedders/JavaScriptEmbedder.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/JavaScriptEmbedder.js
   var require_JavaScriptEmbedder = __commonJS({
-    "node_modules/pdf-lib/cjs/core/embedders/JavaScriptEmbedder.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/core/embedders/JavaScriptEmbedder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -79688,9 +80055,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFDocument.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFDocument.js
   var require_PDFDocument = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFDocument.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFDocument.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -80396,9 +80763,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFPageOptions.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFPageOptions.js
   var require_PDFPageOptions = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFPageOptions.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFPageOptions.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -80421,9 +80788,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/PDFPage.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFPage.js
   var require_PDFPage = __commonJS({
-    "node_modules/pdf-lib/cjs/api/PDFPage.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/PDFPage.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -81093,9 +81460,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/PDFButton.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFButton.js
   var require_PDFButton = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/PDFButton.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/PDFButton.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -81204,9 +81571,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/form/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/index.js
   var require_form = __commonJS({
-    "node_modules/pdf-lib/cjs/api/form/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/form/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -81251,9 +81618,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/text/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/index.js
   var require_text = __commonJS({
-    "node_modules/pdf-lib/cjs/api/text/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/text/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -81263,9 +81630,9 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/api/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/api/index.js
   var require_api = __commonJS({
-    "node_modules/pdf-lib/cjs/api/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/api/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -81310,18 +81677,18 @@ ${subtitulo}`, c[5]] : c.slice())]);
     }
   });
 
-  // node_modules/pdf-lib/cjs/types/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/types/index.js
   var require_types = __commonJS({
-    "node_modules/pdf-lib/cjs/types/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/types/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
     }
   });
 
-  // node_modules/pdf-lib/cjs/index.js
+  // ../Vidaire_Obras/node_modules/pdf-lib/cjs/index.js
   var require_cjs = __commonJS({
-    "node_modules/pdf-lib/cjs/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/pdf-lib/cjs/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -83854,7 +84221,6 @@ ${subtitulo}`, c[5]] : c.slice())]);
       var NEUTRO_EMPRESA = "Vidaire";
       var TEAL = "#41736E";
       var MARINO = "#1F2D4E";
-      var VERDE_CBRE = "#006A4D";
       var IDIOMAS = ["es", "en", "ca", "pt", "de", "fr"];
       var LOCAL = { es: "es-ES", en: "en-GB", ca: "ca-ES", pt: "pt-PT", de: "de-CH", fr: "fr-FR" };
       var texto = (v, n = 200) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
@@ -83911,7 +84277,14 @@ ${subtitulo}`, c[5]] : c.slice())]);
           return null;
         }
       };
-      var esCbre = (nombre) => /\bcbre\b/i.test(String(nombre || ""));
+      var marcaCliente = (nombre) => {
+        const P = papel();
+        return P && Object.values(P.MARCAS).find((m) => m.reconoce.test(String(nombre || ""))) || null;
+      };
+      var esDeCliente = (f) => {
+        const P = papel();
+        return !!(f && P && P.MARCAS[f.clave]);
+      };
       function logoAppPng() {
         try {
           const L = require_logoApp();
@@ -83946,11 +84319,12 @@ ${subtitulo}`, c[5]] : c.slice())]);
         if (marca) {
           empresa = marca.empresa;
           const propio = marca.logo ? pngDe(marca.logo) : null;
-          if (esCbre(empresa)) {
-            clave = "cbre";
-            const png = propio || (P ? P.pngLogoObra({ empresa: "CBRE" }) : null);
+          const mc = marcaCliente(empresa);
+          if (mc) {
+            clave = mc.clave;
+            const png = propio || (P ? P.pngLogoObra({ empresa: mc.nombre }) : null);
             logo = png ? { ...png, nombre: empresa, propio: !!propio } : null;
-            colores = { principal: marca.colorPrincipal || VERDE_CBRE, acento: marca.colorAcento || VERDE_CBRE };
+            colores = { principal: marca.colorPrincipal || mc.colorInformes, acento: marca.colorAcento || mc.colorInformes };
             marcaPdf = P && P.modelosOficiales(o) ? "libro" : "empresa";
           } else {
             clave = "propia";
@@ -84005,7 +84379,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
       }
       function marcaHtml(f) {
         if (!f) return null;
-        if (f.clave === "cbre" && !(f.logo && f.logo.propio)) return null;
+        if (esDeCliente(f) && !(f.logo && f.logo.propio)) return null;
         const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
         const hex = (v) => /^#[0-9A-F]{6}$/i.test(String(v || "")) ? String(v) : null;
         const p = hex(f.colores && f.colores.principal);
@@ -84024,7 +84398,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
         return {
           /* En CBRE se queda la banda de siempre; en otra empresa, su color; sin marca, el teal neutro de Vidaire
              (19-nov, JC: nada cableado a CBRE por defecto). */
-          ...f.clave !== "cbre" ? { colorCabecera: f.colores.principal } : {},
+          ...!esDeCliente(f) ? { colorCabecera: f.colores.principal } : {},
           empresa: f.empresa,
           autor: f.autor,
           idioma: f.local
@@ -84034,6 +84408,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
       var opcionesBC3 = (f) => f ? { propiedad: f.empresa } : {};
       var pieCon = (pie, f) => [pie, f && f.pie].filter(Boolean).join(" \xB7 ");
       module.exports = {
+        esDeCliente,
         formatoDelUsuario,
         neutro,
         limpiarMarca,
@@ -84602,7 +84977,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
       var CLASE_ESTADO = { abierta: "mal", enCurso: "aviso", enviadaRevision: "info", pteVerificar: "info", cerrada: "bien", observacion: "info", anulada: "neutra" };
       var CLASE_PLAZO = { vencida: "mal", proximosDias: "aviso", sinPlanificar: "neutra", enPlazo: "bien" };
       var TIPO_TEXTO = { feedback: "Lo hecho", comentario: "Comentario", estado: "Estado" };
-      var ROL_PROPIO = () => "CBRE";
+      var ROL_PROPIO = (obra) => require_papel().nombreEmpresaDeObra(obra, "CONTRATISTA");
       var bytesDe = (src) => {
         const m = /^data:[^;,]+;base64,(.*)$/.exec(String(src || ""));
         return m ? Buffer.from(m[1], "base64") : null;
@@ -84682,7 +85057,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           ...n.estado === "anulada" ? [[["ANULADA", llano(n.motivoAnulacion)], null]] : []
         ], { rotulo: 106 });
         inf.banda("Firmas");
-        await inf.firmas(["Industrial", ROL_PROPIO(), "DEO / DF"]);
+        await inf.firmas(["Industrial", ROL_PROPIO(obra), "DEO / DF"]);
         const fotos = n.fotos || [];
         const imagenes = ctx.imagenes || {};
         const losas = [];
@@ -84722,7 +85097,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
       var plazoTxt = (p) => Mi.PLAZOS[p] ? Mi.PLAZOS[p].nombre : "";
       var CLASE_ESTADO = { abierta: "mal", enCurso: "aviso", enviadaRevision: "info", pteVerificar: "info", cerrada: "bien", observacion: "info", anulada: "neutra" };
       var CLASE_PLAZO = { vencida: "mal", proximosDias: "aviso", sinPlanificar: "neutra", enPlazo: "bien" };
-      var ROL_PROPIO = () => "CBRE";
+      var ROL_PROPIO = (obra) => require_papel().nombreEmpresaDeObra(obra, "CONTRATISTA");
       var T2 = 7;
       var t = (texto, extra = {}) => ({ texto: llano(texto), tam: T2, ...extra });
       var estado = (e) => ({ pastilla: CLASE_ESTADO[e] || "neutra", rotulo: estadoTxt(e) });
@@ -84768,7 +85143,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           plazo(f.calc.plazo),
           estado(f.estado)
         ]), { vacio: "Ninguna activa." });
-        await inf.firmas([{ rotulo: `RECIBIDO (${industrial || ""})`, nombre: "Nombre, firma y fecha" }, { rotulo: ROL_PROPIO(), nombre: "Nombre, firma y fecha" }], { porFila: 2 });
+        await inf.firmas([{ rotulo: `RECIBIDO (${industrial || ""})`, nombre: "Nombre, firma y fecha" }, { rotulo: ROL_PROPIO(d.obra), nombre: "Nombre, firma y fecha" }], { porFila: 2 });
         return inf.cerrar();
       }
       async function recorridoPdf(d, { planta = null, zona = null, soloActivas = true } = {}, ctx = {}) {
@@ -84809,7 +85184,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           { t: "No corregido", w: 48, alinear: "centro" },
           { t: "Observaci\xF3n", w: 150 }
         ], filas, { vacio: "Ninguna no conformidad en este recorrido.", altoMin: 22 });
-        await inf.firmas([{ rotulo: ROL_PROPIO(), nombre: "Nombre, firma y fecha" }, { rotulo: "DEO / DF", nombre: "Nombre, firma y fecha" }], { porFila: 2 });
+        await inf.firmas([{ rotulo: ROL_PROPIO(d.obra), nombre: "Nombre, firma y fecha" }, { rotulo: "DEO / DF", nombre: "Nombre, firma y fecha" }], { porFila: 2 });
         return inf.cerrar();
       }
       function graficos(inf, ev) {
@@ -87958,7 +88333,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
     "electron/data/firmaPersona.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var DOCS = require_documentos2();
       var { esImagen } = require_sello();
       var MAX_IMAGEN = 400 * 1024;
@@ -88018,10 +88393,10 @@ ${subtitulo}`, c[5]] : c.slice())]);
         const casilla = DOCS.casillaDe(sesion.rol, docId);
         if (!casilla) return null;
         const d = DOCS.documento(docId);
-        if (!casilla.externa && d.modulo && ROLES.rol(sesion.rol) && !ROLES.puede(sesion.rol, d.modulo, "editar") && !ROLES.puede(sesion.rol, d.modulo, "crear")) return null;
+        if (!casilla.externa && d.modulo && ROLES2.rol(sesion.rol) && !ROLES2.puede(sesion.rol, d.modulo, "editar") && !ROLES2.puede(sesion.rol, d.modulo, "crear")) return null;
         const f = filaPropia(repo, sesion);
         if (!f || !esImagen(f.imagen)) return { casilla: casilla.id, sinFirma: true };
-        const r = ROLES.rol(sesion.rol);
+        const r = ROLES2.rol(sesion.rol);
         return {
           casilla: casilla.id,
           sello: { imagen: f.imagen, nombre: f.nombre || suNombre(repo, sesion), rol: r && r.nombre || sesion.rol, fecha: fecha || (/* @__PURE__ */ new Date()).toISOString(), empresa: llano(empresa) }
@@ -88036,7 +88411,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
     "electron/data/firmasEquipo.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
-      var ROLES = {
+      var ROLES2 = {
         cliente: "El cliente",
         jefeObra: "T\xE9cnico responsable",
         /* LAS DOS CASILLAS DE DESPUÉS (JC, 30-oct-2026): «en todas las fichas de
@@ -88069,7 +88444,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
         id: f.id,
         equipoId: f.equipoId,
         rol: f.rol,
-        rotulo: f.rol === "cliente" ? rotuloCargo(cargoDe(f)) : ROLES[f.rol] || f.rol,
+        rotulo: f.rol === "cliente" ? rotuloCargo(cargoDe(f)) : ROLES2[f.rol] || f.rol,
         cargo: cargoDe(f),
         nombre: f.nombre || "",
         fecha: f.fecha || "",
@@ -88419,13 +88794,13 @@ ${subtitulo}`, c[5]] : c.slice())]);
           const f = firmas && firmas[rol];
           if (!f) return null;
           const cargo = rol === "cliente" ? llanoCargo(f.cargo) || "Cliente" : null;
-          return { rol, rotulo: rol === "cliente" ? rotuloCargo(cargo) : ROLES[rol], cargo, nombre: f.nombre, fecha: f.fecha, fechaEsDeFirma: Boolean(f.fechaEsDeFirma), imagen: bytesDeImagen(f.imagen) };
+          return { rol, rotulo: rol === "cliente" ? rotuloCargo(cargo) : ROLES2[rol], cargo, nombre: f.nombre, fecha: f.fecha, fechaEsDeFirma: Boolean(f.fechaEsDeFirma), imagen: bytesDeImagen(f.imagen) };
         }).filter(Boolean);
       }
       function firmar(repo, sesion, equipoId, { rol, nombre, imagen, quitar, cargo, usarGuardada } = {}) {
         const eq = repo.leer("equiposObra", sesion, llano(equipoId));
         if (!eq) return { ok: false, error: "No se encuentra el equipo." };
-        if (!(rol in ROLES)) return { ok: false, error: "Esa firma no existe." };
+        if (!(rol in ROLES2)) return { ok: false, error: "Esa firma no existe." };
         if (sesion && require_roles().marcaDeFichas(sesion.rol) && rol !== "mantenimiento") {
           return { ok: false, error: "Mantenimiento solo firma la casilla MANTENIMIENTO." };
         }
@@ -88628,7 +89003,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
         repo.crear("firmasEquipo", sesion, { obraId: eq.obraId, equipoId: cabezaDelConjunto(repo, sesion, eq), rol: "jefeObra", nombre: g.nombre, cargo: null, imagen: g.imagen, fecha }, { verbo: "editar" });
         return { ok: true, hecho: "puesta" };
       }
-      module.exports = { equiposSinFirmar, firmasDeHojaMarcada, firmasCopiadas, firmasFueraDeObra, ROLES, PAPELES, CARGOS, rotuloCargo, firmar, firmasDeEquipo, firmasDeEquipos, equiposConFirmas, firmasDeClave, paraPdf, conFechaPM, fechaIntervencion, fechaPuestaMarchaDe, bytesDeImagen, unidadesDelConjunto, fechaDelTrabajo, firmaGuardada, firmaPropia, nombreDeSesion, imagenAFirmar, ponerFirmaTecnico, autorDelTrazo, quienPusoLaImagen, mismaFecha, fechaDelTecnico };
+      module.exports = { equiposSinFirmar, firmasDeHojaMarcada, firmasCopiadas, firmasFueraDeObra, ROLES: ROLES2, PAPELES, CARGOS, rotuloCargo, firmar, firmasDeEquipo, firmasDeEquipos, equiposConFirmas, firmasDeClave, paraPdf, conFechaPM, fechaIntervencion, fechaPuestaMarchaDe, bytesDeImagen, unidadesDelConjunto, fechaDelTrabajo, firmaGuardada, firmaPropia, nombreDeSesion, imagenAFirmar, ponerFirmaTecnico, autorDelTrazo, quienPusoLaImagen, mismaFecha, fechaDelTecnico };
       module.exports.filasValidas = filasValidas;
       module.exports.fechaTomaDe = fechaTomaDe;
       module.exports.indiceBalanceo = indiceBalanceo;
@@ -93240,6 +93615,10 @@ ${subtitulo}`, c[5]] : c.slice())]);
         const REPERCUSION_TEXTO = { si: "S\xED, todo", no: "No", parcial: "Parcial" };
         const CV = typeof __require !== "undefined" ? require_motor3() : window.CONVERSACION_FICHA;
         const PAPEL = typeof __require !== "undefined" ? require_papel() : window.PAPEL;
+        const deEmpresa = (obra) => {
+          const e = PAPEL.nombreEmpresaDeObra(obra);
+          return e ? ` (${e})` : "";
+        };
         const RESULTADO_TEXTO = Object.fromEntries(Object.entries(CV.RESULTADOS).map(([k, v]) => [k, v.nombre]));
         const TIPO_TEXTO = { feedback: "Lo hecho", comentario: "Comentario", estado: "Estado" };
         const ESTADO_TEXTO = { abierta: "Abierta", enCurso: "En curso", terminada: "Terminada", cerrada: "Cerrada", anulada: "Anulada" };
@@ -93395,12 +93774,12 @@ ${subtitulo}`, c[5]] : c.slice())]);
   <section class="relato"><h2>Coste extra y repercusi\xF3n</h2><div style="border:0.3mm solid #999;height:14mm"></div></section>
   <section class="relato" style="display:flex;gap:10mm;margin-top:8mm">
     <div style="flex:1;border-top:0.3mm solid #444;padding-top:1mm;font-size:8pt">Encargado (nombre, firma y fecha)</div>
-    <div style="flex:1;border-top:0.3mm solid #444;padding-top:1mm;font-size:8pt">Jefe de obra (nombre, firma y fecha)</div>
+    <div style="flex:1;border-top:0.3mm solid #444;padding-top:1mm;font-size:8pt">Jefe de obra${esc(deEmpresa(obra))} (nombre, firma y fecha)</div>
   </section>
 </article>`;
           return PAPEL.hoja({ documento: "Incidencia de equipos \xB7 modelo", obra: nombreObra, fecha: hoy, cuerpo, marca: obra });
         }
-        function hojasExcel() {
+        function hojasExcel(obra) {
           const filas = [
             ["INCIDENCIA DE EQUIPOS", "", "", "", `plantilla ${MODELO.codigo} v${MODELO.version} \xB7 modelo en blanco`],
             [],
@@ -93430,7 +93809,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
             ["Concepto", "", "", "", "Importe"],
             [],
             [],
-            ["ENCARGADO", "", "", "JEFE DE OBRA"],
+            ["ENCARGADO", "", "", `JEFE DE OBRA${deEmpresa(obra)}`],
             ["Nombre, firma y fecha", "", "", "Nombre, firma y fecha"]
           ];
           return [{ nombre: "Incidencia", filas, anchos: [18, 24, 26, 60, 14] }];
@@ -104441,7 +104820,7 @@ ${linea}` : linea;
         const m = P && P.marcaDeObra ? P.marcaDeObra(obra) : void 0;
         if (m === null) return '<div class="logoHoja"></div>';
         const svg = m && m.esLogo ? m.svg : logo;
-        return svg ? `<div class="logoHoja" data-marca="${m ? m.clave : ""}">${svg}</div>` : '<div class="logoHoja logoTexto">Vidaire Cx</div>';
+        return svg ? `<div class="logoHoja" data-marca="${m ? m.clave : ""}">${svg}</div>` : `<div class="logoHoja logoTexto">${m ? m.nombre : "Vidaire"}</div>`;
       }
       function documentoHtml({ obra = {}, proyecto = "", cliente = "", certificacion = {}, filas = [], totales = {}, fases = [], fecha = "", regimenIva = null, logo = "", retenciones = null, trazabilidad = null, firmas = null } = {}) {
         const todos = agruparPorCapitulo(filas);
@@ -104532,7 +104911,7 @@ ${linea}` : linea;
       ${retencionesHtml(retenciones, certificacion)}
       ${fases.length > 1 ? `<table class="cierreHoja"><thead><tr><th>Fase</th><th class="n">Contrato</th><th class="n">Este mes</th><th class="n">A origen</th><th class="n">%</th></tr></thead>
         <tbody>${fases.map((f) => `<tr><td>${escHoja(f.nombre)}</td><td class="n">${eurHoja(f.contrato)}</td><td class="n">${eurHoja(f.periodo)}</td><td class="n">${eurHoja(f.origen)}</td><td class="n">${pctTxt(f.pctOrigen)}</td></tr>`).join("")}</tbody></table>` : ""}
-      ${firmasHoja(firmas)}
+      ${firmasHoja(firmas, obra)}
     </section>
     ${trazabilidadHtml(trazabilidad, certificacion)}`;
       }
@@ -104579,8 +104958,13 @@ ${linea}` : linea;
       <p class="huellaHoja">Huella del contenido (SHA-256): <strong>${escHoja(t.huella)}</strong>${t.estado === "borrador" ? " \xB7 BORRADOR: puede cambiar" : ""}</p>
     </section>`;
       }
-      var CASILLAS_CERT = [["contratista", "El contratista"], ["df", "La Direcci\xF3n Facultativa"], ["propiedad", "La Propiedad"]];
-      function firmasHoja(firmas) {
+      var casillasCert = (obra) => {
+        const P = typeof __require !== "undefined" ? require_papel() : typeof window !== "undefined" ? window.PAPEL : null;
+        const e = P && P.nombreEmpresaDeObra ? P.nombreEmpresaDeObra(obra) : "";
+        return [["contratista", `El contratista${e ? ` (${e})` : ""}`], ["df", "La Direcci\xF3n Facultativa"], ["propiedad", "La Propiedad"]];
+      };
+      function firmasHoja(firmas, obra) {
+        const CASILLAS_CERT = casillasCert(obra);
         if (!firmas) return `<div class="firmas">
         ${CASILLAS_CERT.map(([, r]) => `<div class="firma"><span>${r}</span></div>`).join("\n        ")}
       </div>`;
@@ -104594,7 +104978,7 @@ ${linea}` : linea;
       (function exportar(API) {
         if (typeof module !== "undefined" && module.exports) module.exports = API;
         if (typeof window !== "undefined") window.HOJA_CERT = API;
-      })({ agruparPorCapitulo, totalPorFase, totalesDeFilas, filtrarFilas, historico, hojasExcelHistorico, tsvHistorico, documentoHtml, nombreMes, lineasTotales, fechaEnLetra, retencionesHtml, trazabilidadHtml, firmasHoja, CASILLAS_CERT });
+      })({ agruparPorCapitulo, totalPorFase, totalesDeFilas, filtrarFilas, historico, hojasExcelHistorico, tsvHistorico, documentoHtml, nombreMes, lineasTotales, fechaEnLetra, retencionesHtml, trazabilidadHtml, firmasHoja, CASILLAS_CERT: casillasCert() });
     }
   });
 
@@ -106125,7 +106509,7 @@ ${linea}` : linea;
         const m = P && P.marcaDeObra ? P.marcaDeObra(obra) : void 0;
         if (m === null) return '<div class="logoHoja"></div>';
         const svg = m && m.esLogo ? m.svg : logo;
-        return svg ? `<div class="logoHoja" data-marca="${m ? m.clave : ""}">${svg}</div>` : '<div class="logoHoja logoTexto">Vidaire Cx</div>';
+        return svg ? `<div class="logoHoja" data-marca="${m ? m.clave : ""}">${svg}</div>` : `<div class="logoHoja logoTexto">${m ? m.nombre : "Vidaire"}</div>`;
       }
       function documentoHtmlCi({
         obra = {},
@@ -114914,7 +115298,7 @@ ${texto}`;
         const aviso = situacion.motivos.join(". ");
         if (!bloquear) return { ficha: true, aviso };
         if (deLaCasa && aunAsi) return { ficha: true, aviso: `Fichado aun as\xED: ${aviso}` };
-        return { ficha: false, aviso, error: `No puede entrar: ${aviso}.${deLaCasa ? " Si entra igualmente, marca \xABFichar aun as\xED\xBB." : " Avisa al encargado de CBRE."}` };
+        return { ficha: false, aviso, error: `No puede entrar: ${aviso}.${deLaCasa ? " Si entra igualmente, marca \xABFichar aun as\xED\xBB." : ` Avisa al encargado de ${require_papel().nombreEmpresaDeObra(void 0, "la obra")}.`}` };
       }
       function horasDelDia(fichaje, { configs = [], ahora = /* @__PURE__ */ new Date() } = {}) {
         if (!fichaje || !fichaje.hora) return null;
@@ -115178,7 +115562,7 @@ ${texto}`;
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var crypto2 = require_crypto();
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var { nuevoId } = require_repositorio();
       var N = 16384;
       var R = 8;
@@ -115266,15 +115650,15 @@ ${texto}`;
           const quedan = MAX_FALLOS - fallos;
           return { ok: false, error: quedan <= 2 ? `${MAL} ${quedan === 1 ? "Te queda 1 intento" : `Te quedan ${quedan} intentos`} antes del bloqueo.` : MAL };
         }
-        if (origen === "escritorio" && !ROLES.entraEnEscritorio(p.rol)) {
+        if (origen === "escritorio" && !ROLES2.entraEnEscritorio(p.rol)) {
           apuntar(db, { personaId: p.id, email: correo, ok: false, origen, motivo: "solo m\xF3vil" });
           return { ok: false, error: "Tu usuario es solo para el m\xF3vil de obra: entra desde el c\xF3digo QR que te ense\xF1e el encargado." };
         }
-        if (origen === "escritorio" && (ROLES.rol(p.rol) || {}).soloWeb) {
+        if (origen === "escritorio" && (ROLES2.rol(p.rol) || {}).soloWeb) {
           apuntar(db, { personaId: p.id, email: correo, ok: false, origen, motivo: "solo web" });
           return { ok: false, error: "Tu usuario es de una subcontrata: entra por la web de Vidaire Obras o por el m\xF3vil." };
         }
-        if (!ROLES.rol(p.rol)) {
+        if (!ROLES2.rol(p.rol)) {
           apuntar(db, { personaId: p.id, email: correo, ok: false, origen, motivo: "rol desconocido" });
           return { ok: false, error: "Tu usuario no tiene un rol v\xE1lido. P\xEDdeselo al administrador." };
         }
@@ -115294,7 +115678,7 @@ ${texto}`;
       function refrescar(db, sesion) {
         if (!sesion || !sesion.personaId) return null;
         const p = db.prepare("SELECT id, rol, activo FROM personas WHERE id = ?").get(sesion.personaId);
-        if (!p || p.activo === 0 || !ROLES.rol(p.rol)) return null;
+        if (!p || p.activo === 0 || !ROLES2.rol(p.rol)) return null;
         return p.rol === sesion.rol ? sesion : { ...sesion, rol: p.rol };
       }
       function cambiarClave(db, sesion, actual, nueva) {
@@ -115311,7 +115695,7 @@ ${texto}`;
         return { ok: true };
       }
       function restablecerClave(db, sesion, personaId, { clave = null } = {}) {
-        if (!sesion || !ROLES.gestionaAccesos(sesion.rol)) {
+        if (!sesion || !ROLES2.gestionaAccesos(sesion.rol)) {
           return { ok: false, error: "Solo el administrador puede restablecer contrase\xF1as." };
         }
         const p = db.prepare("SELECT id, email, nombre, activo FROM personas WHERE id = ?").get(personaId);
@@ -115328,12 +115712,12 @@ ${texto}`;
         return { ok: true, provisional, nombre: p.nombre, debeCambiar: debe === 1 };
       }
       function desbloquear(db, sesion, personaId) {
-        if (!sesion || !ROLES.gestionaAccesos(sesion.rol)) return { ok: false, error: "Solo el administrador puede desbloquear cuentas." };
+        if (!sesion || !ROLES2.gestionaAccesos(sesion.rol)) return { ok: false, error: "Solo el administrador puede desbloquear cuentas." };
         const r = db.prepare("UPDATE personas SET intentosFallidos = 0, bloqueadoHasta = NULL WHERE id = ?").run(personaId);
         return r.changes ? { ok: true } : { ok: false, error: "Esa persona no existe." };
       }
       function estadoDeAccesos(db, sesion, ahora = /* @__PURE__ */ new Date()) {
-        if (!sesion || !ROLES.puede(sesion.rol, "personas", "ver")) return {};
+        if (!sesion || !ROLES2.puede(sesion.rol, "personas", "ver")) return {};
         const fuera = {};
         for (const p of db.prepare("SELECT id, hashClave, bloqueadoHasta, debeCambiarClave, ultimoAcceso, intentosFallidos, pideClaveEn FROM personas").all()) {
           fuera[p.id] = {
@@ -115370,7 +115754,7 @@ ${texto}`;
         const a = Buffer.from(huella(secreto));
         const b = Buffer.from(String(r.huella));
         const p = db.prepare("SELECT * FROM personas WHERE id = ?").get(r.personaId);
-        const vale = a.length === b.length && crypto2.timingSafeEqual(a, b) && new Date(r.caducaEn) > ahora && p && p.hashClave && p.activo !== 0 && p.debeCambiarClave !== 1 && !(p.bloqueadoHasta && new Date(p.bloqueadoHasta) > ahora) && !(p.claveCambiadaEn && p.claveCambiadaEn > r.creadoEn) && ROLES.rol(p.rol) && ROLES.entraEnEscritorio(p.rol);
+        const vale = a.length === b.length && crypto2.timingSafeEqual(a, b) && new Date(r.caducaEn) > ahora && p && p.hashClave && p.activo !== 0 && p.debeCambiarClave !== 1 && !(p.bloqueadoHasta && new Date(p.bloqueadoHasta) > ahora) && !(p.claveCambiadaEn && p.claveCambiadaEn > r.creadoEn) && ROLES2.rol(p.rol) && ROLES2.entraEnEscritorio(p.rol);
         if (!vale) {
           olvidar(db, id);
           return null;
@@ -115407,12 +115791,12 @@ ${texto}`;
         if (!p) {
           const id = nuevoId();
           db.prepare(`INSERT INTO personas (id, nombre, email, rol, departamento, jefeId, hashClave, activo, debeCambiarClave, claveCambiadaEn, creadoEn, modificadoEn)
-                VALUES (?,?,?,?,?,NULL,?,1,0,?,?,?)`).run(id, nombre, email, "administrador", ROLES.rol("administrador").departamento, hashClave(datos.password), t, t, t);
+                VALUES (?,?,?,?,?,NULL,?,1,0,?,?,?)`).run(id, nombre, email, "administrador", ROLES2.rol("administrador").departamento, hashClave(datos.password), t, t, t);
           return { hecho: true, creado: true, id };
         }
         if (p.hashClave) return { hecho: false, motivo: "ya tiene contrase\xF1a", id: p.id };
         db.prepare(`UPDATE personas SET hashClave = ?, rol = 'administrador', departamento = ?, activo = 1, debeCambiarClave = 0,
-                claveCambiadaEn = ?, modificadoEn = ? WHERE id = ?`).run(hashClave(datos.password), ROLES.rol("administrador").departamento, t, t, p.id);
+                claveCambiadaEn = ?, modificadoEn = ? WHERE id = ?`).run(hashClave(datos.password), ROLES2.rol("administrador").departamento, t, t, p.id);
         return { hecho: true, creado: false, id: p.id };
       }
       function crearPrimerAdministrador(db, { nombre, email, clave } = {}) {
@@ -130277,11 +130661,10 @@ Descomprime el ZIP entero (bot\xF3n derecho \u203A \xABExtraer todo\xBB en Windo
 {{SCRIPT}}
 </body></html>
 `;
-        const LOGO_CBRE_BLANCO = "<b>Vidaire Cx</b>";
         (function exportar(API) {
           if (typeof module !== "undefined" && module.exports) module.exports = API;
           if (typeof window !== "undefined") window.PLANTILLA_INDICE_DF = API;
-        })({ PLANTILLA_INDICE_DF, LOGO_CBRE_BLANCO });
+        })({ PLANTILLA_INDICE_DF });
       })();
     }
   });
@@ -130997,7 +131380,7 @@ ${ext}</div>
 <p><b>Este \xEDndice lista solo conjuntos completos:</b> con ficha t\xE9cnica, marcado CE, manual, check list y toma de datos de puesta en marcha, y el balanceo o la estanqueidad cuando le tocan, con sus datos, firmados y confirmados. Los que tienen alg\xFAn papel o prueba por hacer, una incidencia que los bloquea o una estanqueidad por confirmar quedan retenidos y no se listan; entran en cuanto se resuelva.</p>
 <p>Los enlaces abren los documentos de las carpetas que acompa\xF1an a este \xEDndice: una por planta y, dentro, una por conjunto (TAG y sala) con sus documentos de obra numerados (\xAB01_Checklist\xBB, \xAB02_Toma de datos PM\xBB, \xAB03_Balanceo\xBB, \xAB04_Estanqueidad\xBB, solo los que procedan) y \xAB05_Documentacion fabricante\xBB con una subcarpeta por equipo (\xABMarca Modelo - TAG\xBB) con su ficha t\xE9cnica, manual y marcado CE. No saques el \xEDndice de su carpeta.${nota ? `<br>${esc(nota)}` : ""}</p></div>
 </div>
-<p class="firma">${esc(obra.nombre || "")} \xB7 ${esc(titulo)}${fechaEs ? ` \xB7 ${fechaEs}` : ""}${revision ? ` \xB7 Revisi\xF3n ${esc(revision)}` : ""} \xB7 CBRE</p>`;
+<p class="firma">${esc(obra.nombre || "")} \xB7 ${esc(titulo)}${fechaEs ? ` \xB7 ${fechaEs}` : ""}${revision ? ` \xB7 Revisi\xF3n ${esc(revision)}` : ""} \xB7 ${esc((typeof __require !== "undefined" ? require_papel() : window.PAPEL).nombreEmpresaDeObra(obra, "Vidaire"))}</p>`;
           const valores = {
             TITULO_PAGINA: `${esc(obra.nombre || "Obra")} \xB7 ${esc(titulo)}`,
             LOGO: logo || "",
@@ -131075,7 +131458,7 @@ ${ext}</div>
           try {
             return require_plantillaIndiceDF();
           } catch {
-            return { PLANTILLA_INDICE_DF: "", LOGO_CBRE_BLANCO: "" };
+            return { PLANTILLA_INDICE_DF: "" };
           }
         }
         function accesoACopia(desde, destino, nombre) {
@@ -131165,7 +131548,7 @@ ${ext}</div>
           }
           const PE0 = plantas.length ? typeof window !== "undefined" && window.PLANO_ENTREGA_DF ? window.PLANO_ENTREGA_DF : require_planoEntregaDf() : null;
           const planosDe = (planta) => PE0 ? plantas.filter((h) => PE0.mismaPlanta(planta, h)) : [];
-          const datosIndice = { plantilla: maqueta.PLANTILLA_INDICE_DF, logo: maqueta.LOGO_CBRE_BLANCO, columnas: plan.columnas || COLUMNAS_DF, ...indice, filas: montado.filas, resumen: montado.resumen, extras: montado.extras, planosDe };
+          const datosIndice = { plantilla: maqueta.PLANTILLA_INDICE_DF, logo: (typeof __require !== "undefined" ? require_papel() : window.PAPEL).logoBlancoDeObra(indice.obra), columnas: plan.columnas || COLUMNAS_DF, ...indice, filas: montado.filas, resumen: montado.resumen, extras: montado.extras, planosDe };
           const html = indiceHtml(datosIndice);
           archivos2[NOMBRE_INDICE] = codificar(html);
           if (fallos.length) archivos2["LEEME_fallos.txt"] = codificar(`No se han podido preparar:\r
@@ -138041,7 +138424,7 @@ ${fallos.join("\r\n")}\r
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       (function() {
-        const ROLES = typeof __require === "function" ? require_roles() : window.ROLES || { puedeMarcarEquipo: () => false };
+        const ROLES2 = typeof __require === "function" ? require_roles() : window.ROLES || { puedeMarcarEquipo: () => false };
         const TIPOS = {
           validacion: { si: "validado", no: "noValidado", nombre: "Validaci\xF3n DF", quien: "la direcci\xF3n facultativa" },
           recepcion: { si: "recepcionado", no: "noRecepcionado", nombre: "Recepci\xF3n", quien: "la propiedad" }
@@ -138086,7 +138469,7 @@ ${fallos.join("\r\n")}\r
         function comprobarMarca({ rol, tipo, valor, observacion, estado } = {}) {
           const t = TIPOS[tipo];
           if (!t) return { ok: false, error: "Marca desconocida." };
-          if (!ROLES.puedeMarcarEquipo(rol, tipo)) {
+          if (!ROLES2.puedeMarcarEquipo(rol, tipo)) {
             return { ok: false, error: `${t.nombre}: solo la pone ${t.quien}.` };
           }
           if (valor !== t.si && valor !== t.no) return { ok: false, error: "Valor de la marca desconocido." };
@@ -138106,7 +138489,7 @@ ${fallos.join("\r\n")}\r
         function comprobarDeshacer({ rol, tipo, estado } = {}) {
           const t = TIPOS[tipo];
           if (!t) return { ok: false, error: "Marca desconocida." };
-          if (!ROLES.puedeMarcarEquipo(rol, tipo)) return { ok: false, error: `${t.nombre}: solo la quita ${t.quien}.` };
+          if (!ROLES2.puedeMarcarEquipo(rol, tipo)) return { ok: false, error: `${t.nombre}: solo la quita ${t.quien}.` };
           const e = estado || estadoEquipo();
           if (!e[tipo].actual) return { ok: false, error: "No hay ninguna marca que deshacer." };
           if (tipo === "validacion" && e.recepcion.valor === "recepcionado") {
@@ -138212,7 +138595,7 @@ ${fallos.join("\r\n")}\r
       var import_buffer_global10 = __toESM(require_buffer_global());
       var RD = require_recepcionDF();
       var CJ = require_conjuntos();
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var TABLA = { validacion: "validacionesEquipo", recepcion: "recepcionesEquipo" };
       function personaDe(repo, sesion) {
         const p = repo.db.prepare("SELECT id, nombre FROM personas WHERE id = ?").get(sesion.personaId);
@@ -138266,7 +138649,7 @@ ${fallos.join("\r\n")}\r
           unidades: linea ? linea.unidades.map((u) => u.tag) : [e.tag],
           ...est,
           lineas: { validacion: RD.linea(est.validacion), recepcion: RD.linea(est.recepcion) },
-          puede: { validar: ROLES.puedeMarcarEquipo(sesion.rol, "validacion"), recepcionar: ROLES.puedeMarcarEquipo(sesion.rol, "recepcion") }
+          puede: { validar: ROLES2.puedeMarcarEquipo(sesion.rol, "validacion"), recepcionar: ROLES2.puedeMarcarEquipo(sesion.rol, "recepcion") }
         };
       }
       function anadir(repo, sesion, tipo, fila) {
@@ -138278,7 +138661,7 @@ ${fallos.join("\r\n")}\r
         if (!st.ok) return st;
         const c = RD.comprobarMarca({ rol: sesion.rol, tipo, valor, observacion, estado: st });
         if (!c.ok) return c;
-        const rol = ROLES.rol(sesion.rol);
+        const rol = ROLES2.rol(sesion.rol);
         const id = anadir(repo, sesion, tipo, RD.filaMarca({
           obraId: st.obraId,
           equipoId: st.equipoId,
@@ -138295,7 +138678,7 @@ ${fallos.join("\r\n")}\r
         if (!st.ok) return st;
         const c = RD.comprobarDeshacer({ rol: sesion.rol, tipo, estado: st });
         if (!c.ok) return c;
-        const rol = ROLES.rol(sesion.rol);
+        const rol = ROLES2.rol(sesion.rol);
         const id = anadir(repo, sesion, tipo, RD.filaDeshacer({
           obraId: st.obraId,
           equipoId: st.equipoId,
@@ -141685,12 +142068,15 @@ ${fallos.join("\r\n")}\r
       var import_buffer_global10 = __toESM(require_buffer_global());
       (function condicionesAdjudicacionModulo() {
         const B = typeof __require !== "undefined" ? require_biblioteca() : window.BIBLIOTECA;
+        const empresaCa = () => (typeof __require !== "undefined" ? require_papel() : window.PAPEL).nombreEmpresaDeObra(void 0, "el contratista");
         const DATOS = [
           { clave: "tarifaHora", etiqueta: "Tarifa por hora (\u20AC/h)", ejemplo: "35" },
           { clave: "esperaSinCobro", etiqueta: "Espera sin cobro por jornada", ejemplo: "2 horas" },
           { clave: "plazoParte", etiqueta: "Plazo para firmar partes y avisos", ejemplo: "48 horas" },
           { clave: "horario", etiqueta: "Jornada y horario", ejemplo: "de lunes a viernes, de 8:00 a 18:00" },
-          { clave: "mediosCbre", etiqueta: "Medios que aporta CBRE", ejemplo: "plataforma elevadora de tijera de 12 m" }
+          { clave: "mediosCbre", get etiqueta() {
+            return `Medios que aporta ${empresaCa()}`;
+          }, ejemplo: "plataforma elevadora de tijera de 12 m" }
         ];
         const GENERALES = [
           {
@@ -141701,7 +142087,9 @@ ${fallos.join("\r\n")}\r
           {
             id: "medios",
             titulo: "Medios de elevaci\xF3n y andamios",
-            texto: "Los medios auxiliares, de elevaci\xF3n y andamios necesarios para su trabajo est\xE1n incluidos en el precio, salvo los que aporta CBRE en esta adjudicaci\xF3n: {mediosCbre}. Si un medio aportado por CBRE no est\xE1 disponible, se comunica por escrito ese mismo d\xEDa y la espera se rige por la cl\xE1usula de esperas."
+            get texto() {
+              return `Los medios auxiliares, de elevaci\xF3n y andamios necesarios para su trabajo est\xE1n incluidos en el precio, salvo los que aporta ${empresaCa()} en esta adjudicaci\xF3n: {mediosCbre}. Si un medio aportado por ${empresaCa()} no est\xE1 disponible, se comunica por escrito ese mismo d\xEDa y la espera se rige por la cl\xE1usula de esperas.`;
+            }
           },
           {
             id: "esperas",
@@ -141711,7 +142099,9 @@ ${fallos.join("\r\n")}\r
           {
             id: "desmontaje",
             titulo: "Desmontaje y nuevo montaje",
-            texto: "Rehacer, desmontar y volver a montar trabajo propio mal ejecutado, no conforme o da\xF1ado antes de la recepci\xF3n es a cargo del adjudicatario. Solo se abona cuando la causa es ajena (cambio de proyecto o da\xF1o de terceros) y existe orden escrita y firmada por la jefatura de obra de CBRE ANTES de hacerlo."
+            get texto() {
+              return `Rehacer, desmontar y volver a montar trabajo propio mal ejecutado, no conforme o da\xF1ado antes de la recepci\xF3n es a cargo del adjudicatario. Solo se abona cuando la causa es ajena (cambio de proyecto o da\xF1o de terceros) y existe orden escrita y firmada por la jefatura de obra de ${empresaCa()} ANTES de hacerlo.`;
+            }
           },
           {
             id: "limpieza",
@@ -141736,7 +142126,9 @@ ${fallos.join("\r\n")}\r
           {
             id: "administracion",
             titulo: "Trabajos por administraci\xF3n",
-            texto: "Solo se abonan horas por administraci\xF3n con orden de trabajo firmada ANTES de empezar por la jefatura de obra de CBRE (no por la constructora ni por la propiedad), a {tarifaHora} \u20AC/h. Cada parte de horas lo firma quien pidi\xF3 el trabajo dentro de {plazoParte}; un parte sin orden previa o firmado fuera de plazo no se abona."
+            get texto() {
+              return `Solo se abonan horas por administraci\xF3n con orden de trabajo firmada ANTES de empezar por la jefatura de obra de ${empresaCa()} (no por la constructora ni por la propiedad), a {tarifaHora} \u20AC/h. Cada parte de horas lo firma quien pidi\xF3 el trabajo dentro de {plazoParte}; un parte sin orden previa o firmado fuera de plazo no se abona.`;
+            }
           },
           {
             id: "medicion",
@@ -148780,7 +149172,7 @@ ${reglas}`;
             titulo: "Vacaciones y ausencias",
             dondeEsta: "Personal \u203A Vacaciones (las tuyas); las del equipo, en las pesta\xF1as Vacaciones y Solicitudes de la pantalla Personal",
             cubre: ["vacaciones", "misVacaciones"],
-            queHace: "Calendario de ausencias de CBRE y de subcontratas.",
+            queHace: "Calendario de ausencias del personal propio y de subcontratas.",
             automatico: [
               { que: "Aviso de solape: faltan 2 o m\xE1s y al menos un tercio de una empresa u obra", cuando: "Siempre", editable: false },
               { que: "Iarvis pide tus d\xEDas desde el chat (\xABp\xEDdeme vacaciones del 22 al 26 de diciembre\xBB): queda pendiente de aprobar a tu nombre", cuando: "Cuando se le pide, y solo con \xABS\xED\xBB", editable: true, como: "Siempre a nombre de quien habla; lo aprueba quien aprueba en Personal." }
@@ -155108,6 +155500,7 @@ ${reglas}`;
             fuente: PROC_MUR(9),
             aplica: hay("at")
           }),
+          // 31-12-2026 (vigía, reconfirmado; antes 28-12): la página del proc. 0273 pide captcha para listar el impreso, pero los 4 Word (DR 17-06-2026, certificados N1 y N2, memoria N1) bajan directo y son idénticos byte a byte (sha256 908e62eb…, 6eaf33f8…, b2be452c…, 7e857651…); sin modelo nuevo.
           mur({
             id: "frig-dr0273",
             disciplina: "frig",
@@ -155180,7 +155573,7 @@ ${reglas}`;
             fuente: PROC_MUR(272),
             aplica: hay("presion")
           }),
-          // 20-12-2026 (vigía): el proc. 1003 ya ofrece el Word sin captcha (Rev 4, RD 164/2025); bajado, sha256 bf4bd904…; reconfirmado el 22, 23, 24, 25 y 26-12-2026 (mismo sha256, sin modelo nuevo; la página tiene captcha anti-bot pero el Word baja directo)
+          // 20-12-2026 (vigía): el proc. 1003 ya ofrece el Word sin captcha (Rev 4, RD 164/2025); bajado, sha256 bf4bd904…; reconfirmado el 22, 23, 24, 25, 26, 28, 29, 30 y 31-12-2026 (mismo sha256, sin modelo nuevo; la página tiene captcha anti-bot pero el Word baja directo)
           mur({
             id: "pci-dr1003",
             disciplina: "pci-activa",
@@ -155193,7 +155586,7 @@ ${reglas}`;
             fuente: PROC_MUR(1003),
             aplica: pci
           }),
-          // 26-12-2026 (vigía): el proc. 0060 ya ofrece el Word sin captcha (declaración responsable, carga de sede 13-05-2026); bajado, sha256 becc6d81…
+          // 26-12-2026 (vigía): el proc. 0060 ya ofrece el Word sin captcha (declaración responsable, carga de sede 13-05-2026); bajado, sha256 becc6d81…; reconfirmado el 28, 30 y 31-12-2026 (mismo sha256, sin modelo nuevo; la página tiene captcha anti-bot pero el Word baja directo)
           mur({
             id: "gas-dr0060",
             disciplina: "gas",
@@ -155268,8 +155661,8 @@ ${reglas}`;
       var FICHA = (cod) => `https://sede.xunta.gal/detalle-procedemento?codtram=${cod}`;
       var ANEXO = (id, nombre) => `https://sede.xunta.gal/doc-invia/rest/anexos/${id}/${encodeURIComponent(nombre)}`;
       var HOY = "2026-11-05";
-      var HOY_RITE = "2026-12-25";
-      var HOY_BT = "2026-12-26";
+      var HOY_RITE = "2026-12-31";
+      var HOY_BT = "2026-12-30";
       var C = "ProcedimientoXunta[0].IN622B_Boletin[0].";
       var BT = "ProcedimientoXunta[0].IN614C_Boletin[0].";
       var MTD = "ProcedimientoXunta[0].IN614C_Memoria[0].";
@@ -155426,7 +155819,7 @@ ${reglas}`;
           url: FICHA("IN625A"),
           formato: "acroform",
           archivo: null,
-          vigencia: "no descargable 05-11-2026, reconfirmada 23-12-2026 (a ficha non trae PDF: s\xF3 tramitaci\xF3n en li\xF1a)",
+          vigencia: "no descargable 05-11-2026, reconfirmada 28-12-2026 (a ficha non trae PDF: s\xF3 tramitaci\xF3n en li\xF1a)",
           firma: "Empresa instaladora de gas",
           aplica: (d) => d.hay.gas
         },
@@ -155440,7 +155833,7 @@ ${reglas}`;
           url: FICHA("IN603A"),
           formato: "acroform",
           archivo: null,
-          vigencia: "no descargable 05-11-2026, reconfirmada 22-12-2026 (a ficha non trae PDF: s\xF3 tramitaci\xF3n en li\xF1a)",
+          vigencia: "no descargable 05-11-2026, reconfirmada 28-12-2026 (a ficha non trae PDF: s\xF3 tramitaci\xF3n en li\xF1a)",
           firma: "Empresa instaladora de equipos a presi\xF3n",
           aplica: (d) => d.hay.presion
         },
@@ -155957,7 +156350,7 @@ ${reglas}`;
           url: P.bt,
           formato: "acroform",
           archivo: null,
-          vigencia: "no descargable 05-11-2026, reconfirmado 07-12-2026, 10-12-2026, 11-12-2026, 12-12-2026, 13-12-2026, 17-12-2026, 20-12-2026, 21-12-2026 y 23-12-2026 (la ficha IAPA 13 pide el certificado \xABseg\xFAn modelo aprobado por la DG de Industria\xBB pero no lo publica: se tramita en la aplicaci\xF3n RISE; los .doc que s\xED trae son el certificado de reconocimiento BT y los resultados de verificaciones el\xE9ctricas, otro tr\xE1mite)",
+          vigencia: "no descargable 05-11-2026, reconfirmado 07-12-2026, 10-12-2026, 11-12-2026, 12-12-2026, 13-12-2026, 17-12-2026, 20-12-2026, 21-12-2026, 23-12-2026, 28-12-2026, 29-12-2026 y 30-12-2026 (la ficha IAPA 13 pide el certificado \xABseg\xFAn modelo aprobado por la DG de Industria\xBB pero no lo publica: se tramita en la aplicaci\xF3n RISE; los .doc que s\xED trae son el certificado de reconocimiento BT y los resultados de verificaciones el\xE9ctricas, otro tr\xE1mite)",
           firma: "Instalador y empresa instaladora de baja tensi\xF3n",
           aplica: (d) => d.hay.bt
         },
@@ -155972,7 +156365,7 @@ ${reglas}`;
           url: P.rite,
           formato: "acroform",
           archivo: null,
-          vigencia: "no descargable 05-11-2026, reconfirmado 07-12, 10-12, 11-12, 12-12, 13-12, 17-12, 20-12, 21-12 y 23-12-2026 (la ficha solo trae el certificado de mantenimiento F9828 v1 y el modelo 6848 v1, sin cambios; sigue sin certificado de instalaci\xF3n: el de instalaci\xF3n se genera en la aplicaci\xF3n RITE, Orden EYE/912/2012)",
+          vigencia: "no descargable 05-11-2026, reconfirmado 07-12, 10-12, 11-12, 12-12, 13-12, 17-12, 20-12, 21-12, 23-12, 28-12, 29-12 y 30-12-2026 (la ficha solo trae el certificado de mantenimiento F9828 v1 y el modelo 6848 v1, sin cambios; sigue sin certificado de instalaci\xF3n: el de instalaci\xF3n se genera en la aplicaci\xF3n RITE, Orden EYE/912/2012)",
           firma: "Empresa instaladora (y director de la instalaci\xF3n si hay proyecto)",
           aplica: (d) => d.hay.rite
         },
@@ -155987,7 +156380,7 @@ ${reglas}`;
           url: BIN("189/562/IAPA_3164_F7481_Comunicacion_v2.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3164-F7481-comunicacion-PCI.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 7481 v2; RD 513/2017, PDF id\xE9ntico byte a byte (sha256 43f6297b\u2026); la ficha a\xF1ade copia \xAB@ v2\xBB de Sede (mismo modelo); reconfirmado el 21 y el 23-12-2026"),
+          vigencia: verificado("2026-12-30", "modelo 7481 v2; RD 513/2017, PDF id\xE9ntico byte a byte (sha256 43f6297b\u2026); la ficha a\xF1ade copia \xAB@ v2\xBB de Sede (mismo modelo); reconfirmado el 21, el 23, el 28, el 29 y el 30-12-2026"),
           version: "F7481 v2",
           firma: "Titular de la instalaci\xF3n o su representante",
           aplica: (d) => d.hay.pciActiva && !industrial(d),
@@ -156008,7 +156401,7 @@ ${reglas}`;
           url: BIN("1005/973/IAPA_3164_F8089_CertificadoInstalacion_v1.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3164-F8089-certificado-instalacion-PCI.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 8089 v1, PDF id\xE9ntico byte a byte (sha256 867c5f07\u2026); reconfirmado el 21 y el 23-12-2026"),
+          vigencia: verificado("2026-12-30", "modelo 8089 v1, PDF id\xE9ntico byte a byte (sha256 867c5f07\u2026); reconfirmado el 21, el 23, el 28, el 29 y el 30-12-2026"),
           version: "F8089 v1",
           firma: "T\xE9cnico titulado competente de la empresa instaladora y sello de la misma",
           aplica: (d) => d.hay.pciActiva && !industrial(d),
@@ -156025,7 +156418,7 @@ ${reglas}`;
           url: BIN("906/521/IAPA%201642%20F1605%20Solicitud%20v13.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1642-F1605-solicitud-PCI-industrial.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 1605 v13, PDF id\xE9ntico byte a byte (sha256 5f270929\u2026); reconfirmada el 23-12-2026; la ficha enlaza adem\xE1s una variante \xAB@ v13\xBB de la solicitud (mismo texto, bot\xF3n ENVIAR en vez de IMPRIMIR, para tramitar en l\xEDnea), no es modelo nuevo"),
+          vigencia: verificado("2026-12-30", "modelo 1605 v13, PDF id\xE9ntico byte a byte (sha256 5f270929\u2026); reconfirmada el 30-12-2026; la ficha enlaza adem\xE1s una variante \xAB@ v13\xBB de la solicitud (mismo texto, bot\xF3n ENVIAR en vez de IMPRIMIR, para tramitar en l\xEDnea), no es modelo nuevo"),
           version: "F1605 v13",
           firma: "Titular de la instalaci\xF3n o su representante",
           aplica: (d) => d.hay.pciActiva && industrial(d),
@@ -156046,7 +156439,7 @@ ${reglas}`;
           url: BIN("662/497/IAPA%201642%20CertificadoInstalacion%20v2.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1642-certificado-instalacion-PCI-industrial.pdf`,
-          vigencia: verificado("2026-12-23", "certificado de instalaci\xF3n v2, PDF id\xE9ntico byte a byte (sha256 0d64c866\u2026); reconfirmada el 23-12-2026"),
+          vigencia: verificado("2026-12-30", "certificado de instalaci\xF3n v2, PDF id\xE9ntico byte a byte (sha256 0d64c866\u2026); reconfirmada el 30-12-2026"),
           version: "v2",
           firma: "T\xE9cnico titulado competente de la empresa instaladora y sello de la misma",
           aplica: (d) => d.hay.pciActiva && industrial(d),
@@ -156062,7 +156455,7 @@ ${reglas}`;
           url: BIN("135/555/IAPA%201642%20F5528%20CertificadoDireccionObra%20v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1642-F5528-certificado-direccion-obra-PCI.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 5528 v4, PDF id\xE9ntico byte a byte (sha256 7320229c\u2026); reconfirmada el 23-12-2026"),
+          vigencia: verificado("2026-12-30", "modelo 5528 v4, PDF id\xE9ntico byte a byte (sha256 7320229c\u2026); reconfirmada el 30-12-2026"),
           version: "F5528 v4",
           firma: "T\xE9cnico titulado competente (director de obra)",
           aplica: (d) => d.hay.pciActiva && industrial(d),
@@ -156083,7 +156476,7 @@ ${reglas}`;
           url: BIN("973/402/IAPA%201498%20Modelo1610%20SolicitudInscripci%C3%B3n%20v14.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1498-M1610-solicitud-inscripcion-frigorifica.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 1610 v14; RD 552/2019, reconfirmada el 21 y el 23-12-2026, PDF id\xE9ntico byte a byte; la ficha a\xF1ade copia \xAB@ v14\xBB de Sede (mismo modelo, +casilla notificaciones y bot\xF3n Enviar, mismos campos rellenables)"),
+          vigencia: verificado("2026-12-30", "modelo 1610 v14; RD 552/2019, reconfirmada el 21, el 23, el 28, el 29 y el 30-12-2026, PDF id\xE9ntico byte a byte; la ficha a\xF1ade copia \xAB@ v14\xBB de Sede (mismo modelo, +casilla notificaciones y bot\xF3n Enviar, mismos campos rellenables)"),
           version: "Modelo 1610 v14",
           firma: "Titular o representante",
           aplica: (d) => d.hay.frig,
@@ -156102,7 +156495,7 @@ ${reglas}`;
           url: BIN("957/889/IAPA%201489%20F6489%20CertificadoInstalacion%20v3.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1489-F6489-certificado-instalacion-frigorifica.pdf`,
-          vigencia: verificado("2026-12-21", "modelo 6489 v3; RD 552/2019, reconfirmada el 21-12-2026, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-28", "modelo 6489 v3; RD 552/2019, reconfirmada el 21 y el 28-12-2026, PDF id\xE9ntico byte a byte"),
           version: "F6489 v3",
           firma: "Profesional frigorista habilitado y empresa frigorista",
           aplica: (d) => d.hay.frig,
@@ -156125,7 +156518,7 @@ ${reglas}`;
           url: BIN("186/63/IAPA%201489%20F6490%20Certificado%20director%20de%20obra%20v2.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1489-F6490-certificado-director-obra-frigorifica.pdf`,
-          vigencia: verificado("2026-12-21", "modelo 6490 v2; RD 552/2019, reconfirmada el 21-12-2026, PDF id\xE9ntico byte a byte"),
+          vigencia: verificado("2026-12-28", "modelo 6490 v2; RD 552/2019, reconfirmada el 21 y el 28-12-2026, PDF id\xE9ntico byte a byte"),
           version: "F6490 v2",
           firma: "Director t\xE9cnico de la instalaci\xF3n",
           aplica: (d) => d.hay.frig && conProyecto(d),
@@ -156147,7 +156540,7 @@ ${reglas}`;
           url: BIN("257/355/IAPA%203039%20F6836%20SolicitudInscripcion%20v3.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6836-solicitud-inscripcion-presion.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 6836 v3; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 3e95af07\u2026); reconfirmada el 23-12-2026; la ficha a\xF1ade copia \xAB@ v4\xBB de Sede (sha256 5d5fce72\u2026), no comparada campo a campo"),
+          vigencia: verificado("2026-12-30", "modelo 6836 v3; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 3e95af07\u2026); reconfirmada el 23, el 28, el 29 y el 30-12-2026; la ficha a\xF1ade copia \xAB@ v4\xBB de Sede (sha256 5d5fce72\u2026), no comparada campo a campo"),
           version: "F6836 v3",
           firma: "Titular o representante",
           aplica: (d) => d.hay.presion,
@@ -156167,7 +156560,7 @@ ${reglas}`;
           url: BIN("60/1004/IAPA_3039_F6838_SinProyecto_v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6838-certificado-sin-proyecto-presion.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 6838 v4; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 cb580ad4\u2026); reconfirmada el 23-12-2026"),
+          vigencia: verificado("2026-12-30", "modelo 6838 v4; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 cb580ad4\u2026); reconfirmada el 23, el 28, el 29 y el 30-12-2026"),
           version: "F6838 v4",
           firma: "Responsable o t\xE9cnico competente de la empresa instaladora",
           aplica: (d) => d.hay.presion && !conProyecto(d),
@@ -156183,7 +156576,7 @@ ${reglas}`;
           url: BIN("177/934/IAPA_3039_F6839_ConProyecto_v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6839-certificado-con-proyecto-presion.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 6839 v4; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 920fc90d\u2026); reconfirmada el 23-12-2026"),
+          vigencia: verificado("2026-12-30", "modelo 6839 v4; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 920fc90d\u2026); reconfirmada el 23, el 28, el 29 y el 30-12-2026"),
           version: "F6839 v4",
           firma: "T\xE9cnico titulado competente de la empresa instaladora",
           aplica: (d) => d.hay.presion && conProyecto(d),
@@ -156199,7 +156592,7 @@ ${reglas}`;
           url: BIN("773/226/IAPA_3039_F6840_DireccionTecnica_v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA3039-F6840-certificado-direccion-tecnica-presion.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 6840 v4; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 b82c1704\u2026); reconfirmada el 23-12-2026"),
+          vigencia: verificado("2026-12-30", "modelo 6840 v4; RD 809/2021, PDF id\xE9ntico byte a byte (sha256 b82c1704\u2026); reconfirmada el 23, el 28, el 29 y el 30-12-2026"),
           version: "F6840 v4",
           firma: "Director t\xE9cnico de la instalaci\xF3n",
           aplica: (d) => d.hay.presion && conProyecto(d),
@@ -156219,7 +156612,7 @@ ${reglas}`;
           url: BIN("8/311/IAPA_1496_F1629_Solicitud_v10,0.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1496-F1629-solicitud-certificados-gas.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 1629 v10, PDF id\xE9ntico byte a byte (sha256 6c7236b2\u2026); la ficha sigue con v10 y sin modelo nuevo (p\xE1gina actualizada 2-10-2026); copia \xAB@ v10\xBB de Sede (mismo modelo, bytes distintos, sha256 9ccd1c4f\u2026) tambi\xE9n id\xE9ntica; reconfirmada el 21 y el 23-12-2026"),
+          vigencia: verificado("2026-12-30", "modelo 1629 v10, PDF id\xE9ntico byte a byte (sha256 6c7236b2\u2026); la ficha sigue con v10 y sin modelo nuevo (p\xE1gina actualizada 2-10-2026); copia \xAB@ v10\xBB de Sede (mismo modelo, bytes distintos, sha256 9ccd1c4f\u2026) tambi\xE9n id\xE9ntica; reconfirmada el 21, el 23, el 28, el 29 y el 30-12-2026"),
           version: "F1629 v10",
           firma: "Titular (solicitud), director de obra y empresa instaladora de gas (certificados)",
           aplica: (d) => d.hay.gas,
@@ -156241,7 +156634,7 @@ ${reglas}`;
           url: BIN("333/155/IAPA%201493%20F8700%20InscripcionRegistro%20v4.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA1493-F8700-inscripcion-ascensores.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 8700 v4; PDF id\xE9ntico byte a byte (sha256 5fabe2eb\u2026); reconfirmada el 23-12-2026, la ficha sigue con F3466 v13, F3467 v11 y F3468 v12 (copias \xAB@\xBB incluidas) sin cambios de versi\xF3n; sin modelo nuevo"),
+          vigencia: verificado("2026-12-30", "modelo 8700 v4; PDF id\xE9ntico byte a byte (sha256 5fabe2eb\u2026); reconfirmada el 28, 29 y 30-12-2026, la ficha sigue con F3466 v13, F3467 v11 y F3468 v12 (copias \xAB@\xBB incluidas) sin cambios de versi\xF3n; sin modelo nuevo"),
           version: "F8700 v4",
           firma: "Titular o representante",
           aplica: (d) => d.hay.ascensores,
@@ -156262,7 +156655,7 @@ ${reglas}`;
           url: BIN("816/858/IAPA%202438%20F4143%20InstalacionesAltaTensi%C3%B3n%20v5.pdf"),
           formato: "acroform",
           archivo: `${DIR}IAPA2438-F4143-inscripcion-alta-tension.pdf`,
-          vigencia: verificado("2026-12-23", "modelo 4143 v5; RD 337/2014, PDF id\xE9ntico byte a byte (sha256 b80b0b21\u2026); la ficha a\xF1ade copia \xAB@ v5\xBB de Sede (sha256 0fdac307\u2026), tambi\xE9n id\xE9ntica; reconfirmada el 21-12-2026, sin modelo nuevo"),
+          vigencia: verificado("2026-12-30", "modelo 4143 v5; RD 337/2014, PDF id\xE9ntico byte a byte (sha256 b80b0b21\u2026); la ficha a\xF1ade copia \xAB@ v5\xBB de Sede (sha256 0fdac307\u2026), tambi\xE9n id\xE9ntica; reconfirmada el 28, 29 y 30-12-2026, sin modelo nuevo"),
           version: "F4143 v5",
           firma: "Titular (solicitud); instalador y empresa instaladora de A.T. (certificado)",
           aplica: (d) => d.hay.at,
@@ -156275,15 +156668,15 @@ ${reglas}`;
         }
       ];
       var fuentes = [
-        { id: "ccaa:cyl-bt", titulo: "IAPA 13 \xB7 Instalaciones el\xE9ctricas de baja tensi\xF3n", url: P.bt, verificado: "2026-12-23" },
-        { id: "ccaa:cyl-rite", titulo: "IAPA 1468 \xB7 Instalaci\xF3n t\xE9rmica en los edificios", url: P.rite, verificado: "2026-12-23" },
-        { id: "ccaa:cyl-pci-ind", titulo: "IAPA 1642 \xB7 Protecci\xF3n contra incendios en establecimientos industriales", url: P.pciInd, verificado: "2026-12-23" },
-        { id: "ccaa:cyl-pci", titulo: "IAPA 3164 \xB7 Protecci\xF3n contra incendios en edificios no industriales", url: P.pci, verificado: "2026-12-23" },
-        { id: "ccaa:cyl-frig", titulo: "IAPA 1498 \xB7 Inscripci\xF3n en el Registro de Instalaciones frigor\xEDficas", url: P.frig, verificado: "2026-12-23" },
-        { id: "ccaa:cyl-presion", titulo: "IAPA 3039 \xB7 Instalaci\xF3n de equipos a presi\xF3n", url: P.presion, verificado: "2026-12-23" },
-        { id: "ccaa:cyl-gas", titulo: "IAPA 1496 \xB7 Instalaci\xF3n receptora de gas", url: P.gas, verificado: "2026-12-23" },
-        { id: "ccaa:cyl-ascensores", titulo: "IAPA 1493 \xB7 Inscripci\xF3n en el Registro de Ascensores", url: P.ascensores, verificado: "2026-12-23" },
-        { id: "ccaa:cyl-at", titulo: "IAPA 2438 \xB7 Inscripci\xF3n en el Registro de Instalaciones el\xE9ctricas de alta tensi\xF3n", url: P.at, verificado: "2026-12-23" }
+        { id: "ccaa:cyl-bt", titulo: "IAPA 13 \xB7 Instalaciones el\xE9ctricas de baja tensi\xF3n", url: P.bt, verificado: "2026-12-30" },
+        { id: "ccaa:cyl-rite", titulo: "IAPA 1468 \xB7 Instalaci\xF3n t\xE9rmica en los edificios", url: P.rite, verificado: "2026-12-30" },
+        { id: "ccaa:cyl-pci-ind", titulo: "IAPA 1642 \xB7 Protecci\xF3n contra incendios en establecimientos industriales", url: P.pciInd, verificado: "2026-12-30" },
+        { id: "ccaa:cyl-pci", titulo: "IAPA 3164 \xB7 Protecci\xF3n contra incendios en edificios no industriales", url: P.pci, verificado: "2026-12-29" },
+        { id: "ccaa:cyl-frig", titulo: "IAPA 1498 \xB7 Inscripci\xF3n en el Registro de Instalaciones frigor\xEDficas", url: P.frig, verificado: "2026-12-30" },
+        { id: "ccaa:cyl-presion", titulo: "IAPA 3039 \xB7 Instalaci\xF3n de equipos a presi\xF3n", url: P.presion, verificado: "2026-12-30" },
+        { id: "ccaa:cyl-gas", titulo: "IAPA 1496 \xB7 Instalaci\xF3n receptora de gas", url: P.gas, verificado: "2026-12-30" },
+        { id: "ccaa:cyl-ascensores", titulo: "IAPA 1493 \xB7 Inscripci\xF3n en el Registro de Ascensores", url: P.ascensores, verificado: "2026-12-30" },
+        { id: "ccaa:cyl-at", titulo: "IAPA 2438 \xB7 Inscripci\xF3n en el Registro de Instalaciones el\xE9ctricas de alta tensi\xF3n", url: P.at, verificado: "2026-12-30" }
       ];
       module.exports = { ccaa: "Castilla y Le\xF3n", organismo: ORGANISMO, modelos, fuentes, _: { f, marca, verificado } };
     }
@@ -156452,7 +156845,7 @@ ${reglas}`;
       var import_buffer_global10 = __toESM(require_buffer_global());
       var { f, marca, verificado } = require_comun2();
       var ORGANISMO = "Junta de Extremadura \xB7 Direcci\xF3n General de Industria, Energ\xEDa y Minas (seguridad industrial)";
-      var HOY = "2026-12-26";
+      var HOY = "2026-12-31";
       var FICHA = "https://www.juntaex.es/w/5625";
       var KAMINO = "http://industriaextremadura.juntaex.es/kamino";
       var ADJ = (articulo, nombre) => `${KAMINO}/attachments/article/${articulo}/${nombre}`;
@@ -157655,7 +158048,7 @@ ${reglas}`;
         { id: "ccaa:can-portal", titulo: "Tr\xE1mites en materia de Industria \xB7 Gobierno de Canarias", url: TRAMITES, verificado: HOY },
         { id: "ccaa:can-bt", titulo: "Puesta en servicio de instalaciones de baja tensi\xF3n (3158)", url: PAG.bt, verificado: HOY_BT },
         { id: "ccaa:can-rite", titulo: "Puesta en funcionamiento de instalaciones t\xE9rmicas (3409)", url: PAG.rite, verificado: "2026-12-02" },
-        { id: "ccaa:can-bt-reforma", titulo: "Modificaci\xF3n, reforma o reactivaci\xF3n de instalaciones de baja tensi\xF3n (6782)", url: PAG.btReforma, verificado: "2026-12-22" },
+        { id: "ccaa:can-bt-reforma", titulo: "Modificaci\xF3n, reforma o reactivaci\xF3n de instalaciones de baja tensi\xF3n (6782)", url: PAG.btReforma, verificado: "2026-12-30" },
         { id: "ccaa:can-frig", titulo: "Plantas e instalaciones frigor\xEDficas \xB7 Comunicaci\xF3n previa (3684)", url: PAG.frig, verificado: "2026-12-02" },
         { id: "ccaa:can-pci", titulo: "Puesta en funcionamiento de instalaciones de protecci\xF3n contra incendios (3627)", url: PAG.pci, verificado: "2026-12-02" },
         { id: "ccaa:can-presion", titulo: "Puesta en funcionamiento de equipos a presi\xF3n (3626)", url: PAG.presion, verificado: "2026-12-02" }
@@ -157697,7 +158090,7 @@ ${reglas}`;
       var INSTALADORA = "Empresa instaladora";
       var modelos = [
         // ── Baja tensión ──
-        enBlanco({ hoy: "2026-12-26", id: "nav-bt-registro", disciplina: "bt", materia: "bt", codigo: "Fc709006BT", nombre: "Instalaciones de baja tensi\xF3n \xB7 Registro de instalaci\xF3n", fichero: "BT-registro.doc", version: "rev. 9", firma: "Titular o representante", aplica: (d) => d.hay.bt }),
+        enBlanco({ hoy: "2026-12-31", id: "nav-bt-registro", disciplina: "bt", materia: "bt", codigo: "Fc709006BT", nombre: "Instalaciones de baja tensi\xF3n \xB7 Registro de instalaci\xF3n", fichero: "BT-registro.doc", version: "rev. 9", firma: "Titular o representante", aplica: (d) => d.hay.bt }),
         enBlanco({ hoy: "2026-12-11", id: "nav-bt-carpeta", disciplina: "bt", materia: "bt", codigo: "Fc709014", nombre: "Instalaciones de baja tensi\xF3n \xB7 Carpeta de la instalaci\xF3n", fichero: "BT-carpeta.doc", version: "rev. 12", firma: INSTALADORA, aplica: (d) => d.hay.bt }),
         enBlanco({ hoy: "2026-12-11", id: "nav-bt-cert", disciplina: "bt", materia: "bt", codigo: "Fc709009BT", nombre: "Instalaciones de baja tensi\xF3n \xB7 Certificado de instalaci\xF3n", fichero: "BT-certificado-instalacion.xlsm", version: "rev. 27", firma: INSTALADORA, aplica: (d) => d.hay.bt }),
         {
@@ -157719,31 +158112,31 @@ ${reglas}`;
           ]
         },
         // ── Alta tensión ──
-        enBlanco({ hoy: "2026-12-26", id: "nav-at-registro", disciplina: "at", materia: "at", codigo: "Fc709164", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Registro", fichero: "AT-registro.doc", version: "rev. 4", firma: "Titular o representante", aplica: (d) => d.hay.at }),
-        enBlanco({ hoy: "2026-12-20", id: "nav-at-cert", disciplina: "at", materia: "at", codigo: "Fc709165", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Certificado de instalaci\xF3n", fichero: "AT-certificado-instalacion.docx", version: "rev. 5", firma: INSTALADORA, aplica: (d) => d.hay.at }),
+        enBlanco({ hoy: "2026-12-31", id: "nav-at-registro", disciplina: "at", materia: "at", codigo: "Fc709164", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Registro", fichero: "AT-registro.doc", version: "rev. 4", firma: "Titular o representante", aplica: (d) => d.hay.at }),
+        enBlanco({ hoy: "2026-12-30", id: "nav-at-cert", disciplina: "at", materia: "at", codigo: "Fc709165", nombre: "Instalaciones el\xE9ctricas de alta tensi\xF3n particulares \xB7 Certificado de instalaci\xF3n", fichero: "AT-certificado-instalacion.docx", version: "rev. 5", firma: INSTALADORA, aplica: (d) => d.hay.at }),
         // ── Instalaciones térmicas ──
-        enBlanco({ id: "nav-rite-registro", hoy: "2026-12-26", disciplina: "rite", materia: "rite", codigo: "Fc709153", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Registro", fichero: "RITE-registro.doc", version: "rev. 3", firma: "Titular o representante", aplica: (d) => d.hay.rite }),
+        enBlanco({ id: "nav-rite-registro", hoy: "2026-12-31", disciplina: "rite", materia: "rite", codigo: "Fc709153", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Registro", fichero: "RITE-registro.doc", version: "rev. 3", firma: "Titular o representante", aplica: (d) => d.hay.rite }),
         enBlanco({ id: "nav-rite-carpeta", disciplina: "rite", materia: "rite", codigo: "Carpeta CC", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Carpeta de la instalaci\xF3n", fichero: "RITE-carpeta.doc", version: "sin versi\xF3n en el documento", firma: INSTALADORA, aplica: (d) => d.hay.rite }),
         enBlanco({ id: "nav-rite-cert", hoy: "2026-12-20", disciplina: "rite", materia: "rite", codigo: "Fc709098", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Certificado de instalaci\xF3n", fichero: "RITE-certificado-instalacion.xlsm", version: "rev. 10", firma: INSTALADORA, aplica: (d) => d.hay.rite }),
         // La sede lo publica como Fc709100ccRev3.docx.doc: por dentro es RTF y se guarda igual, con su .doc, que Word abre.
         enBlanco({ id: "nav-rite-memoria", hoy: "2026-12-20", disciplina: "rite", materia: "rite", codigo: "Fc709100", nombre: "Instalaciones t\xE9rmicas en los edificios \xB7 Memoria", fichero: "RITE-memoria.doc", version: "rev. 3", firma: "Instalador o t\xE9cnico titulado", aplica: (d) => d.hay.rite }),
         // ── Gas ──
-        enBlanco({ id: "nav-gas-registro-receptoras", disciplina: "gas", materia: "gas", codigo: "Fc709094", nombre: "Instalaciones receptoras de gas \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-receptoras.doc", version: "rev. 2", hoy: "2026-12-26", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
+        enBlanco({ id: "nav-gas-registro-receptoras", disciplina: "gas", materia: "gas", codigo: "Fc709094", nombre: "Instalaciones receptoras de gas \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-receptoras.doc", version: "rev. 2", hoy: "2026-12-31", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-registro-combustibles", disciplina: "gas", materia: "gas", codigo: "Fc709093", nombre: "Instalaciones de gas combustible \xB7 Registro de documentaci\xF3n", fichero: "GAS-registro-combustibles.doc", version: "rev. 5", firma: "Titular o representante", aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg1", disciplina: "gas", materia: "gas", codigo: "IRG-1", nombre: "Gas \xB7 Certificado de acometida interior", fichero: "GAS-IRG-1.docx", version: "rev. 3", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg2", disciplina: "gas", materia: "gas", codigo: "IRG-2", nombre: "Gas \xB7 Certificado de instalaci\xF3n com\xFAn", fichero: "GAS-IRG-2.docx", version: "rev. 2", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-irg3", disciplina: "gas", materia: "gas", codigo: "IRG-3", nombre: "Gas \xB7 Certificado de instalaci\xF3n individual", fichero: "GAS-IRG-3.docx", version: "rev. 2", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         enBlanco({ id: "nav-gas-marcha", disciplina: "gas", materia: "gas", codigo: "CPM", nombre: "Gas \xB7 Certificado de puesta en marcha de aparato", fichero: "GAS-puesta-en-marcha.doc", version: "rev. 1", firma: INSTALADORA, aplica: (d) => d.hay.gas }),
         // ── Frigoríficas, PCI, presión y ascensores ──
-        enBlanco({ id: "nav-frig-registro", hoy: "2026-12-26", disciplina: "frig", materia: "frig", codigo: "Fc709152", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Registro", fichero: "FRIG-registro.doc", version: "rev. 1", firma: "Titular o representante", aplica: (d) => d.hay.frig }),
+        enBlanco({ id: "nav-frig-registro", hoy: "2026-12-31", disciplina: "frig", materia: "frig", codigo: "Fc709152", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Registro", fichero: "FRIG-registro.doc", version: "rev. 1", firma: "Titular o representante", aplica: (d) => d.hay.frig }),
         enBlanco({ id: "nav-frig-cert", hoy: "2026-12-24", disciplina: "frig", materia: "frig", codigo: "Fc709131", nombre: "Plantas e instalaciones frigor\xEDficas \xB7 Certificado de instalaci\xF3n", fichero: "FRIG-certificado-instalacion.doc", version: "rev. 6", firma: INSTALADORA, aplica: (d) => d.hay.frig }),
-        enBlanco({ id: "nav-pci-registro", hoy: "2026-12-26", disciplina: "pci-activa", materia: "pci", codigo: "Fc709163", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Registro", fichero: "PCI-registro.doc", version: "rev. 2", firma: "Titular o representante", aplica: (d) => d.hay.pciActiva }),
+        enBlanco({ id: "nav-pci-registro", hoy: "2026-12-31", disciplina: "pci-activa", materia: "pci", codigo: "Fc709163", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Registro", fichero: "PCI-registro.doc", version: "rev. 2", firma: "Titular o representante", aplica: (d) => d.hay.pciActiva }),
         enBlanco({ id: "nav-pci-cert", hoy: "2026-12-23", disciplina: "pci-activa", materia: "pci", codigo: "Fc709117", nombre: "Instalaciones de protecci\xF3n contra incendios \xB7 Certificado de instalaci\xF3n", fichero: "PCI-certificado-instalacion.xlsm", version: "rev. 12", firma: "Personal t\xE9cnico competente de la empresa instaladora", aplica: (d) => d.hay.pciActiva }),
-        enBlanco({ id: "nav-presion-solicitud", hoy: "2026-12-26", disciplina: "presion", materia: "presion", codigo: "Fc709115", nombre: "Equipos a presi\xF3n \xB7 Formulario de solicitud", fichero: "PRESION-solicitud.doc", version: "rev. 7", firma: "Titular o representante", aplica: (d) => d.hay.presion }),
-        enBlanco({ id: "nav-asc-registro", hoy: "2026-12-26", disciplina: "ascensores", materia: "ascensores", codigo: "Fc709158", nombre: "Ascensores \xB7 Registro de instalaci\xF3n", fichero: "ASC-registro.doc", version: "rev. 6", firma: "Titular o representante", aplica: (d) => d.hay.ascensores })
+        enBlanco({ id: "nav-presion-solicitud", hoy: "2026-12-31", disciplina: "presion", materia: "presion", codigo: "Fc709115", nombre: "Equipos a presi\xF3n \xB7 Formulario de solicitud", fichero: "PRESION-solicitud.doc", version: "rev. 7", firma: "Titular o representante", aplica: (d) => d.hay.presion }),
+        enBlanco({ id: "nav-asc-registro", hoy: "2026-12-31", disciplina: "ascensores", materia: "ascensores", codigo: "Fc709158", nombre: "Ascensores \xB7 Registro de instalaci\xF3n", fichero: "ASC-registro.doc", version: "rev. 6", firma: "Titular o representante", aplica: (d) => d.hay.ascensores })
       ];
       var fuentes = [
-        { id: "ccaa:nav-portal", titulo: "Instalaciones \xB7 Industria en Navarra", url: "https://www.navarra.es/es/industria/instalaciones", verificado: "2026-12-26" },
+        { id: "ccaa:nav-portal", titulo: "Instalaciones \xB7 Industria en Navarra", url: "https://www.navarra.es/es/industria/instalaciones", verificado: "2026-12-31" },
         { id: "ccaa:nav-bt", titulo: "Registro de instalaciones el\xE9ctricas de baja tensi\xF3n", url: PAG.bt, verificado: "2026-12-02" },
         { id: "ccaa:nav-rite", titulo: "Registro de instalaciones t\xE9rmicas de edificios", url: PAG.rite, verificado: "2026-12-02" }
       ];
@@ -157786,7 +158179,7 @@ ${reglas}`;
         url: PAG.oficina,
         formato: "acroform",
         archivo: null,
-        vigencia: "no descargable 26-12-2026 (la web de la Ciudad no publica este impreso; pedirlo a la Oficina T\xE9cnica de Industria)",
+        vigencia: "no descargable 31-12-2026 (la web de la Ciudad no publica este impreso; pedirlo a la Oficina T\xE9cnica de Industria)",
         secciones: []
       });
       var INSTALADORA = "Empresa instaladora";
@@ -157813,8 +158206,8 @@ ${reglas}`;
       ];
       var fuentes = [
         { id: "ccaa:mel-oficina", titulo: "Oficina T\xE9cnica de Industria \xB7 Ciudad Aut\xF3noma de Melilla", url: PAG.oficina, verificado: HOY },
-        { id: "ccaa:mel-bt", titulo: "Baja tensi\xF3n y fotovoltaica \xB7 Impresos", url: PAG.bt, verificado: "2026-12-26" },
-        { id: "ccaa:mel-rite", titulo: "Instalaciones t\xE9rmicas y frigor\xEDficas \xB7 Impresos", url: PAG.rite, verificado: "2026-12-26" }
+        { id: "ccaa:mel-bt", titulo: "Baja tensi\xF3n y fotovoltaica \xB7 Impresos", url: PAG.bt, verificado: "2026-12-31" },
+        { id: "ccaa:mel-rite", titulo: "Instalaciones t\xE9rmicas y frigor\xEDficas \xB7 Impresos", url: PAG.rite, verificado: "2026-12-31" }
       ];
       module.exports = { ccaa: "Melilla", organismo: ORGANISMO, modelos, fuentes };
     }
@@ -157913,7 +158306,7 @@ ${reglas}`;
         { id: "ccaa:ceu-bt", titulo: "Instalaciones el\xE9ctricas de baja tensi\xF3n \xB7 Sede de Ceuta", url: PAG.bt, verificado: "2026-12-20" },
         { id: "ccaa:ceu-at", titulo: "Instalaciones el\xE9ctricas de alta tensi\xF3n \xB7 Sede de Ceuta", url: PAG.at, verificado: HOY },
         { id: "ccaa:ceu-rite", titulo: "Instalaciones t\xE9rmicas en los edificios \xB7 Sede de Ceuta", url: PAG.rite, verificado: HOY },
-        { id: "ccaa:ceu-fv", titulo: "Instalaciones de autoconsumo de energ\xEDa el\xE9ctrica \xB7 Sede de Ceuta", url: PAG.fv, verificado: "2026-12-26" },
+        { id: "ccaa:ceu-fv", titulo: "Instalaciones de autoconsumo de energ\xEDa el\xE9ctrica \xB7 Sede de Ceuta", url: PAG.fv, verificado: "2026-12-30" },
         { id: "ccaa:ceu-industria", titulo: "Solicitud gen\xE9rica al Servicio de Industria y Energ\xEDa", url: PAG.industria, verificado: HOY }
       ];
       module.exports = { ccaa: "Ceuta", organismo: ORGANISMO, modelos, fuentes };
@@ -158244,7 +158637,7 @@ ${reglas}`;
           url: "https://canalempresa.gencat.cat/permalink/5b38740f-73f7-11e4-a49e-cbfd07b69f1e",
           formato: "acroform",
           archivo: "baja-tension/permalink-5b38740f-73f7-11e4-a49e-cbfd07b69f1e.pdf",
-          vigencia: "modelo anterior a abril de 2024, sustituido por ELEC-1; el enlace ya no sirve el PDF, redirige (301) a la portada de empresas de la Generalitat (verificado 04-12-2026, reconfirmado 06-12, 08-12, 10-12, 12-12, 15-12, 17-12, 20-12, 22-12, 23-12 y 24-12-2026)",
+          vigencia: "modelo anterior a abril de 2024, sustituido por ELEC-1; el enlace ya no sirve el PDF, redirige (301) a la portada de empresas de la Generalitat (verificado 04-12-2026, reconfirmado 06-12, 08-12, 10-12, 12-12, 15-12, 17-12, 20-12, 22-12, 23-12, 24-12, 29-12, 30-12 y 31-12-2026)",
           firma: "Instalador habilitado",
           veces: { corta: 0, larga: 0 },
           min: { manual: 45, app: 8 },
@@ -161444,7 +161837,7 @@ ${reglas}`;
           const proxima = a.proximaReunion ? `${fechaEs(a.proximaReunion)}${String(a.proximaReunion).length > 10 ? ` \xB7 ${String(a.proximaReunion).slice(11, 16)} h` : ""}` : "Por fijar";
           return `
     <header class="cabeceraActa">
-      <div class="marcaActa"><span class="logoCliente">${logoActa(obra)}</span><span>Vidaire Obras \xB7 Acta de reuni\xF3n</span></div>
+      <div class="marcaActa"><span class="logoCliente">${logoActa(obra)}</span><span>${escDoc((typeof __require !== "undefined" ? require_papel() : window.PAPEL).empresaPropiaDeObra(obra) || "Vidaire Obras")} \xB7 Acta de reuni\xF3n</span></div>
       <h1>Acta n\xBA ${numeroActa(a.numero)} \xB7 ${escDoc(tipo)}</h1>
       <p class="obraActa">${escDoc(obra.codigo || "")} \xB7 ${escDoc(obra.nombre || "")}${a.estado === "cerrada" ? "" : ' \xB7 <strong class="borrador">BORRADOR</strong>'}</p>
     </header>
@@ -161462,7 +161855,7 @@ ${reglas}`;
     <h2>Puntos tratados</h2>
     ${porCategoria.length ? porCategoria.map(([c, l]) => `<h3>${escDoc(c)}</h3><table class="tablaActa">${cab}<tbody>${l.map((p) => filaPunto(p, false)).join("")}</tbody></table>`).join("") : '<p class="vacioActa">Ning\xFAn punto nuevo.</p>'}
     <section class="firmasActa">
-      ${["Por el contratista", "Por la propiedad / DF", "Por los industriales"].map((f) => `<div class="firmaActa"><div class="rayaFirma"></div>${f}</div>`).join("")}
+      ${[`Por ${escDoc((typeof __require !== "undefined" ? require_papel() : window.PAPEL).nombreEmpresaDeObra(obra, "el contratista"))}`, "Por la propiedad / DF", "Por los industriales"].map((f) => `<div class="firmaActa"><div class="rayaFirma"></div>${f}</div>`).join("")}
     </section>
     <p class="pieActa">Los puntos no cerrados pasan a la siguiente acta con su n\xFAmero. \u2713 cambio ya aplicado en el proyecto \xB7 \u2192 se aplica al cerrar el acta.</p>`;
         }
@@ -161738,8 +162131,8 @@ ${reglas}`;
       var import_buffer_global10 = __toESM(require_buffer_global());
       var T2 = require_tareas();
       var P = require_pedidos2();
-      var ROLES = require_roles();
-      var { puede } = ROLES;
+      var ROLES2 = require_roles();
+      var { puede } = ROLES2;
       var llano = (v) => String(v ?? "").trim();
       var hoyIso = () => require_fecha().hoyLocal();
       var lista = (csv) => String(csv || "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -161765,7 +162158,7 @@ ${reglas}`;
         };
       }
       var ORDEN_ROL_EQUIPO = ["jefeProduccion", "encargadoObra", "operario"];
-      var SUPERIORES = { jefeProduccion: ROLES.superioresDe("jefeProduccion") };
+      var SUPERIORES = { jefeProduccion: ROLES2.superioresDe("jefeProduccion") };
       var POR_ENCIMA = "El jefe de obra est\xE1 por encima del jefe de producci\xF3n: ni a \xE9l ni a sus jefes (jefe de grupo, jefe del departamento, Director de Proyectos) se les encargan tareas desde producci\xF3n.";
       var porEncima = (sesion, rolDe) => (SUPERIORES[sesion.rol] || []).includes(rolDe);
       function equipo(db, o, sesion = {}) {
@@ -161775,7 +162168,7 @@ ${reglas}`;
           return i === -1 ? ORDEN_ROL_EQUIPO.length : i;
         };
         return db.prepare("SELECT id, nombre, rol FROM personas WHERE activo = 1").all().map((p) => {
-          const r = ROLES.rol(p.rol);
+          const r = ROLES2.rol(p.rol);
           return { ...p, rolNombre: r ? r.nombre : "", deLaObra: de.has(p.id) };
         }).filter((p) => !porEncima(sesion, p.rol)).sort((a, b) => b.deLaObra - a.deLaObra || (a.deLaObra ? peso(a) - peso(b) : 0) || a.nombre.localeCompare(b.nombre, "es"));
       }
@@ -162121,7 +162514,7 @@ ${reglas}`;
           for (const p of l) cuerpo.push(fila(p, false));
         }
         await inf.tabla(COLS, cuerpo, { vacio: "Ning\xFAn punto nuevo." });
-        await inf.firmas(["Por el contratista", "Por la propiedad / DF", "Por los industriales"], { porFila: 3 });
+        await inf.firmas([`Por ${require_papel().nombreEmpresaDeObra(obra, "el contratista")}`, "Por la propiedad / DF", "Por los industriales"], { porFila: 3 });
         inf.parrafo(
           "Los puntos no cerrados pasan a la siguiente acta con su n\xFAmero. \xABAplicado\xBB: cambio ya aplicado en el proyecto \xB7 \xABAl cerrar el acta\xBB: se aplica al cerrarla.",
           { tam: 7, color: inf.colores.suave }
@@ -165328,10 +165721,11 @@ ${avisos.join("\n")}` : ""}`,
         const J = () => typeof window !== "undefined" && window.RECLAMACIONES_JERARQUIA ? window.RECLAMACIONES_JERARQUIA : require_jerarquia();
         const HC = () => require_hilosCorreo();
         const CLAVE = "defensaCliente";
-        const NOSOTROS = "cbre";
+        const SIN_EMPRESA = "\uFFFF";
+        const nosotros = () => normal((typeof window !== "undefined" && window.PAPEL ? window.PAPEL : require_papel()).nombreEmpresaDeObra()).replace(/[^a-z0-9 ]/g, "") || SIN_EMPRESA;
         const llano = (v) => String(v ?? "").trim();
         const normal = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-        const CONTRAATAQUE = [
+        const contraataque = (NOSOTROS) => [
           [new RegExp(`\\b(due to|because of|caused by|as a result of|owing to|fault of)\\s+(your|${NOSOTROS})\\b`), "nos atribuye la causa"],
           [/\byour (delays?|lack|failure|fault|poor|slow|late)\b/, "nos culpa"],
           [new RegExp(`\\b${NOSOTROS}('s)? (delays?|fault|failure|lack|is late|is delaying|is responsible)\\b`), "nos culpa"],
@@ -165369,7 +165763,7 @@ ${avisos.join("\n")}` : ""}`,
           if (!deCliente) return nada;
           const t = normal(`${asunto}
 ${textoPropio(texto)}`);
-          const culpa = primera(CONTRAATAQUE, t);
+          const culpa = primera(contraataque(nosotros()), t);
           if (culpa) return { defensa: true, tipo: "contraataque", duda: false, revisar: false, motivo: `defensa del cliente: ${culpa}` };
           const amenaza = primera(AMENAZA, t);
           if (amenaza) return { defensa: true, tipo: "exigencia", duda: true, revisar: false, motivo: `defensa del cliente (duda: puede servir tambi\xE9n para reclamar): ${amenaza}` };
@@ -165388,7 +165782,7 @@ ${textoPropio(texto)}`);
           })) return "cliente";
           const nombre = normal(nombreCliente).trim();
           if (nombre.length >= 3 && t.includes(nombre)) return "cliente";
-          return t.includes(NOSOTROS) ? "nuestro" : "otro";
+          return t.includes(nosotros()) ? "nuestro" : "otro";
         }
         function hilosDefensa({ hechos = [], pruebas = [], dominiosCliente = [], nombreCliente = "" } = {}) {
           const defensa = hechos.filter((h) => J().esDefensaCliente(h) && h.estado !== "descartado");
@@ -169207,19 +169601,14 @@ ${offsets.find((o) => o.n === nX).off}
     "electron/pdf/xfaVista.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
-      var fs = require_fs();
-      var os = require_os();
       var path = require_path();
       var { pathToFileURL } = require_url();
       var PUNTO_A_PX = 96 / 72;
       var sesionLista = false;
       async function abrirVentana(bytes, { escala = 1 } = {}) {
         const { BrowserWindow, session } = require_electronFalso();
-        const tmp = path.join(os.tmpdir(), `vidaire-xfa-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.pdf`);
-        fs.writeFileSync(tmp, Buffer.from(bytes));
         const pdfjs = __require.resolve("pdfjs-dist/legacy/build/pdf.mjs");
         const q = new URLSearchParams({
-          pdf: tmp,
           pdfjs: pathToFileURL(pdfjs).href,
           worker: pathToFileURL(__require.resolve("pdfjs-dist/legacy/build/pdf.worker.mjs")).href,
           css: pathToFileURL(__require.resolve("pdfjs-dist/web/pdf_viewer.css")).href,
@@ -169234,21 +169623,19 @@ ${offsets.find((o) => o.n === nX).off}
           show: false,
           width: Math.round(595 * PUNTO_A_PX * escala) + 40,
           height: 1200,
-          webPreferences: { session: ses, nodeIntegration: true, contextIsolation: false, sandbox: false, backgroundThrottling: false }
+          webPreferences: { session: ses, nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false }
         });
         await win.loadURL(`${pathToFileURL(path.join("/app/electron/data", "xfaVista.html")).href}?${q}`);
         let info;
         try {
-          info = await win.webContents.executeJavaScript("(async () => { for (let i = 0; i < 100 && !window.listo; i++) await new Promise((r) => setTimeout(r, 50)); return window.listo; })()");
+          info = await win.webContents.executeJavaScript(`(async () => { for (let i = 0; i < 100 && !window.pintarXfa; i++) await new Promise((r) => setTimeout(r, 50)); return window.pintarXfa(${JSON.stringify(Buffer.from(bytes).toString("base64"))}); })()`);
         } catch (e) {
           win.destroy();
-          fs.rmSync(tmp, { force: true });
           throw new Error(`No se ha podido pintar el formulario: ${e.message}`);
         }
         await new Promise((r) => setTimeout(r, 300));
         return { win, info, limpiar: () => {
           if (!win.isDestroyed()) win.destroy();
-          fs.rmSync(tmp, { force: true });
         } };
       }
       async function aplanar(bytes) {
@@ -169894,7 +170281,7 @@ Estado: ${ESTADO}`);
       var CARPETA_MODELOS = path.join("/app/electron/data", "..", "pdf", "modelos-legalizacion");
       var URL_MODELOS_WEB = "renderer/modelos-legalizacion/";
       var EMPRESA = { nombre: "", cif: "", direccion: "", telefono: "", email: "", firmante: "" };
-      var ROLES = ["jefeObra", "jefeProduccion", "jefeGrupo", "jefeDepartamento", "jefeProyectos"];
+      var ROLES2 = ["jefeObra", "jefeProduccion", "jefeGrupo", "jefeDepartamento", "jefeProyectos"];
       function exigir(sesion, verbo = "ver") {
         const rol = sesion && sesion.rol;
         if (!rol || !roles.puede(rol, "legalizaciones", verbo)) throw new SinPermiso("legalizaciones", verbo, rol || "sin sesi\xF3n");
@@ -169902,7 +170289,7 @@ Estado: ${ESTADO}`);
       function permisos(sesion) {
         const rol = sesion && sesion.rol || null;
         const p = (v) => Boolean(rol && roles.puede(rol, "legalizaciones", v));
-        return { rol, ver: p("ver"), editar: p("editar"), exportar: p("exportar"), roles: ROLES };
+        return { rol, ver: p("ver"), editar: p("editar"), exportar: p("exportar"), roles: ROLES2 };
       }
       var t = (v) => v === null || v === void 0 ? "" : String(v).trim();
       var n = (v) => {
@@ -171196,7 +171583,7 @@ Estado: ${ESTADO}`);
         return VIGIA.comprobar({ ids, ubicaciones: [ubicacion] });
       }
       module.exports = {
-        ROLES,
+        ROLES: ROLES2,
         EMPRESA,
         exigir,
         permisos,
@@ -172427,7 +172814,10 @@ Estado: ${ESTADO}`);
         );
         inf.banda("Coste extra y repercusi\xF3n");
         caja(40);
-        await inf.firmas([{ rotulo: "Encargado", nombre: "Nombre, firma y fecha" }, { rotulo: "Jefe de obra", nombre: "Nombre, firma y fecha" }], { porFila: 2 });
+        await inf.firmas([{ rotulo: "Encargado", nombre: "Nombre, firma y fecha" }, { rotulo: `Jefe de obra${(() => {
+          const e = require_papel().nombreEmpresaDeObra(obra);
+          return e ? ` (${e})` : "";
+        })()}`, nombre: "Nombre, firma y fecha" }], { porFila: 2 });
         return inf.cerrar();
       }
       module.exports = { documentoPdf, modeloPdf, momentoEs };
@@ -174008,7 +174398,7 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
       function modeloDocumento(repo, sesion, obraId, { ejemplo = false } = {}) {
         if (!puede(sesion.rol, "commissioning", "ver") && !puede(sesion.rol, "incidencias", "ver")) return { error: "Tu rol no ve este documento." };
         const o = obraId ? repo.leer("obras", sesion, obraId) : null;
-        const args = { ejemplo, obra: o ? { codigo: o.codigo, nombre: o.nombre } : {}, hoy: hoy() };
+        const args = { ejemplo, obra: o ? { id: o.id, codigo: o.codigo, nombre: o.nombre } : {}, hoy: hoy() };
         const html = DOC.modelo(args);
         return { html, nombreArchivo: `${DOC.nombreArchivo(ejemplo)}.pdf`, pdf: () => require_documentoPdf().modeloPdf(args) };
       }
@@ -174401,7 +174791,7 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
           vacia();
           if (p.criterio) filas.push([p.criterio]);
           vacia();
-          filas.push(["JEFE DE OBRA", "", "", "DIRECCI\xD3N FACULTATIVA"]);
+          filas.push([`JEFE DE OBRA${(typeof __require !== "undefined" ? require_papel() : window.PAPEL).deEmpresaDeObra(opciones.obra)}`, "", "", "DIRECCI\xD3N FACULTATIVA"]);
           filas.push(["Nombre, firma y fecha", "", "", "Nombre, firma y fecha"]);
           return [{ nombre: String(p.nombre || p.codigo || "Modelo").slice(0, 31), filas, anchos: [44, 12, 18, 22, 14, 18, 14, 12] }];
         }
@@ -183221,7 +183611,7 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
           const v = limpio(datos[campo]);
           if (v !== void 0) cambios[campo] = v;
         }
-        const tocaTolerancias = ["tolTotal", "tolBoca", "psRefrigerante", "caidaAdmisible", "estanqMinimoBar"].some((c) => datos[c] !== void 0);
+        const tocaTolerancias = ["tolTotal", "tolBoca", "psRefrigerante", "caidaAdmisible", "estanqMinimoBar", "tolMedidasParte"].some((c) => datos[c] !== void 0);
         if (tocaTolerancias) {
           const obra = obraVisible(repo, sesion, obraId);
           if (!require_jefesObra().esJefeDeObra(obra, sesion.personaId)) {
@@ -183238,6 +183628,16 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
           const n = Number(t);
           if (!Number.isFinite(n) || n <= 0 || n >= 100) return { ok: false, error: `\xAB${datos[campo]}\xBB no es una tolerancia v\xE1lida (en %, entre 0 y 100).` };
           cambios[campo] = n >= 1 ? n / 100 : n;
+        }
+        if (datos.tolMedidasParte !== void 0) {
+          const MPP = require_medidasPorParte();
+          const entrada = datos.tolMedidasParte && typeof datos.tolMedidasParte === "object" ? datos.tolMedidasParte : {};
+          for (const [k, v] of Object.entries(entrada)) {
+            if (String(v ?? "").trim() === "") continue;
+            if (!(k in MPP.normalizarTolerancias({ [k]: v }))) return { ok: false, error: `\xAB${v}\xBB no es una tolerancia v\xE1lida para ${(MPP.MAGNITUDES[k] || { nombre: k }).nombre.toLowerCase()}.` };
+          }
+          const t = MPP.normalizarTolerancias(entrada);
+          cambios.tolMedidasParte = Object.keys(t).length ? JSON.stringify(t) : null;
         }
         for (const campo of ["psRefrigerante", "caidaAdmisible", "estanqMinimoBar"]) {
           if (datos[campo] === void 0) continue;
@@ -185628,7 +186028,7 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
         } catch (e) {
           return { ok: false, error: e.message };
         }
-        if (d.enlace) return { ok: true, enlace: d.enlace, nombre: d.nombre };
+        if (d.enlace) return REG.enlaceValido(d.enlace) ? { ok: true, enlace: d.enlace, nombre: d.nombre } : { ok: false, error: "El enlace de este documento no es una direcci\xF3n https." };
         const r = await NUBE.asegurarArchivo(repo, sesion, d.id, conexion === void 0 ? { carpetaApp } : { carpetaApp, conexion });
         return r.ok ? { ...r, nombre: d.nombre, soloDescarga: Boolean(d.soloDescarga), mime: d.mime } : r;
       }
@@ -188226,7 +188626,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
       var import_buffer_global10 = __toESM(require_buffer_global());
       var AUD = require_auditoria2();
       var TD = require_trazaDirecta();
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var EXPORTAR = /(pdf|excel|xlsx|csv|bc3|export|descarg|imprim|entregable)/i;
       var DECIDIR = /[:/](aprobar|rechazar|firmar|adjudicar|validar|devolver|cerrar|reabrir|confirmar|decidir|cambiarEstado|anular|desadjudicar)/i;
       var VER_DINERO = /* @__PURE__ */ new Set([
@@ -188352,7 +188752,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
             if (r === null || r === void 0 || r === false) return;
             AUD.registrarAccion(db, ses, { accion: "exportar", modulo: canal, detalle: resumenArgs(args), obraId });
           } else if (VER_DINERO.has(canal)) {
-            if (!sesion.personaId || ROLES.campoVetado(sesion.rol, "precioCoste")) return;
+            if (!sesion.personaId || ROLES2.campoVetado(sesion.rol, "precioCoste")) return;
             const k = `${sesion.personaId}|${canal}|${resumenArgs(args)}`;
             const ahora = Date.now();
             if (vistos.get(k) > ahora - VENTANA_DINERO) return;
@@ -191439,6 +191839,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
       var import_buffer_global10 = __toESM(require_buffer_global());
       var { PDFDocument, StandardFonts, rgb, degrees, LineCapStyle } = require_cjs();
       var { crearLimpiador } = require_informePdf();
+      var { diaDeSello } = require_fecha();
       var A4 = [595.28, 841.89];
       var MARGEN = 28.8;
       var PX = 0.75;
@@ -191798,7 +192199,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
         }
       }
       function pieFirma(f) {
-        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f.fecha || ""));
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(diaDeSello(f.fecha));
         return [f.nombre, f.cargo || null, m ? `${m[3]}/${m[2]}/${m[1]}${f.fechaEsDeFirma ? " (fecha de la firma)" : ""}` : null].filter(Boolean).join(" \xB7 ");
       }
       module.exports = { hojaExcelPdf, leerEstilo, aTexto };
@@ -191813,6 +192214,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
       var { PDFDocument, StandardFonts, rgb } = require_cjs();
       var { partir, crearLimpiador } = require_informePdf();
       var { TOKENS } = require_estilosApp();
+      var { diaDeSello } = require_fecha();
       var A4 = [595.28, 841.89];
       var MM = 72 / 25.4;
       var LADO = 14 * MM;
@@ -192280,7 +192682,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
             const img = c.hijos.find((h) => h.tag === "img");
             const uri = img && /src="data:image\/png;base64,([A-Za-z0-9+/=]+)"/.exec(img.atr);
             const titulo2 = f && f.rol === "cliente" && f.cargo ? String(f.rotulo || f.cargo) : rotulo;
-            const abajo = f ? [estilo(8.5, { negrita: true, t: f.nombre || "" }), { salto: true }, estilo(7.5, { color: COLOR.tenue, t: [f.cargo || null, diaEs(f.fecha) ? `${diaEs(f.fecha)}${f.fechaEsDeFirma ? " (fecha de la firma)" : ""}` : null].filter(Boolean).join(" \xB7 ") })] : c.hijos.filter((h) => h.tag && !h.clases.includes("rol")).flatMap((h) => trozos(h, estilo(h.clases.includes("firmante") ? 8.5 : h.clases.includes("fechaFirma") ? 7.5 : 7)));
+            const abajo = f ? [estilo(8.5, { negrita: true, t: f.nombre || "" }), { salto: true }, estilo(7.5, { color: COLOR.tenue, t: [f.cargo || null, diaEs(diaDeSello(f.fecha)) ? `${diaEs(diaDeSello(f.fecha))}${f.fechaEsDeFirma ? " (fecha de la firma)" : ""}` : null].filter(Boolean).join(" \xB7 ") })] : c.hijos.filter((h) => h.tag && !h.clases.includes("rol")).flatMap((h) => trozos(h, estilo(h.clases.includes("firmante") ? 8.5 : h.clases.includes("fechaFirma") ? 7.5 : 7)));
             hechas.push({
               lr: lineasDe(mayus([estilo(7, { negrita: true, color: colorMarca, t: titulo2 })]), dentro),
               la: lineasDe(abajo, dentro),
@@ -194005,6 +194407,189 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
         };
       }
       module.exports = { crearRutasFichas, PERMISOS_FICHAS };
+    }
+  });
+
+  // electron/data/medidasPorParte.js
+  var require_medidasPorParte2 = __commonJS({
+    "electron/data/medidasPorParte.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var MP = require_medidasPorParte();
+      var { puede } = require_roles();
+      var { hoyLocal } = require_fecha();
+      var leerJson = (t, d) => {
+        try {
+          return t ? JSON.parse(t) : d;
+        } catch {
+          return d;
+        }
+      };
+      function nombreDe(repo, sesion) {
+        try {
+          return sesion.personaId && (repo.db.prepare("SELECT nombre FROM personas WHERE id = ?").get(sesion.personaId) || {}).nombre || "";
+        } catch {
+          return "";
+        }
+      }
+      function medicionesDe(repo, sesion, equipoId) {
+        return repo.listar("medidasParte", sesion, { condicion: "equipoId = ?", params: [equipoId], orden: "fecha, creadoEn" }).map((f) => ({ ...f, valores: leerJson(f.valores, []) }));
+      }
+      function puntosDe(repo, sesion, codigo) {
+        const fila = repo.listar("plantillasPM", sesion, { condicion: "codigo = ?", params: [codigo], orden: "version DESC", limite: 1 })[0];
+        const pl = fila ? leerJson(fila.definicion, null) : null;
+        if (!pl) return [];
+        return (pl.secciones || []).filter((s) => s.tipo === "parametros" || s.tipo === "prueba").flatMap((s) => s.puntos || []);
+      }
+      function automaticasDe(repo, sesion, equipoId, guardadas) {
+        let fichas = [];
+        let hoja = null;
+        try {
+          fichas = repo.listar("fichasPM", sesion, { condicion: "equipoId = ?", params: [equipoId] }).map((f) => ({ ...f, datos: leerJson(f.datos, {}) }));
+        } catch {
+          fichas = [];
+        }
+        try {
+          const h = repo.listar("hojasBalanceo", sesion, { condicion: "equipoId = ?", params: [equipoId], limite: 1 })[0];
+          hoja = h ? { ...h, datos: leerJson(h.datos, {}) } : null;
+        } catch {
+          hoja = null;
+        }
+        return MP.tomasDeHojas({ equipoId, fichas, hojaBalanceo: hoja, puntosDe: (codigo) => puntosDe(repo, sesion, codigo), guardadas });
+      }
+      function toleranciasDe(repo, sesion, obraId) {
+        const perfil = globalThis.PERFIL_EDICION && globalThis.PERFIL_EDICION.commissioning && globalThis.PERFIL_EDICION.commissioning.toleranciasMedidas || null;
+        let cfg = null;
+        try {
+          cfg = repo.listar("configCommissioning", sesion, { condicion: "obraId = ?", params: [obraId], limite: 1 })[0] || null;
+        } catch {
+          cfg = null;
+        }
+        return MP.toleranciasDeObra({ perfil, obra: leerJson(cfg && cfg.tolMedidasParte, null) });
+      }
+      var puedeApuntarParte = (rol, parte) => puede(rol, "commissioning", "editar") || MP.parteQueFirma(rol) === parte;
+      function contraste(repo, sesion, equipoId, { entre = null, tolerancias = null } = {}) {
+        const equipo = repo.leer("equiposObra", sesion, equipoId);
+        if (!equipo) return { ok: false, error: "No se encuentra el equipo." };
+        const guardadas = medicionesDe(repo, sesion, equipoId);
+        const mediciones = [...guardadas, ...automaticasDe(repo, sesion, equipoId, guardadas)];
+        const tol = toleranciasDe(repo, sesion, equipo.obraId);
+        const valen = tolerancias ? { ...tol.valores, ...MP.normalizarTolerancias(tolerancias) } : tol.valores;
+        const c = MP.contrastar(mediciones, { tolerancias: valen, entre });
+        const ya = new Set(c.campos.map((x) => x.campo.toLowerCase()));
+        const parteFirma = MP.parteQueFirma(sesion.rol);
+        return {
+          ok: true,
+          equipo: { id: equipo.id, tag: equipo.tag || "", obraId: equipo.obraId },
+          contraste: c,
+          mediciones,
+          tolerancias: valen,
+          fuenteTolerancias: tol.fuente,
+          magnitudes: MP.MAGNITUDES,
+          sugeridos: [
+            ...c.campos.filter((x) => !/^Boca /.test(x.campo)).map((x) => ({ campo: x.campo, magnitud: x.magnitud, unidad: x.unidad })),
+            ...MP.camposSugeridos(equipo).filter((x) => !ya.has(x.campo.toLowerCase()))
+          ],
+          parteSugerida: parteFirma || MP.parteDeRol(sesion.rol),
+          puedeApuntar: puede(sesion.rol, "commissioning", "editar") || Boolean(parteFirma),
+          /* Quien edita el commissioning apunta cualquier parte; el resto, solo la suya. */
+          puedeEditarTodo: puede(sesion.rol, "commissioning", "editar"),
+          parteFirma
+        };
+      }
+      function firmaDeSesion(repo, sesion, toma) {
+        return MP.firmar(toma, { personaId: sesion.personaId || null, nombre: nombreDe(repo, sesion) || sesion.nombre || "", rol: sesion.rol, fecha: hoyLocal() });
+      }
+      function apuntar(repo, sesion, equipoId, datos = {}) {
+        const equipo = repo.leer("equiposObra", sesion, equipoId);
+        if (!equipo) return { ok: false, error: "No se encuentra el equipo." };
+        if (!puede(sesion.rol, "commissioning", "editar") && !MP.parteQueFirma(sesion.rol)) return { ok: false, error: "Tu rol puede ver el commissioning de esta obra, pero no apuntar medidas." };
+        const n = MP.normalizar({ ...datos, equipoId, autorId: sesion.personaId || null, autorNombre: nombreDe(repo, sesion) });
+        if (!n.ok) return n;
+        const m = n.medicion;
+        if (!puedeApuntarParte(sesion.rol, m.parte)) return { ok: false, error: `Tu rol apunta las medidas de ${MP.PARTE[MP.parteQueFirma(sesion.rol)].nombre}, no las de ${MP.PARTE[m.parte].nombre}.` };
+        let firma = {};
+        if (datos.firmar) {
+          const f = firmaDeSesion(repo, sesion, m);
+          if (!f.ok) return f;
+          firma = f.firma;
+        }
+        const id = repo.crear("medidasParte", sesion, {
+          obraId: equipo.obraId,
+          equipoId,
+          parte: m.parte,
+          fecha: m.fecha,
+          medidoPor: m.medidoPor || null,
+          autorId: m.autorId,
+          autorNombre: m.autorNombre || null,
+          valores: JSON.stringify(m.valores),
+          notas: m.notas || null,
+          ...firma
+        });
+        return { ok: true, id, ...contraste(repo, sesion, equipoId) };
+      }
+      function firmar(repo, sesion, equipoId, medicionId) {
+        const equipo = repo.leer("equiposObra", sesion, equipoId);
+        if (!equipo) return { ok: false, error: "No se encuentra el equipo." };
+        const id = String(medicionId || "");
+        if (id.startsWith("hoja:")) {
+          const guardadas = medicionesDe(repo, sesion, equipoId);
+          const t = automaticasDe(repo, sesion, equipoId, guardadas).find((x) => x.id === id);
+          if (!t) return { ok: false, error: "Esa hoja ya no da esa toma (ha cambiado o ya est\xE1 firmada): vuelve a abrir el contraste." };
+          const f2 = firmaDeSesion(repo, sesion, t);
+          if (!f2.ok) return f2;
+          repo.crear("medidasParte", sesion, {
+            obraId: equipo.obraId,
+            equipoId,
+            parte: t.parte,
+            fecha: t.fecha,
+            medidoPor: t.medidoPor || null,
+            autorId: null,
+            autorNombre: null,
+            valores: JSON.stringify(t.valores),
+            notas: null,
+            origen: t.origen,
+            ...f2.firma
+          });
+          return { ok: true, ...contraste(repo, sesion, equipoId) };
+        }
+        const fila = repo.leer("medidasParte", sesion, id);
+        if (!fila || fila.equipoId !== equipoId) return { ok: false, error: "No se encuentra esa toma." };
+        const f = firmaDeSesion(repo, sesion, fila);
+        if (!f.ok) return f;
+        repo.modificar("medidasParte", sesion, fila.id, f.firma);
+        return { ok: true, ...contraste(repo, sesion, equipoId) };
+      }
+      module.exports = { contraste, apuntar, firmar, medicionesDe, toleranciasDe, puntosDe };
+    }
+  });
+
+  // electron/movil/rutasMedidasParte.js
+  var require_rutasMedidasParte = __commonJS({
+    "electron/movil/rutasMedidasParte.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var MD = require_medidasPorParte2();
+      var llano = (v) => (v == null ? "" : String(v)).trim();
+      var PERMISOS_MEDIDAS_PARTE = {
+        "GET api/medidas-parte": [["commissioning", "ver"]],
+        "POST api/medidas-parte": [["commissioning", "ver"]],
+        "POST api/medidas-parte/firmar": [["commissioning", "ver"]]
+      };
+      function crearRutasMedidasParte({ repo }) {
+        return {
+          "GET api/medidas-parte": ({ ses, query }) => MD.contraste(repo, ses, llano(query.equipo)),
+          "POST api/medidas-parte": ({ ses, json }) => {
+            const b = json() || {};
+            return MD.apuntar(repo, ses, llano(b.equipoId), b);
+          },
+          "POST api/medidas-parte/firmar": ({ ses, json }) => {
+            const b = json() || {};
+            return MD.firmar(repo, ses, llano(b.equipoId), llano(b.medicionId));
+          }
+        };
+      }
+      module.exports = { crearRutasMedidasParte, PERMISOS_MEDIDAS_PARTE };
     }
   });
 
@@ -196876,6 +197461,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
       var F = require_fichas();
       var { puede } = require_roles();
       var { crearRutasFichas, PERMISOS_FICHAS } = require_rutasFichas();
+      var { crearRutasMedidasParte, PERMISOS_MEDIDAS_PARTE } = require_rutasMedidasParte();
       var { crearRutasPlanoEquipos, PERMISOS_PLANO_EQUIPOS } = require_rutasPlanoEquipos();
       var { crearRutasBocaManual, PERMISOS_BOCA_MANUAL } = require_rutasBocaManual();
       var BMAK = require_bocaManual();
@@ -196947,6 +197533,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
         "GET api/bloc/foto": [["notas", "ver"]],
         /* Las fichas de commissioning y los informes en PDF (rutasFichas.js). */
         ...PERMISOS_FICHAS,
+        ...PERMISOS_MEDIDAS_PARTE,
         /* El plano de equipos por plantas con sus colores (rutasPlanoEquipos.js, 28-oct). */
         ...PERMISOS_PLANO_EQUIPOS,
         /* Las bocas añadidas a mano en obra (rutasBocaManual.js, 30-oct). */
@@ -198298,6 +198885,7 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
           "POST api/bloc/borrar": blocBorrar,
           "GET api/bloc/foto": blocFoto,
           ...crearRutasFichas({ repo, carpeta, fotosPedidas, soltar }),
+          ...crearRutasMedidasParte({ repo }),
           ...crearRutasPlanoEquipos({ repo, carpeta, fotosPedidas, soltar }),
           ...crearRutasPosicionPlano({ repo }),
           ...crearRutasBocaManual({ repo, equipo, balanceoLigero })
@@ -205993,9 +206581,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/utils.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/utils.js
   var require_utils4 = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/utils.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/utils.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -206106,9 +206694,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/const.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/const.js
   var require_const = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/const.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/const.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -206305,9 +206893,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/safer-buffer/safer.js
+  // ../Vidaire_Obras/node_modules/safer-buffer/safer.js
   var require_safer = __commonJS({
-    "node_modules/safer-buffer/safer.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/safer-buffer/safer.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var buffer = require_buffer();
@@ -206374,9 +206962,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/lib/bom-handling.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/lib/bom-handling.js
   var require_bom_handling = __commonJS({
-    "node_modules/iconv-lite/lib/bom-handling.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/lib/bom-handling.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var BOMChar = "\uFEFF";
@@ -206419,9 +207007,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/safe-buffer/index.js
+  // ../Vidaire_Obras/node_modules/safe-buffer/index.js
   var require_safe_buffer = __commonJS({
-    "node_modules/safe-buffer/index.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/safe-buffer/index.js"(exports, module) {
       var import_buffer_global10 = __toESM(require_buffer_global());
       var buffer = require_buffer();
       var Buffer2 = buffer.Buffer;
@@ -206478,9 +207066,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/string_decoder/lib/string_decoder.js
+  // ../Vidaire_Obras/node_modules/string_decoder/lib/string_decoder.js
   var require_string_decoder = __commonJS({
-    "node_modules/string_decoder/lib/string_decoder.js"(exports) {
+    "../Vidaire_Obras/node_modules/string_decoder/lib/string_decoder.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safe_buffer().Buffer;
@@ -206717,9 +207305,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/internal.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/internal.js
   var require_internal = __commonJS({
-    "node_modules/iconv-lite/encodings/internal.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/internal.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -206870,9 +207458,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/utf32.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/utf32.js
   var require_utf32 = __commonJS({
-    "node_modules/iconv-lite/encodings/utf32.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/utf32.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -207090,9 +207678,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/utf16.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/utf16.js
   var require_utf16 = __commonJS({
-    "node_modules/iconv-lite/encodings/utf16.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/utf16.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -207225,9 +207813,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/utf7.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/utf7.js
   var require_utf7 = __commonJS({
-    "node_modules/iconv-lite/encodings/utf7.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/utf7.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -207427,9 +208015,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/sbcs-codec.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-codec.js
   var require_sbcs_codec = __commonJS({
-    "node_modules/iconv-lite/encodings/sbcs-codec.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-codec.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -207484,9 +208072,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/sbcs-data.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-data.js
   var require_sbcs_data = __commonJS({
-    "node_modules/iconv-lite/encodings/sbcs-data.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-data.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       module.exports = {
@@ -207638,9 +208226,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/sbcs-data-generated.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-data-generated.js
   var require_sbcs_data_generated = __commonJS({
-    "node_modules/iconv-lite/encodings/sbcs-data-generated.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/sbcs-data-generated.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       module.exports = {
@@ -208094,9 +208682,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/dbcs-codec.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/dbcs-codec.js
   var require_dbcs_codec = __commonJS({
-    "node_modules/iconv-lite/encodings/dbcs-codec.js"(exports) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/dbcs-codec.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -208512,9 +209100,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/shiftjis.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/shiftjis.json
   var require_shiftjis = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/shiftjis.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/shiftjis.json"(exports, module) {
       module.exports = [
         ["0", "\0", 128],
         ["a1", "\uFF61", 62],
@@ -208643,9 +209231,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/eucjp.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/eucjp.json
   var require_eucjp = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/eucjp.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/eucjp.json"(exports, module) {
       module.exports = [
         ["0", "\0", 127],
         ["8ea1", "\uFF61", 62],
@@ -208831,9 +209419,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/cp936.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp936.json
   var require_cp936 = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/cp936.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp936.json"(exports, module) {
       module.exports = [
         ["0", "\0", 127, "\u20AC"],
         ["8140", "\u4E02\u4E04\u4E05\u4E06\u4E0F\u4E12\u4E17\u4E1F\u4E20\u4E21\u4E23\u4E26\u4E29\u4E2E\u4E2F\u4E31\u4E33\u4E35\u4E37\u4E3C\u4E40\u4E41\u4E42\u4E44\u4E46\u4E4A\u4E51\u4E55\u4E57\u4E5A\u4E5B\u4E62\u4E63\u4E64\u4E65\u4E67\u4E68\u4E6A", 5, "\u4E72\u4E74", 9, "\u4E7F", 6, "\u4E87\u4E8A"],
@@ -209101,9 +209689,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/gbk-added.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/gbk-added.json
   var require_gbk_added = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/gbk-added.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/gbk-added.json"(exports, module) {
       module.exports = [
         ["a140", "\uE4C6", 62],
         ["a180", "\uE505", 32],
@@ -209163,16 +209751,16 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/gb18030-ranges.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/gb18030-ranges.json
   var require_gb18030_ranges = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/gb18030-ranges.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/gb18030-ranges.json"(exports, module) {
       module.exports = { uChars: [128, 165, 169, 178, 184, 216, 226, 235, 238, 244, 248, 251, 253, 258, 276, 284, 300, 325, 329, 334, 364, 463, 465, 467, 469, 471, 473, 475, 477, 506, 594, 610, 712, 716, 730, 930, 938, 962, 970, 1026, 1104, 1106, 8209, 8215, 8218, 8222, 8231, 8241, 8244, 8246, 8252, 8365, 8452, 8454, 8458, 8471, 8482, 8556, 8570, 8596, 8602, 8713, 8720, 8722, 8726, 8731, 8737, 8740, 8742, 8748, 8751, 8760, 8766, 8777, 8781, 8787, 8802, 8808, 8816, 8854, 8858, 8870, 8896, 8979, 9322, 9372, 9548, 9588, 9616, 9622, 9634, 9652, 9662, 9672, 9676, 9680, 9702, 9735, 9738, 9793, 9795, 11906, 11909, 11913, 11917, 11928, 11944, 11947, 11951, 11956, 11960, 11964, 11979, 12284, 12292, 12312, 12319, 12330, 12351, 12436, 12447, 12535, 12543, 12586, 12842, 12850, 12964, 13200, 13215, 13218, 13253, 13263, 13267, 13270, 13384, 13428, 13727, 13839, 13851, 14617, 14703, 14801, 14816, 14964, 15183, 15471, 15585, 16471, 16736, 17208, 17325, 17330, 17374, 17623, 17997, 18018, 18212, 18218, 18301, 18318, 18760, 18811, 18814, 18820, 18823, 18844, 18848, 18872, 19576, 19620, 19738, 19887, 40870, 59244, 59336, 59367, 59413, 59417, 59423, 59431, 59437, 59443, 59452, 59460, 59478, 59493, 63789, 63866, 63894, 63976, 63986, 64016, 64018, 64021, 64025, 64034, 64037, 64042, 65074, 65093, 65107, 65112, 65127, 65132, 65375, 65510, 65536], gbChars: [0, 36, 38, 45, 50, 81, 89, 95, 96, 100, 103, 104, 105, 109, 126, 133, 148, 172, 175, 179, 208, 306, 307, 308, 309, 310, 311, 312, 313, 341, 428, 443, 544, 545, 558, 741, 742, 749, 750, 805, 819, 820, 7922, 7924, 7925, 7927, 7934, 7943, 7944, 7945, 7950, 8062, 8148, 8149, 8152, 8164, 8174, 8236, 8240, 8262, 8264, 8374, 8380, 8381, 8384, 8388, 8390, 8392, 8393, 8394, 8396, 8401, 8406, 8416, 8419, 8424, 8437, 8439, 8445, 8482, 8485, 8496, 8521, 8603, 8936, 8946, 9046, 9050, 9063, 9066, 9076, 9092, 9100, 9108, 9111, 9113, 9131, 9162, 9164, 9218, 9219, 11329, 11331, 11334, 11336, 11346, 11361, 11363, 11366, 11370, 11372, 11375, 11389, 11682, 11686, 11687, 11692, 11694, 11714, 11716, 11723, 11725, 11730, 11736, 11982, 11989, 12102, 12336, 12348, 12350, 12384, 12393, 12395, 12397, 12510, 12553, 12851, 12962, 12973, 13738, 13823, 13919, 13933, 14080, 14298, 14585, 14698, 15583, 15847, 16318, 16434, 16438, 16481, 16729, 17102, 17122, 17315, 17320, 17402, 17418, 17859, 17909, 17911, 17915, 17916, 17936, 17939, 17961, 18664, 18703, 18814, 18962, 19043, 33469, 33470, 33471, 33484, 33485, 33490, 33497, 33501, 33505, 33513, 33520, 33536, 33550, 37845, 37921, 37948, 38029, 38038, 38064, 38065, 38066, 38069, 38075, 38076, 38078, 39108, 39109, 39113, 39114, 39115, 39116, 39265, 39394, 189e3] };
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/cp949.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp949.json
   var require_cp949 = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/cp949.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp949.json"(exports, module) {
       module.exports = [
         ["0", "\0", 127],
         ["8141", "\uAC02\uAC03\uAC05\uAC06\uAC0B", 4, "\uAC18\uAC1E\uAC1F\uAC21\uAC22\uAC23\uAC25", 6, "\uAC2E\uAC32\uAC33\uAC34"],
@@ -209449,9 +210037,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/cp950.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp950.json
   var require_cp950 = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/cp950.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/cp950.json"(exports, module) {
       module.exports = [
         ["0", "\0", 127],
         ["a140", "\u3000\uFF0C\u3001\u3002\uFF0E\u2027\uFF1B\uFF1A\uFF1F\uFF01\uFE30\u2026\u2025\uFE50\uFE51\uFE52\xB7\uFE54\uFE55\uFE56\uFE57\uFF5C\u2013\uFE31\u2014\uFE33\u2574\uFE34\uFE4F\uFF08\uFF09\uFE35\uFE36\uFF5B\uFF5D\uFE37\uFE38\u3014\u3015\uFE39\uFE3A\u3010\u3011\uFE3B\uFE3C\u300A\u300B\uFE3D\uFE3E\u3008\u3009\uFE3F\uFE40\u300C\u300D\uFE41\uFE42\u300E\u300F\uFE43\uFE44\uFE59\uFE5A"],
@@ -209632,9 +210220,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/tables/big5-added.json
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/big5-added.json
   var require_big5_added = __commonJS({
-    "node_modules/iconv-lite/encodings/tables/big5-added.json"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/tables/big5-added.json"(exports, module) {
       module.exports = [
         ["8740", "\u43F0\u4C32\u4603\u45A6\u4578\u{27267}\u4D77\u45B3\u{27CB1}\u4CE2\u{27CC5}\u3B95\u4736\u4744\u4C47\u4C40\u{242BF}\u{23617}\u{27352}\u{26E8B}\u{270D2}\u4C57\u{2A351}\u474F\u45DA\u4C85\u{27C6C}\u4D07\u4AA4\u46A1\u{26B23}\u7225\u{25A54}\u{21A63}\u{23E06}\u{23F61}\u664D\u56FB"],
         ["8767", "\u7D95\u591D\u{28BB9}\u3DF4\u9734\u{27BEF}\u5BDB\u{21D5E}\u5AA4\u3625\u{29EB0}\u5AD1\u5BB7\u5CFC\u676E\u8593\u{29945}\u7461\u749D\u3875\u{21D53}\u{2369E}\u{26021}\u3EEC"],
@@ -209760,9 +210348,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/dbcs-data.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/dbcs-data.js
   var require_dbcs_data = __commonJS({
-    "node_modules/iconv-lite/encodings/dbcs-data.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/dbcs-data.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       module.exports = {
@@ -210008,9 +210596,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/encodings/index.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/encodings/index.js
   var require_encodings = __commonJS({
-    "node_modules/iconv-lite/encodings/index.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/encodings/index.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var modules = [
@@ -210036,9 +210624,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/lib/streams.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/lib/streams.js
   var require_streams = __commonJS({
-    "node_modules/iconv-lite/lib/streams.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/lib/streams.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -210132,9 +210720,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/iconv-lite/lib/index.js
+  // ../Vidaire_Obras/node_modules/iconv-lite/lib/index.js
   var require_lib2 = __commonJS({
-    "node_modules/iconv-lite/lib/index.js"(exports, module) {
+    "../Vidaire_Obras/node_modules/iconv-lite/lib/index.js"(exports, module) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var Buffer2 = require_safer().Buffer;
@@ -210253,9 +210841,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/DataStream.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/DataStream.js
   var require_DataStream = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/DataStream.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/DataStream.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -211263,9 +211851,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/Reader.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/Reader.js
   var require_Reader = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/Reader.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/Reader.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -211623,9 +212211,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/Burner.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/Burner.js
   var require_Burner = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/Burner.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/Burner.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -211885,9 +212473,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/EntryStreamParser.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/EntryStreamParser.js
   var require_EntryStreamParser = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/EntryStreamParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/EntryStreamParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -211915,9 +212503,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/VerbStreamParser.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/VerbStreamParser.js
   var require_VerbStreamParser = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/VerbStreamParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/VerbStreamParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -211969,9 +212557,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/TZDEFINITIONParser.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/TZDEFINITIONParser.js
   var require_TZDEFINITIONParser = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/TZDEFINITIONParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/TZDEFINITIONParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -212040,9 +212628,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/TZREGParser.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/TZREGParser.js
   var require_TZREGParser = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/TZREGParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/TZREGParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -212072,9 +212660,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/AppointmentRecurParser.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/AppointmentRecurParser.js
   var require_AppointmentRecurParser = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/AppointmentRecurParser.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/AppointmentRecurParser.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -212319,9 +212907,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/MsgReader.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/MsgReader.js
   var require_MsgReader = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/MsgReader.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/MsgReader.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __importDefault2 = exports && exports.__importDefault || function(mod) {
@@ -212763,9 +213351,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/msgreader/lib/index.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/index.js
   var require_lib3 = __commonJS({
-    "node_modules/@kenjiuno/msgreader/lib/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/msgreader/lib/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var __createBinding2 = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
@@ -212794,9 +213382,9 @@ ${t.motivo}` : ""}${t.respuesta[0] ? `
     }
   });
 
-  // node_modules/@kenjiuno/decompressrtf/lib/index.js
+  // ../Vidaire_Obras/node_modules/@kenjiuno/decompressrtf/lib/index.js
   var require_lib4 = __commonJS({
-    "node_modules/@kenjiuno/decompressrtf/lib/index.js"(exports) {
+    "../Vidaire_Obras/node_modules/@kenjiuno/decompressrtf/lib/index.js"(exports) {
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       Object.defineProperty(exports, "__esModule", { value: true });
@@ -218695,22 +219283,22 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
         if (typeof module !== "undefined" && module.exports) module.exports = API;
         if (typeof window !== "undefined") window.IarvisContexto = API;
       })(typeof globalThis !== "undefined" ? globalThis : exports, (raiz) => {
-        const ROLES = typeof __require === "function" && typeof module !== "undefined" ? require_roles() : raiz.ROLES;
+        const ROLES2 = typeof __require === "function" && typeof module !== "undefined" ? require_roles() : raiz.ROLES;
         const PALABRAS_DINERO = /* @__PURE__ */ new Set(["precio", "precios", "coste", "costes", "costo", "importe", "importes", "margen", "beneficio", "tarifa", "tarifas", "baja", "euro", "euros", "eur", "venta", "ventas", "coef", "coefk", "presupuesto", "pec", "pem", "iva", "cobro", "pago", "pagos", "factura", "facturado", "total", "dinero", "objetivo", "cashflow", "tesoreria", "caja", "cobros", "sueldo", "sueldos", "salario", "salarios", "nomina", "nominas", "facturacion", "rentabilidad", "ingresos", "gastos"]);
         const esCampoDinero = (k) => String(k).replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s_\-.]+/).some((p) => PALABRAS_DINERO.has(p.toLowerCase()));
         const TEXTO_DINERO = /(?:€|EUR)\s?-?\d[\d.,]*(?:\s?(?:M|k|mil|millones))?|-?\d[\d.,]*\s?(?:M|k|mil|millones)?\s?(?:€|EUR|euros?)(?![A-Za-z])/gi;
         const OCULTO = "[oculto para tu rol]";
         const MAX_BYTES = 4e3;
         function rolSinDinero(rol) {
-          if (!ROLES || !ROLES.ROLES) return true;
-          const r = ROLES.ROLES.find((x) => x.id === rol);
+          if (!ROLES2 || !ROLES2.ROLES) return true;
+          const r = ROLES2.ROLES.find((x) => x.id === rol);
           if (!r) return true;
           return r.camposVetados.length > 0;
         }
         const PALABRAS_EMPRESA = /* @__PURE__ */ new Set(["cashflow", "tesoreria", "caja", "sueldo", "sueldos", "salario", "salarios", "nomina", "nominas", "facturacion", "rentabilidad", "ingresos", "gastos", "financiero", "financieros", "financiacion", "deuda", "deudas", "banco", "bancos"]);
         const esCampoEmpresa = (k) => String(k).replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s_\-.]+/).some((p) => PALABRAS_EMPRESA.has(p.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
         function veEmpresa(rol) {
-          const r = ROLES && ROLES.ROLES && ROLES.ROLES.find((x) => x.id === rol);
+          const r = ROLES2 && ROLES2.ROLES && ROLES2.ROLES.find((x) => x.id === rol);
           return !!(r && r.departamento === "direccion");
         }
         function recortarEmpresa(valor, prof = 0) {
@@ -218731,7 +219319,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           if (valor && typeof valor === "object") {
             const fuera = {};
             for (const [k, v] of Object.entries(valor)) {
-              if (ROLES && ROLES.campoVetado(rol, k)) continue;
+              if (ROLES2 && ROLES2.campoVetado(rol, k)) continue;
               if (esCampoDinero(k)) continue;
               fuera[k] = recortarDinero(v, rol, prof + 1);
             }
@@ -219133,7 +219721,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
         if (typeof module !== "undefined" && module.exports) module.exports = API;
         if (typeof window !== "undefined") window.IarvisCatalogo = API;
       })(typeof globalThis !== "undefined" ? globalThis : exports, (raiz) => {
-        const ROLES = typeof __require === "function" && typeof module !== "undefined" ? require_roles() : raiz.ROLES;
+        const ROLES2 = typeof __require === "function" && typeof module !== "undefined" ? require_roles() : raiz.ROLES;
         const llano = (v) => String(v ?? "").trim();
         const normal = (v) => llano(v).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
         const limpio = (v) => normal(v).replace(/[¿?¡!,;«»"()]/g, " ").replace(/\s+/g, " ").trim();
@@ -219162,7 +219750,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
         };
         const ORDEN_SECCIONES = ["reportesQhse", "qhse", "planoMant", "misTareas", "estanqueidad", "partes", "avisos", "ncr", "reparaciones", "avance", "jornada", "plano", "bloc", "albaranes", "almacenCentral", "inventario", "personal", "commissioning", "cuenta", "inicio"];
         function seccionesDe(rol) {
-          const s = ROLES && ROLES.seccionesMovil ? ROLES.seccionesMovil(rol) : [];
+          const s = ROLES2 && ROLES2.seccionesMovil ? ROLES2.seccionesMovil(rol) : [];
           return ["inicio", ...s, "cuenta"];
         }
         const FORMULARIOS = {
@@ -220000,9 +220588,9 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           return a.modulo || null;
         }
         function licenciaPermite(contrato, id, parametros = {}) {
-          if (!contrato || !ROLES || !ROLES.contratoPermite) return true;
+          if (!contrato || !ROLES2 || !ROLES2.contratoPermite) return true;
           const m = moduloDe(id, parametros);
-          return !m || ROLES.contratoPermite(contrato, m);
+          return !m || ROLES2.contratoPermite(contrato, m);
         }
         function pideConfirmacion(id) {
           const a = POR_ID.get(id);
@@ -220013,8 +220601,8 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
         }
         function porRol(rol, id, parametros = {}) {
           const a = POR_ID.get(id);
-          if (!a || !rol || !ROLES) return false;
-          const puede = (m, v) => ROLES.puede(rol, m, v);
+          if (!a || !rol || !ROLES2) return false;
+          const puede = (m, v) => ROLES2.puede(rol, m, v);
           if (id === "irA") {
             const s = SECCIONES[parametros.seccion];
             return Boolean(s) && seccionesDe(rol).includes(parametros.seccion);
@@ -220027,7 +220615,7 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
             const m = MODULO_FOTO[parametros.destino];
             return Boolean(m) && puede(m[0], m[1]);
           }
-          if (a.soloPlanifican) return Boolean(ROLES.planifica && ROLES.planifica(rol, "commissioning"));
+          if (a.soloPlanifican) return Boolean(ROLES2.planifica && ROLES2.planifica(rol, "commissioning"));
           return puede(a.modulo, a.verbo);
         }
         function disponibles(rol, contrato = null) {
@@ -220925,15 +221513,15 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
           tarifasSubcontrata: "tarifas( por hora)?( de subcontratas)?"
         };
         const escRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        if (ROLES && ROLES.MODULOS) {
+        if (ROLES2 && ROLES2.MODULOS) {
           const cubiertos = new Set(Object.values(PANTALLAS).map((p) => p.modulo));
           const nuevo = (id, nombre, modulo) => {
             if (PANTALLAS[id]) return;
             const alias = ALIAS_MENU[id];
             PANTALLAS[id] = { nombre, modulo, re: (alias ? alias + "|" : "") + escRe(normal(nombre)) };
           };
-          for (const [id, nombre] of Object.entries(ROLES.MODULOS)) if (!cubiertos.has(id)) nuevo(id, nombre, id);
-          for (const [id, a] of Object.entries(ROLES.ATAJOS_OBRA || {})) nuevo(id, a.etiqueta, a.modulo);
+          for (const [id, nombre] of Object.entries(ROLES2.MODULOS)) if (!cubiertos.has(id)) nuevo(id, nombre, id);
+          for (const [id, a] of Object.entries(ROLES2.ATAJOS_OBRA || {})) nuevo(id, a.etiqueta, a.modulo);
         }
         const ORDEN_PANTALLAS = Object.keys(PANTALLAS);
         const RE_ABRIR = /^(?:iarvis[,:]?\s+)?(?:por favor\s+|porfa\s+)?(?:abre(?:me)?|abrir|abrime|llevame|llevanos|ve a|vete a|ir a|ves a|ve|vamos a|entra (?:en|a)|navega a|salta a|muestrame|ensename|enseñame|quiero ver|quiero ir a|pon(?:me)?|open|go to|show me|obre|obri|porta'm a|mostra'm)\s+(?:(?:a|en|al)\s+)?(?:(?:la|el|las|los|mi|mis|una|un)\s+)?(?:(?:ventana|pantalla|seccion|pagina|apartado|modulo|vista|tab|pestana|finestra|pantalla de|ventana de|seccion de)\s+(?:de\s+|del\s+|de la\s+|de los\s+|de las\s+)?)?(?:(?:la|el|las|los)\s+)?(.+?)[.!?]*$/;
@@ -220950,9 +221538,9 @@ No cambia ning\xFAn importe hasta que se pase a la valoraci\xF3n.`,
         }
         function pantallaPermitida(rol, id) {
           const p = PANTALLAS[id];
-          if (!p || !rol || !ROLES) return false;
+          if (!p || !rol || !ROLES2) return false;
           if (!p.modulo) return true;
-          return ROLES.puede(rol, p.modulo, "ver");
+          return ROLES2.puede(rol, p.modulo, "ver");
         }
         return {
           PANTALLAS,
@@ -224465,7 +225053,7 @@ footer.pie { color: var(--tenue); font-size: 7.5pt; margin-top: 2mm; }
           const nombre = String(entrada.nombre || "").trim().slice(0, 120) || null;
           const proveedorId = personaId ? null : entrada.proveedorId || null;
           if (!personaId && !operarioId && !(nombre && proveedorId)) {
-            return { error: "Di de qui\xE9n es: una persona de CBRE, un operario de la obra, o el nombre y su empresa." };
+            return { error: `Di de qui\xE9n es: una persona de ${(typeof __require !== "undefined" ? require_papel() : window.PAPEL).nombreEmpresaDeObra(void 0, "la empresa")}, un operario de la obra, o el nombre y su empresa.` };
           }
           const datos = {
             personaId,
@@ -224513,7 +225101,7 @@ footer.pie { color: var(--tenue); font-size: 7.5pt; margin-top: 2mm; }
           }
           const grupos = /* @__PURE__ */ new Map();
           for (const p of visibles) {
-            const k = p.esPropio ? "CBRE" : p.empresa || "Sin empresa";
+            const k = p.esPropio ? (typeof __require !== "undefined" ? require_papel() : window.PAPEL).nombreEmpresaDeObra(void 0, "Personal propio") : p.empresa || "Sin empresa";
             if (!grupos.has(k)) grupos.set(k, { empresa: k, esPropio: Boolean(p.esPropio), filas: [] });
             const fila = celdas.get(p.clave);
             grupos.get(k).filas.push({
@@ -224773,10 +225361,10 @@ footer.pie { color: var(--tenue); font-size: 7.5pt; margin-top: 2mm; }
       var { puede } = require_roles();
       var M = require_personal();
       var F = require_festivosOficiales();
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var nombreRol = (id) => {
         try {
-          const r = ROLES.rol(id);
+          const r = ROLES2.rol(id);
           return r && r.nombre || "";
         } catch (_) {
           return "";
@@ -224819,7 +225407,7 @@ footer.pie { color: var(--tenue); font-size: 7.5pt; margin-top: 2mm; }
           for (const p of lista(o.tecnicosIds)) apuntar(p, o.id, "t\xE9cnico");
         }
         if (yo && yo.personaId) for (const oid of yo.obraIds || []) apuntar(yo.personaId, oid, "");
-        const personas = db.prepare("SELECT id, nombre, rol, departamento, activo FROM personas").all().filter((p) => p.activo === null || p.activo === void 0 || Number(p.activo) !== 0).map((p) => ({ clave: `p:${p.id}`, personaId: p.id, nombre: p.nombre, empresa: "CBRE", esPropio: true, rol: p.rol, rolNombre: nombreRol(p.rol), obraIds: [...obrasDe.get(p.id) || []], cargos: cargos.get(p.id) || {} }));
+        const personas = db.prepare("SELECT id, nombre, rol, departamento, activo FROM personas").all().filter((p) => p.activo === null || p.activo === void 0 || Number(p.activo) !== 0).map((p) => ({ clave: `p:${p.id}`, personaId: p.id, nombre: p.nombre, empresa: require_papel().nombreEmpresaDeObra(void 0, "Personal propio"), esPropio: true, rol: p.rol, rolNombre: nombreRol(p.rol), obraIds: [...obrasDe.get(p.id) || []], cargos: cargos.get(p.id) || {} }));
         const operarios = db.prepare(`SELECT o.id, o.obraId, o.nombre, o.oficio, o.proveedorId, pr.nombre AS empresa
     FROM operariosObra o LEFT JOIN proveedores pr ON pr.id = o.proveedorId WHERE o.activo = 1`).all().map((o) => ({ clave: `o:${o.id}`, operarioId: o.id, proveedorId: o.proveedorId, nombre: o.oficio ? `${o.nombre} (${o.oficio})` : o.nombre, empresa: o.empresa || "Subcontrata", esPropio: false, obraIds: [o.obraId] }));
         return { personas, operarios, obras };
@@ -224835,7 +225423,7 @@ footer.pie { color: var(--tenue); font-size: 7.5pt; margin-top: 2mm; }
             ...a,
             clave: C.claveDe(a),
             nombreQuien: a.personaId ? nomPersona.get(a.personaId) || "\u2014" : op ? op.nombre : a.nombre,
-            empresa: a.personaId ? "CBRE" : nomProv.get(proveedorId) || "Subcontrata"
+            empresa: a.personaId ? require_papel().nombreEmpresaDeObra(void 0, "Personal propio") : nomProv.get(proveedorId) || "Subcontrata"
           };
         });
       }
@@ -229080,7 +229668,7 @@ ${LEYENDA}`;
           const cob = /* @__PURE__ */ new Map();
           for (const mes of Object.keys(h.meses)) cob.set(mes, { q: h.meses[mes], v: r2(h.meses[mes] * (h.precio || 0)), docs: docsHist(h, mes, ud) });
           const lCob = { tipo: "cobrado", rotulo: "Cobrado al cliente", precio: h.precio || 0, celdas: celdas(meses, cob, modo, L.cliente.hasta, X.huecosCliente) };
-          const lDif = { tipo: "diferencia", rotulo: "Diferencia", celdas: meses.map(() => ({ q: 0, v: 0, docs: [], hueco: true })) };
+          const lDif = { tipo: "diferencia", rotulo: "Diferencia", celdas: lCob.celdas.map((c) => ({ q: c.q, v: c.v, docs: [], ...c.hueco ? { hueco: true } : {} })) };
           return {
             clave: h.clave || `hist|${h.ambito || ""}|${h.claveDesc}`,
             codigo: h.codigo || "",
@@ -229521,7 +230109,7 @@ ${LEYENDA}`;
               return { cobrado: r2(o.cobrado), subcontratas: r2(o.subcontratas), porConfirmar: r2(o.porConfirmar), hueco: o.hueco };
             };
             const ant = kAnt >= 0 ? enMes(kAnt) : null;
-            const casadas = filas.filter((f) => !f.soloCliente);
+            const casadas = filas;
             const kAmbos = (M.meses || []).findIndex((m) => m.subParcial);
             const cobSolo = (k) => casadas.reduce((a, f) => a + f.cob[k].q, 0);
             const antiguo = (M.meses || []).reduce((sm, m, k) => sm + (m.soloCliente && (kAmbos < 0 || k < kAmbos) ? cobSolo(k) : 0), 0);
@@ -230316,7 +230904,7 @@ ${LEYENDA}`;
         };
       }
       function formatoSinCliente(f, obra) {
-        return f && f.clave === "cbre" ? FU.neutro({ obra }) : f;
+        return FU.esDeCliente(f) ? FU.neutro({ obra }) : f;
       }
       function hojasExcel(p, f, obra) {
         const cab = ["Tipo", ...p.columnas.map((c) => c.t)];
@@ -232378,7 +232966,7 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
       var { leerEsquema, huellaFila, canonica, soloColumnasNuevas, quedaEnCasaPorDefecto } = require_espejo();
       var { crearImagenes } = require_imagenesCubo();
       var alcance = require_alcance();
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var { MODULO_DE, permitido } = require_repositorio();
       var { COLUMNAS_PERSONA } = require_paquete();
       var { correoTapado } = require_frontera();
@@ -232407,7 +232995,7 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
       function puedeEn(t, rol, verbo) {
         if (MODULO_DE[t]) return permitido(t, rol, verbo);
         const m = MODULO_FUERA_DEL_REPO[t];
-        return Boolean(m) && ROLES.puede(rol, m, verbo === "crear" || verbo === "borrar" ? "editar" : verbo);
+        return Boolean(m) && ROLES2.puede(rol, m, verbo === "crear" || verbo === "borrar" ? "editar" : verbo);
       }
       function idsCompartidos(db, personaId) {
         return (entidad) => {
@@ -232419,7 +233007,7 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
         };
       }
       function tablasDe(db, sesion, esquema = leerEsquema(db)) {
-        const r = ROLES.rol(sesion.rol);
+        const r = ROLES2.rol(sesion.rol);
         if (!r) return /* @__PURE__ */ new Map();
         const vetados = /* @__PURE__ */ new Set(["hashClave", ...r.camposVetados || []]);
         const out = /* @__PURE__ */ new Map();
@@ -232476,7 +233064,7 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
           }
           for (const f of db.prepare(`SELECT * FROM ${q(t.nombre)} WHERE ${x.where}`).all(...x.params)) {
             for (const k of x.vetados) if (k in f) f[k] = null;
-            if (ROLES.rol(sesion.rol).soloSuEmpresa && typeof f.lineas === "string") f.lineas = alcance.limpiarLineas(f.lineas);
+            if (ROLES2.rol(sesion.rol).soloSuEmpresa && typeof f.lineas === "string") f.lineas = alcance.limpiarLineas(f.lineas);
             poner(t, f);
           }
         }
@@ -232796,6 +233384,8 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
         const NOMBRE_TIPO = Object.fromEntries(TIPOS.map((t) => [t.id, t.nombre]));
         const CARPETA_TIPO = Object.fromEntries(TIPOS.map((t) => [t.id, t.carpeta]));
         const esTipo = (t) => Object.prototype.hasOwnProperty.call(NOMBRE_TIPO, t);
+        const TIPOS_DINERO = ["ipc", "boq", "certSubcontrata", "factura"];
+        const rolMeteTipo = (puede, rol, tipo) => Boolean(rol) && (!TIPOS_DINERO.includes(tipo) || puede(rol, "documentos", "crear") && puede(rol, "certificaciones", "ver"));
         const ESTADOS = [
           { id: "nube", nombre: "En la nube", titulo: "Subido: espera a que el Mac lo copie al TOSHIBA" },
           { id: "cola", nombre: "En cola", titulo: "Guardado en el Mac: espera a que el TOSHIBA est\xE9 conectado" },
@@ -233005,6 +233595,8 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
         const API = {
           TIPOS,
           TIPOS_CX,
+          TIPOS_DINERO,
+          rolMeteTipo,
           NOMBRE_TIPO,
           CARPETA_TIPO,
           ESTADOS,
@@ -233791,7 +234383,7 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
         }
         return filaDe(db, f.id);
       }
-      function colocar(db, { tmp, sha256: sha2562, nombre, obraId, meta, bytes, origen, subidoPor, subidoEn }, { registro }) {
+      function colocar(db, { tmp, sha256: sha2562, nombre, obraId, meta, bytes, origen, subidoPor, subidoEn, aviso = null }, { registro }) {
         const obra = obraDe(db, obraId);
         if (!obra) return { ok: false, error: `obra desconocida (${obraId})` };
         const m = B.metaLimpia(meta);
@@ -233847,13 +234439,19 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
           subidoPor: subidoPor || null,
           subidoEn: subidoEn || ahoraIso(),
           enToshibaEn: ahoraIso(),
-          aviso: null,
+          aviso,
           ...m.propuesta ? { propuesta: JSON.stringify(m.propuesta) } : {},
           ...m.confirmado ? { confirmado: JSON.stringify(m.confirmado) } : {}
         });
         registro(`Al TOSHIBA: ${nombre} (${bytes} B, sha256 ${sha2562.slice(0, 12)}\u2026, obra ${obraId}, ${m.tipo}) \u2192 ${ruta}`);
         avisarRecibido({ id, obraId, tipo: m.tipo, mes: m.mes, industrial: m.industrial, proveedorId: m.proveedorId, nombre: fila.nombre, ruta, sha256: sha2562, bytes: fila.bytes, origen }, registro);
         return { ok: true, fila, ruta };
+      }
+      var A_REVISAR = "Subido como ";
+      async function duenoDe(nube, db, claveM) {
+        const id = await nube.rpc("cx_buzon_quien", { p_ruta: claveM });
+        const p = id && db.prepare("SELECT id, nombre, rol FROM personas WHERE id = ? AND activo = 1").get(String(id));
+        return p ? { personaId: p.id, nombre: p.nombre, rol: p.rol } : null;
       }
       async function recogerUna(nube, claveM, { db, registro }) {
         let m;
@@ -233866,7 +234464,20 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
         if (malo) return { ok: false, error: malo };
         const obra = obraDe(db, m.obraId);
         if (!obra) return { ok: false, error: `la obra ${m.obraId} no est\xE1 en este Mac` };
-        const carpeta = path.join(raiz(), ...B.carpetaDestino({ obra, ...B.metaLimpia(m) }));
+        let quien;
+        try {
+          quien = await duenoDe(nube, db, claveM);
+        } catch (e) {
+          return { ok: false, error: `no se sabe qui\xE9n lo subi\xF3: ${e.message}` };
+        }
+        const meta = B.metaLimpia(m);
+        let aviso = null;
+        if (B.TIPOS_DINERO.includes(meta.tipo) && !B.rolMeteTipo(puede, quien && quien.rol, meta.tipo)) {
+          aviso = `${A_REVISAR}${B.NOMBRE_TIPO[meta.tipo]} por ${quien ? quien.nombre : "alguien sin identificar"}, que no puede: revisar`;
+          meta.tipo = "otro";
+        }
+        if (!puedeColgar(quien)) delete meta.confirmado;
+        const carpeta = path.join(raiz(), ...B.carpetaDestino({ obra, ...meta }));
         fs.mkdirSync(carpeta, { recursive: true });
         const tmp = path.join(carpeta, `.${m.sha256.slice(0, 16)}.buzon-tmp`);
         const h = crypto2.createHash("sha256");
@@ -233890,7 +234501,7 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
           return { ok: false, error: e.message };
         }
         const subidoPor = m.subidoPor && (m.subidoPor.personaId || m.subidoPor.nombre) ? String(m.subidoPor.personaId || m.subidoPor.nombre) : null;
-        const r = colocar(db, { tmp, sha256: m.sha256, nombre: m.nombre, obraId: m.obraId, meta: m, bytes: m.bytes, origen: "web", subidoPor, subidoEn: m.subidoEn }, { registro });
+        const r = colocar(db, { tmp, sha256: m.sha256, nombre: m.nombre, obraId: m.obraId, meta, bytes: m.bytes, origen: "web", subidoPor, subidoEn: m.subidoEn, aviso }, { registro });
         if (!r.ok) return r;
         try {
           await nube.borrarArchivos(BN.CUBO, [...m.claves, claveM]);
@@ -233933,8 +234544,8 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
       }
       var puedeSubir = (sesion) => Boolean(sesion && puede(sesion.rol, "documentos", "crear") && puede(sesion.rol, "certificaciones", "ver") && !["subcontrata", "operarioSubcontrata"].includes(sesion.rol));
       var puedeVer = (sesion) => Boolean(sesion && puede(sesion.rol, "certificaciones", "ver"));
-      function guardarDirecto(repo, sesion, { obraId, nombre, bytes, meta = {} } = {}, { registro = crearRegistro() } = {}) {
-        if (!puedeSubir(sesion)) return { ok: false, error: "Tu rol no mete documentos en el buz\xF3n." };
+      function guardarDirecto(repo, sesion, { obraId, nombre, bytes, meta = {} } = {}, { registro = crearRegistro(), deBase = false } = {}) {
+        if (!puedeSubir(sesion) && !(deBase && sesion && sesion.rol && !B.TIPOS_DINERO.includes(B.metaLimpia(meta).tipo))) return { ok: false, error: "Tu rol no mete documentos en el buz\xF3n." };
         if (!obraId || !repo.leer("obras", sesion, obraId)) return { ok: false, error: "No se encuentra la obra." };
         const buf = Buffer.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []));
         const c = B.comprobar(nombre, buf.length);
@@ -234218,7 +234829,7 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
           return { ok: true, espera: true, aviso: r.aviso };
         }
         if (r.yaGuardado) return { ok: true, id, que: r.que, modulo: r.modulo, resumen: r.resumen };
-        guardarFila(repo.db, { id, estado: r.que === "error" ? "error" : "leido", leidoEn: ahoraIso(), resultado: JSON.stringify(r), aviso: r.que === "error" ? r.resumen : null });
+        guardarFila(repo.db, { id, estado: r.que === "error" ? "error" : "leido", leidoEn: ahoraIso(), resultado: JSON.stringify(r), aviso: r.que === "error" ? r.resumen : String(fila.aviso || "").startsWith(A_REVISAR) ? fila.aviso : null });
         return { ok: true, id, ...r };
       }
       function procesarNuevos(repo, sesion, { obraId = null } = {}) {
@@ -236104,7 +236715,7 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
       var { crearArchivos } = require_archivos();
       var { crearTimbre } = require_tiempoReal();
       var F = require_frontera();
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var { listaSoloObras } = require_alcance();
       var { crearEspejo, quedaEnCasaPorDefecto } = require_espejo();
       var { crearEspejoPersona, espacioWeb, correoWeb } = require_espejoPersona();
@@ -236156,14 +236767,14 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
         } catch {
           solo = [];
         }
-        const todas = Boolean(idRol && (ROLES.rol(idRol) || {}).movilTodasLasObras);
+        const todas = Boolean(idRol && (ROLES2.rol(idRol) || {}).movilTodasLasObras);
         return db.prepare("SELECT * FROM obras").all().filter((o) => !solo.length || solo.includes(o.id)).filter((o) => ABIERTA(o) && (todas || o.jefeObraId === personaId || o.jefeGrupoId === personaId || o.jefeProduccionId === personaId || enLista(o.jefesObraIds, personaId) || enLista(o.encargadosIds, personaId) || enLista(o.tecnicosIds, personaId))).map((o) => o.id).sort();
       }
       function quienes(repo) {
         const db = repo.db;
         const out = [];
         for (const p of db.prepare("SELECT id, nombre, email, rol, activo, hashClave FROM personas").all()) {
-          const movil = ROLES.seccionesMovil(p.rol).length > 0;
+          const movil = ROLES2.seccionesMovil(p.rol).length > 0;
           let obras = [];
           if (p.activo && movil) {
             try {
@@ -236175,7 +236786,7 @@ Supuestos: la unidad escrita no es fiable; ${c.deducidas} l\xEDneas suman como m
           const conLlave = Boolean(p.activo && p.hashClave && p.email);
           const enMovil = conLlave && movil;
           const enWeb = conLlave && ROLES_WEB.includes(p.rol);
-          const webPersonal = conLlave && !enWeb && ROLES_WEB_PERSONAL.includes(p.rol) && ROLES.entraEnEscritorio(p.rol);
+          const webPersonal = conLlave && !enWeb && ROLES_WEB_PERSONAL.includes(p.rol) && ROLES2.entraEnEscritorio(p.rol);
           out.push({ ...p, puede: enMovil || enWeb || webPersonal, movil: enMovil, web: enWeb, webPersonal, obras });
         }
         return out;
@@ -246273,6 +246884,65 @@ ${tipos}${textoCasi(c.casi)}`,
     }
   });
 
+  // electron/data/iarvisMedidasParte.js
+  var require_iarvisMedidasParte = __commonJS({
+    "electron/data/iarvisMedidasParte.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var { puede } = require_roles();
+      var MP = require_medidasPorParte();
+      var MD = require_medidasPorParte2();
+      var uuid = () => globalThis.crypto && globalThis.crypto.randomUUID ? globalThis.crypto.randomUUID() : `i-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      var fila = (pregunta, extra) => ({ id: uuid(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), acciones: [], herramienta: "medidasParte", ...extra });
+      var llano = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      var tagLlano = (t) => String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      var PIDE_PARTE = [
+        ["df", /\bdf\b|direccion facultativa|\bla direccion\b/],
+        ["mantenimiento", /mantenimiento|\bmant\b/],
+        ["obra", /\bobra\b|\bla constructora\b|\bnosotros\b/]
+      ];
+      function entender(pregunta) {
+        const t = ` ${llano(pregunta).replace(/[¿?¡!.,;:]+/g, " ").replace(/\s+/g, " ")} `;
+        if (!/diferencia|contrast|compar|frente a|\bvs\b|discrepa|no cuadra|coincid/.test(t)) return null;
+        const partes = PIDE_PARTE.filter(([, re]) => re.test(t)).map(([id]) => id);
+        if (partes.length < 2 || !(partes.includes("df") || partes.includes("mantenimiento"))) return null;
+        if (!/medid|medicion|medida|equipo|caudal|presion|temperatura|\b[a-z]{1,4}[-.]?\d/.test(t)) return null;
+        return { partes: partes.slice(0, 2) };
+      }
+      function equipoNombrado(repo, yo, obraId, pregunta) {
+        const t = tagLlano(pregunta);
+        const equipos = repo.listar("equiposObra", yo, { condicion: "obraId = ?", params: [obraId] });
+        let mejor = null;
+        for (const e of equipos) {
+          const k = tagLlano(e.tag);
+          if (k.length >= 3 && t.includes(k) && (!mejor || k.length > tagLlano(mejor.tag).length)) mejor = e;
+        }
+        return mejor;
+      }
+      function responder(repo, yo, { pregunta, obraId, equipoId = null }, opciones = {}) {
+        const q = entender(pregunta);
+        if (!q) return null;
+        if (!yo || !puede(yo.rol, "commissioning", "ver")) return fila(pregunta, { respuesta: "Tu rol no ve el commissioning, as\xED que no puedo contrastar las medidas de las partes." });
+        let id = equipoId;
+        if (!id) {
+          const obra = obraId || (opciones.obraDe ? opciones.obraDe(repo, yo, pregunta, obraId) : null);
+          if (!obra) return fila(pregunta, { respuesta: "Elige primero la obra (o dime de cu\xE1l) y el TAG del equipo, y te digo en qu\xE9 difieren las partes." });
+          const e = equipoNombrado(repo, yo, obra, pregunta);
+          if (!e) return fila(pregunta, { respuesta: "Dime el TAG del equipo (p. ej. \xABUTA-01\xBB) y te digo en qu\xE9 difieren las partes." });
+          id = e.id;
+        }
+        const r = MD.contraste(repo, yo, id);
+        if (!r.ok) return fila(pregunta, { respuesta: r.error });
+        const [a, b] = q.partes;
+        return fila(pregunta, {
+          respuesta: MP.textoDiferencias(r.mediciones, a, b, { tag: r.equipo.tag }),
+          acciones: [{ tipo: "ir", destino: "commissioning", obraId: r.equipo.obraId, texto: `Abrir la ficha de ${r.equipo.tag}`, equipoId: id, pestana: "puesta" }]
+        });
+      }
+      module.exports = { entender, responder, equipoNombrado };
+    }
+  });
+
   // electron/data/iarvisPlantaEquipos.js
   var require_iarvisPlantaEquipos = __commonJS({
     "electron/data/iarvisPlantaEquipos.js"(exports, module) {
@@ -252649,7 +253319,7 @@ ${f.map((x) => `- ${x.tipoNombre}: modelo ${n(x.plano)} \xB7 presupuesto ${x.ppt
         if (typeof module !== "undefined" && module.exports) module.exports = API;
         if (typeof window !== "undefined") window.IarvisFicheros = API;
       })(typeof globalThis !== "undefined" ? globalThis : exports, (raiz) => {
-        const ROLES = typeof __require === "function" && typeof module !== "undefined" ? require_roles() : raiz.ROLES;
+        const ROLES2 = typeof __require === "function" && typeof module !== "undefined" ? require_roles() : raiz.ROLES;
         const normal = (v) => String(v ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[¿?¡!,;«»"()]/g, " ").replace(/\s+/g, " ").trim();
         const FICHEROS = {
           "presupuesto.excel": { que: "presupuesto", formato: "excel", modulo: "presupuestos", permiso: ["presupuestos", "exportar"], ext: "xlsx", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
@@ -252688,12 +253358,12 @@ ${f.map((x) => `- ${x.tipoNombre}: modelo ${n(x.plano)} \xB7 presupuesto ${x.ppt
           if (que === "ganttCx") return null;
           return { noHay: id, que, formato };
         }
-        const sinDineroDe = (rol) => Boolean(ROLES && (ROLES.campoVetado(rol, "precioCoste") || ROLES.campoVetado(rol, "importeVenta")));
+        const sinDineroDe = (rol) => Boolean(ROLES2 && (ROLES2.campoVetado(rol, "precioCoste") || ROLES2.campoVetado(rol, "importeVenta")));
         function permiso({ rol, contrato = null } = {}, id) {
           const f = FICHEROS[id];
-          if (!f || !ROLES || !rol) return { ok: false, motivo: "rol" };
-          if (!ROLES.contratoPermite(contrato, f.modulo)) return { ok: false, motivo: "licencia", contratable: ROLES.contratableDe(f.modulo) };
-          if (!ROLES.puede(rol, f.permiso[0], f.permiso[1])) return { ok: false, motivo: "rol" };
+          if (!f || !ROLES2 || !rol) return { ok: false, motivo: "rol" };
+          if (!ROLES2.contratoPermite(contrato, f.modulo)) return { ok: false, motivo: "licencia", contratable: ROLES2.contratableDe(f.modulo) };
+          if (!ROLES2.puede(rol, f.permiso[0], f.permiso[1])) return { ok: false, motivo: "rol" };
           const sinDinero = sinDineroDe(rol);
           if (sinDinero && f.conDinero) return { ok: false, motivo: "dinero" };
           return { ok: true, sinDinero };
@@ -256463,7 +257133,7 @@ ${lista || "(ninguno)"}`;
         return "activas";
       }
       function plantaDe(t) {
-        const m = /\b(?:planta|nivel|piso)\s+(-?[a-z]?-?\d{1,3}[a-z]?|baja|sotano(?:\s*-?\d)?)\b/.exec(t) || /\b([nps]-?\d{1,2})\b/.exec(t);
+        const m = /\b(?:planta|nivel|piso)\s+(-?[a-z]?-?\d{1,3}[a-z]?|baja|sotano(?:\s*-?\d)?|cubierta)\b/.exec(t) || /\b([nps]-?\d{1,2})\b/.exec(t) || /\ben (?:la )?(cubierta)\b/.exec(t);
         return m ? m[1].toUpperCase() : null;
       }
       function plantasDe(t) {
@@ -256483,7 +257153,8 @@ ${lista || "(ninguno)"}`;
         const formato = /\b(excel|xlsx|hoja de calculo)\b/.test(t) ? "excel" : "pdf";
         const responsable = responsableDe(t);
         const quitar = columnasFuera(t).map((c) => c.nombre);
-        return { modulo: "incidencias", tipo, estado: estadoDe(t), planta: plantasDe(t), formato, ...responsable ? { responsable } : {}, ...quitar.length ? { quitar } : {}, ...CON_FORMATO_OBRA.test(t) ? { formatoObra: true } : {} };
+        const vencidas = /\b(vencid[ao]s?|fuera de plazo|pasadas de (fecha|plazo)|con retraso|atrasadas)\b/.test(t) && !quitar.includes("Vencida");
+        return { modulo: "incidencias", tipo, estado: estadoDe(t), planta: plantasDe(t), formato, ...responsable ? { responsable } : {}, ...vencidas ? { vencidas: true } : {}, ...quitar.length ? { quitar } : {}, ...CON_FORMATO_OBRA.test(t) ? { formatoObra: true } : {} };
       }
       var COLUMNAS_QUITABLES = [
         { nombre: "L\xEDmite", re: /\blimite\b/, pdf: "L\xEDmite", excel: "Fecha l\xEDmite" },
@@ -256537,6 +257208,8 @@ ${lista || "(ninguno)"}`;
         const b = normPlanta(planta);
         if (!b) return false;
         if (a === b) return true;
+        if (a === "CUBIERTA") return /^CU/.test(b);
+        if (a === "BAJA") return /^(PB|[NP]-?0+)$/.test(b);
         return /^-?\d+$/.test(a) && digitos(a) === digitos(b);
       }
       function cumpleEstado(f, estado) {
@@ -256568,7 +257241,7 @@ ${lista || "(ninguno)"}`;
         const solo = Array.isArray(yo && yo.soloObras) ? new Set(yo.soloObras) : null;
         return !solo || solo.has(obraId);
       }
-      function consultar(repo, yo, obraId, filtro = {}) {
+      function consultar(repo, yo, obraId, filtro = {}, pregunta = "") {
         if (!repo || !yo) return { ok: false, error: "No he podido mirarlo ahora." };
         if (!obraId) return { ok: false, error: "Elige primero la obra arriba y te lo miro.", sinObra: true };
         if (!puede(yo.rol, "incidencias", "ver")) return { ok: false, error: "Tu puesto no tiene acceso a las incidencias, as\xED que yo tampoco.", fuera: true };
@@ -256579,13 +257252,14 @@ ${lista || "(ninguno)"}`;
         const plantas = [].concat(filtro.planta || null);
         const delTipo = d.filas.filter((f) => (!filtro.tipo || TE.tipoDe(f.equipo).id === filtro.tipo) && plantas.some((p) => mismaPlanta(p, f.equipo && f.equipo.planta)));
         const conEstado = delTipo.filter((f) => cumpleEstado(f, estado));
-        const elegidas = filtro.responsable ? conEstado.filter((f) => f.responsable === filtro.responsable) : conEstado;
+        const empresa = [...new Set(d.filas.map((f) => llano(f.responsableEmpresa)).filter((e) => e.length >= 4))].find((e) => sin(pregunta).includes(sin(e))) || "";
+        const elegidas = conEstado.filter((f) => (!filtro.responsable || f.responsable === filtro.responsable) && (!filtro.vencidas || Boolean(f.calc && f.calc.vencida)) && (!empresa || llano(f.responsableEmpresa) === empresa));
         const sinResponsable = filtro.responsable ? conEstado.filter((f) => !f.responsable).length : 0;
         const porEstado = {};
         for (const f of elegidas) porEstado[f.estado] = (porEstado[f.estado] || 0) + 1;
         const otrosEstados = {};
         for (const f of delTipo) if (!elegidas.includes(f)) otrosEstados[f.estado] = (otrosEstados[f.estado] || 0) + 1;
-        return { ok: true, obra: d.obra, total: elegidas.length, sinResponsable, filas: elegidas.slice(0, MAX_ARCHIVO).map(filaSegura), porEstado, otrosEstados, exporta: Boolean(d.puede && d.puede.exportar) };
+        return { ok: true, obra: d.obra, total: elegidas.length, sinResponsable, empresa, filas: elegidas.slice(0, MAX_ARCHIVO).map(filaSegura), porEstado, otrosEstados, exporta: Boolean(d.puede && d.puede.exportar) };
       }
       var ESTADO_TXT = { activas: "sin cerrar", abierta: "en estado Abierta", enCurso: "en curso", terminada: "por revisar", cerrada: "cerradas", anulada: "anuladas", todas: "" };
       var QUE_PDF = { activas: "abiertas", cerrada: "cerradas", todas: "todas" };
@@ -256594,7 +257268,7 @@ ${lista || "(ninguno)"}`;
         const que = filtro.tipo ? `incidencias de ${tipo}` : "incidencias";
         const resp = { terceros: "de terceros", nuestra: "nuestras" }[filtro.responsable] || "";
         const planta = Array.isArray(filtro.planta) ? `en las plantas ${filtro.planta.slice(0, -1).join(", ")} y ${filtro.planta[filtro.planta.length - 1]}` : filtro.planta ? `en la planta ${filtro.planta}` : "";
-        return [que, resp, ESTADO_TXT[filtro.estado || "activas"], planta].filter(Boolean).join(" ");
+        return [que, resp, filtro.empresa ? `de ${filtro.empresa}` : "", ESTADO_TXT[filtro.estado || "activas"], filtro.vencidas ? "vencidas" : "", planta].filter(Boolean).join(" ");
       }
       function nombreArchivo(obra, filtro, ext) {
         return `${obra.codigo || "Obra"} ${describir(filtro)} ${hoy()}.${ext}`.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ");
@@ -256649,11 +257323,12 @@ ${lista || "(ninguno)"}`;
         return `, de ellas **${abierta}** en estado Abierta${otros ? `; el resto, ${otros}` : ""}`;
       }
       async function responder(repo, yo, { pregunta, obraId }, opciones = {}) {
-        const filtro = entender(pregunta);
+        let filtro = entender(pregunta);
         if (!filtro) return null;
         const destino = opciones.destino || "incidencias";
         const ir = { tipo: "ir", destino, texto: "Abrir Reparaciones de equipos" };
-        const r = consultar(repo, yo, obraId, filtro);
+        const r = consultar(repo, yo, obraId, filtro, pregunta);
+        if (r.empresa) filtro = { ...filtro, empresa: r.empresa };
         if (!r.ok) return fila(pregunta, { respuesta: r.error, acciones: r.fuera || r.sinObra ? [] : [ir] });
         const obra = [String(r.obra.codigo || "").replace(/^OBR-/, ""), r.obra.nombre].filter(Boolean).join(" \xB7 ");
         const que = describir(filtro);
@@ -256881,13 +257556,13 @@ ${dudas.join("\n")}`);
         for (let k = 0; k < 12; k++) {
           if (!new RegExp(`\\b(?:de |en |durante |del mes de )?${MESES[k]}\\b`).test(t)) continue;
           const anio = (/\b(20\d\d)\b/.exec(t) || [])[1];
-          const a = anio ? Number(anio) : h.getFullYear();
+          const a = anio ? Number(anio) : h.getFullYear() - (k > h.getMonth() + 6 ? 1 : 0);
           return rango(new Date(a, k, 1), finDeMes(a, k), `${MESES[k]} ${a}`);
         }
         if (m = /\b(?:en|del|durante)\s+(20\d\d)\b/.exec(t)) return rango(new Date(Number(m[1]), 0, 1), new Date(Number(m[1]), 11, 31), m[1]);
         return null;
       }
-      var PIDE_LISTA = /\b(listado|listados|lista|listas|listar|listame|relacion|dame|dime|dimelo|damelo|ensename|enseñame|muestrame|muestra|mostrar|saca|sacame|sacar|pasame|quiero|necesito|cuales|cuantas|cuantos|cuanto|que \w+(?: \w+)? (?:hay|tenemos|tengo|quedan|faltan|estan|han)|hay alguna?|hay algun|tenemos|busca|buscame|buscar|encuentra|filtra|ver|veo|revisa|pdf|excel|xlsx|imprim\w*|descarga\w*|informe|exporta\w*|list|show|dame todos|todos los|todas las|los|las)\b/;
+      var PIDE_LISTA = /\b(listado|listados|lista|listas|listar|listame|relacion|dame|dime|dimelo|damelo|ensename|enseñame|muestrame|muestra|mostrar|saca|sacame|sacar|pasame|quiero|necesito|cuales|cuantas|cuantos|cuanto|que \w+(?: \w+)? (?:hay|tenemos|tengo|quedan|faltan|estan|han)|que (?:les? )?(?:hemos|se ha|se han) \w+|hay alguna?|hay algun|tenemos|busca|buscame|buscar|encuentra|filtra|ver|veo|revisa|pdf|excel|xlsx|imprim\w*|descarga\w*|informe|exporta\w*|list|show|dame todos|todos los|todas las|los|las)\b/;
       var NO_ES_LISTA = /\b(planific(a|ame|alo|alos)\b|crea|crear|creame|nueva|nuevo|registra|apunta|anota|abre la|abreme la|cambia|cierra la|cierra el|pasa a|marca|valida|descarta|enlaza|asigna|rellena|borra|elimina|edita|modifica|actualiza|carga)\b/;
       var PREGUNTA_DE_USO = /^(como|donde|por que|para que|que es|que significa|que quiere decir|puedo|se puede|sabes|explicame|explica|cuentame|dime que|para que sirve)\b|\bcomo (se|puedo|hago|lo hago)\b|\bdonde (esta|se|puedo)\b|\bpara que (sirve|se usa)\b/;
       var CUENTA = /\b(cuantas?|cuantos?|numero de|total de|recuento|cuenta)\b/;
@@ -256914,7 +257589,7 @@ ${dudas.join("\n")}`);
         return m ? Number(m[1]) : null;
       }
       var plantaDe = (t) => {
-        const m = /\b(?:planta|nivel|piso)\s+(-?[a-z]?-?\d{1,3}[a-z]?|baja|sotano(?:\s*-?\d)?|cubierta)\b/.exec(t) || /\b([nps]-?\d{1,2})\b/.exec(t);
+        const m = /\b(?:planta|nivel|piso)\s+(-?[a-z]?-?\d{1,3}[a-z]?|baja|sotano(?:\s*-?\d)?|cubierta)\b/.exec(t) || /\b([nps]-?\d{1,2})\b/.exec(t) || /\ben (?:la )?(cubierta)\b/.exec(t);
         return m ? m[1].toUpperCase() : null;
       };
       function textoLibreDe(original) {
@@ -257026,7 +257701,7 @@ ${dudas.join("\n")}`);
         return lista.length ? lista[0].id : null;
       }
       var normaliza = (s) => sin(s).replace(/[^a-z0-9ñ]+/g, " ").trim();
-      var SIN_PESO = /* @__PURE__ */ new Set(["instalaciones", "instalacion", "servicios", "servicio", "sociedad", "limitada", "construcciones", "construccion", "ingenieria", "ingenieros", "grupo", "obras", "obra", "empresa", "proyectos", "proyecto", "sistemas", "montajes", "electricas", "electricidad", "mantenimiento", "del", "de", "la", "los", "las", "y", "sl", "slu", "sa", "sau"]);
+      var SIN_PESO = /* @__PURE__ */ new Set(["instalaciones", "instalacion", "servicios", "servicio", "sociedad", "limitada", "construcciones", "construccion", "ingenieria", "ingenieros", "grupo", "obras", "obra", "empresa", "proyectos", "proyecto", "sistemas", "montajes", "electricas", "electricidad", "mantenimiento", "planta", "del", "de", "la", "los", "las", "y", "sl", "slu", "sa", "sau"]);
       function reconocerValores(filas, fuente, t) {
         const out = {};
         const texto = ` ${normaliza(t)} `;
@@ -257055,6 +257730,8 @@ ${dudas.join("\n")}`);
         const b = n(planta);
         if (!b) return false;
         if (a === b) return true;
+        if (a === "CUBIERTA") return /^CU/.test(b);
+        if (a === "BAJA") return /^(PB|[NP]-?0+)$/.test(b);
         return /^-?\d+$/.test(a) && dig(a) === dig(b);
       };
       function cumpleEstado(fila, estado, fuente) {
@@ -257231,7 +257908,8 @@ ${dudas.join("\n")}`);
         plural: "certificaciones",
         porDefecto: "todas",
         textoActivas: "sin cerrar",
-        palabras: /\b(certificaci(on|ones)|certificadas?|certifs?)\b/,
+        /* 29-dic: «cuánto llevamos certificado», «cuánto se certificó en octubre» son de aquí, no los documentos «certificados». */
+        palabras: /\b(certificaci(on|ones)|certificadas?|certifs?|(llevamos|hemos|se ha|se lleva|va|esta) certificado|certificado del contrato|certific(o|amos|aron))\b/,
         prioridad: 2,
         estados: ESTADOS,
         fechas: [
@@ -257260,6 +257938,14 @@ ${dudas.join("\n")}`);
         claves: ["mes"],
         linea: (f, { nombreEstado }) => `- **N\xBA ${f.numero}** \xB7 ${f.mes} \u2014 ${nombreEstado(f.estado)}${f.final ? " (final)" : ""}${f.base !== "" && f.base !== void 0 ? ` \xB7 base ${Number(f.base).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} \u20AC` : ""}`,
         ordenar: (a, b) => (a.numero || 0) - (b.numero || 0),
+        /* 29-dic: lo certificado en lo que se pide (la suma de las bases) y el avance a origen de la última de ellas. */
+        resumen: (filas, { veDinero }) => {
+          const ultima = filas.reduce((u, f) => (f.numero || 0) >= (u.numero || 0) ? f : u, filas[0]);
+          const suma = filas.reduce((s, f) => s + num(f.base), 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const avance = ultima.avance !== "" && ultima.avance !== void 0 ? `a origen, con la n\xBA ${ultima.numero}, va el **${String(ultima.avance).replace(".", ",")} %** del contrato` : "";
+          const partes = [veDinero ? `Certificado: **${suma} \u20AC** de base` : "", avance].filter(Boolean);
+          return partes.length ? `${partes.join("; ").replace(/^a/, "A")}.` : "";
+        },
         leer
       };
     }
@@ -257508,7 +258194,7 @@ ${dudas.join("\n")}`);
       function listar(repo, sesion, obraId) {
         if (!puede(sesion.rol, "commissioning", "ver")) return { ok: false, error: "Tu rol no ve el commissioning." };
         if (!obraId || !repo.leer("obras", sesion, obraId)) return { ok: false, error: "No se encuentra la obra." };
-        const docs = repo.listar("documentosProyecto", sesion, { condicion: "obraId = ?", params: [obraId], orden: "creadoEn DESC" }).map(({ ruta, ...d }) => ({ ...d, existe: fs.existsSync(ruta), quitar: puedeQuitar(sesion, d) }));
+        const docs = repo.listar("documentosProyecto", sesion, { condicion: "obraId = ?", params: [obraId], orden: "creadoEn DESC" }).map(({ ruta, nube, ...d }) => ({ ...d, existe: fs.existsSync(ruta) || Boolean(nube), quitar: puedeQuitar(sesion, d) }));
         return { ok: true, documentos: docs, puede: { subir: puede(sesion.rol, "commissioning", "editar") } };
       }
       var puedeQuitar = (sesion, d) => puede(sesion.rol, "commissioning", "borrar") || d.subidoPor === sesion.personaId && puede(sesion.rol, "commissioning", "editar");
@@ -257541,6 +258227,27 @@ ${dudas.join("\n")}`);
         }
         return { ok: true, creados: creados.length };
       }
+      var CUBO = "cx-docs";
+      var limpio = (s) => String(s || "").replace(/[^A-Za-z0-9._-]/g, "_");
+      async function subirANube(repo, sesion, obraId, archivos2, opciones, conexion) {
+        if (!conexion) return { ok: false, error: "Sin conexi\xF3n con la nube: el documento no se puede guardar." };
+        const filas = [];
+        const r = subir({ ...repo, crear: (_t, _s, d) => {
+          filas.push(d);
+          return d;
+        } }, sesion, obraId, archivos2, opciones);
+        if (!r.ok) return r;
+        for (const d of filas) {
+          d.nube = `${limpio(conexion.espacio)}/${limpio(obraId)}/proyecto/${limpio(path.basename(d.ruta))}`;
+          try {
+            await conexion.nube.subirArchivo(CUBO, d.nube, new Uint8Array(fs.readFileSync(d.ruta)), "application/octet-stream");
+          } catch (e) {
+            return { ok: false, error: `No se ha podido subir \xAB${d.nombre}\xBB a la nube: ${e && e.message || e}` };
+          }
+        }
+        for (const d of filas) repo.crear("documentosProyecto", sesion, d);
+        return r;
+      }
       function quitar(repo, sesion, id) {
         const d = repo.leer("documentosProyecto", sesion, id);
         if (!d) return { ok: false, error: "No se encuentra el documento." };
@@ -257551,9 +258258,24 @@ ${dudas.join("\n")}`);
       function archivo(repo, sesion, id) {
         if (!puede(sesion.rol, "commissioning", "ver")) return null;
         const d = repo.leer("documentosProyecto", sesion, id);
-        return d ? { ruta: d.ruta, nombre: d.nombre } : null;
+        return d ? { ruta: d.ruta, nombre: d.nombre, nube: d.nube || null } : null;
       }
-      module.exports = { SECCIONES, listar, subir, quitar, archivo };
+      async function archivoAqui(repo, sesion, id, { base, conexion } = {}) {
+        const a = archivo(repo, sesion, id);
+        if (!a || fs.existsSync(a.ruta) || !a.nube || !conexion || !base) return a;
+        try {
+          const ruta = path.join(base, "nube", limpio(a.nube));
+          if (!fs.existsSync(ruta)) {
+            const bytes = await conexion.nube.bajarArchivo(CUBO, a.nube);
+            fs.mkdirSync(path.dirname(ruta), { recursive: true });
+            fs.writeFileSync(ruta, bytes);
+          }
+          return { ...a, ruta };
+        } catch {
+          return a;
+        }
+      }
+      module.exports = { SECCIONES, listar, subir, subirANube, quitar, archivo, archivoAqui };
     }
   });
 
@@ -258501,7 +259223,7 @@ ${dudas.join("\n")}`);
         if (!fuente || !fs.existsSync(fuente)) {
           const guardado = intento(() => JSON.parse(cfg.indiceDocs || "null"), null);
           if (!Array.isArray(guardado) || !guardado.length) return [];
-          const web = FD.enlazador("indice.txt", cfg.urlSharePoint);
+          const web = /^https?:\/\//i.test(String(cfg.urlSharePoint || "").trim()) ? FD.enlazador("indice.txt", cfg.urlSharePoint) : () => null;
           return guardado.map((ruta) => ({ ruta, url: intento(() => web(ruta)) }));
         }
         const rutas = intento(() => FD.rutasDe(fuente, { urlSharePoint: cfg.urlSharePoint || "" }), []) || [];
@@ -259649,6 +260371,74 @@ ${dudas.join("\n")}`);
     }
   });
 
+  // electron/data/iarvisFuentes/partesTrabajo.js
+  var require_partesTrabajo2 = __commonJS({
+    "electron/data/iarvisFuentes/partesTrabajo.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var ESTADOS = [
+        { id: "borrador", nombre: "Borrador", plural: "en borrador", activa: true, palabras: /\b(borradores?|en borrador|sin dar)\b/ },
+        { id: "dado", nombre: "Por validar", plural: "por validar", activa: true, palabras: /\b(por validar|sin validar|pendientes? de validar)\b/ },
+        { id: "validado", nombre: "Por firmar", plural: "por firmar", activa: true, palabras: /\b(por firmar|sin firmar|pendientes? de firmar?|pendientes? de firma)\b/ },
+        { id: "firmado", nombre: "Firmado", plural: "firmados", activa: true, palabras: /\b(firmad[oa]s?|por repercutir|sin repercutir)\b/ },
+        { id: "repercutido", nombre: "Repercutido", plural: "repercutidos", activa: false, palabras: /\brepercutid[oa]s?\b/ },
+        { id: "asumido", nombre: "Asumido", plural: "asumidos", activa: false, palabras: /\basumid[oa]s?\b/ },
+        { id: "anulado", nombre: "Anulado", plural: "anulados", activa: false, palabras: /\b(anulad[oa]s?|cancelad[oa]s?)\b/ }
+      ];
+      var leer = (repo, yo, obraId) => {
+        const d = require_partesTrabajo().lista(repo, yo, { obraId });
+        const obra = d && d.obras.find((o) => o.id === obraId);
+        if (!obra) return null;
+        const dinero = (v) => v !== void 0 && v !== null ? Number(v) : "";
+        const filas = d.filas.map((p) => ({
+          id: p.id,
+          codigo: p.codigo || "",
+          estado: p.estado || "borrador",
+          fecha: String(p.fecha || "").slice(0, 10),
+          titulo: String(p.titulo || "").trim(),
+          pide: [p.pideNombre, p.pideEmpresa].filter(Boolean).join(" \xB7 "),
+          motivo: p.motivo || "",
+          zona: p.zona || "",
+          creadoPor: p.creadoPor || "",
+          importeCoste: dinero(p.importeCoste),
+          importeVenta: dinero(p.importeVenta)
+        }));
+        return { obra, filas, exportar: Boolean(d.puede && d.puede.exportar) };
+      };
+      module.exports = {
+        id: "partesTrabajo",
+        modulo: "partesTrabajo",
+        destino: "partesTrabajo",
+        pantalla: "Partes de trabajo",
+        irExtra: (obraId) => ({ obraId }),
+        titulo: "partes de trabajo",
+        singular: "parte de trabajo",
+        plural: "partes de trabajo",
+        porDefecto: "todas",
+        textoActivas: "abiertos",
+        palabras: /\b(partes? de trabajos?|trabajos? fuera de contrato)\b/,
+        prioridad: 3,
+        estados: ESTADOS,
+        fechas: [{ id: "fecha", titulo: "Fecha del parte" }],
+        columnas: [
+          { id: "codigo", titulo: "Parte", tipo: "texto", chat: true, ancho: 11 },
+          { id: "fecha", titulo: "Fecha", tipo: "fecha", chat: true, ancho: 11 },
+          { id: "titulo", titulo: "Qu\xE9", tipo: "texto", chat: true, ancho: 48 },
+          { id: "pide", titulo: "Qui\xE9n lo pide", tipo: "texto", buscaEnPregunta: true, ancho: 28 },
+          { id: "motivo", titulo: "Motivo", tipo: "texto", ancho: 14 },
+          { id: "zona", titulo: "Zona", tipo: "texto", ancho: 16 },
+          { id: "estado", titulo: "Estado", tipo: "estado", chat: true, ancho: 13 },
+          { id: "creadoPor", titulo: "Lo abri\xF3", tipo: "texto", ancho: 20 },
+          { id: "importeCoste", titulo: "Coste (\u20AC)", tipo: "dinero", dinero: true, ancho: 13 },
+          { id: "importeVenta", titulo: "Venta (\u20AC)", tipo: "dinero", dinero: true, chat: true, ancho: 13 }
+        ],
+        claves: ["titulo", "pide", "codigo", "zona"],
+        linea: (f, { nombreEstado }) => `- **${f.codigo}** \xB7 ${f.fecha.split("-").reverse().join("/")} \xB7 ${String(f.titulo).slice(0, 60)} \u2014 ${nombreEstado(f.estado)}${typeof f.importeVenta === "number" ? ` \xB7 venta ${f.importeVenta.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} \u20AC` : ""}`,
+        leer
+      };
+    }
+  });
+
   // electron/data/iarvisFuentes/pedidos.js
   var require_pedidos3 = __commonJS({
     "electron/data/iarvisFuentes/pedidos.js"(exports, module) {
@@ -259717,7 +260507,7 @@ ${dudas.join("\n")}`);
         ],
         columnas: [
           { id: "codigo", titulo: "Pedido", tipo: "texto", chat: true, ancho: 11 },
-          { id: "titulo", titulo: "Qu\xE9", tipo: "texto", chat: true, ancho: 44 },
+          { id: "titulo", titulo: "Qu\xE9", tipo: "texto", chat: true, buscaEnPregunta: true, ancho: 44 },
           { id: "proveedor", titulo: "Proveedor", tipo: "texto", chat: true, buscaEnPregunta: true, ancho: 26 },
           { id: "estado", titulo: "Estado", tipo: "estado", chat: true, ancho: 18 },
           { id: "fechaSolicitud", titulo: "Solicitado", tipo: "fecha", ancho: 11 },
@@ -259745,6 +260535,8 @@ ${dudas.join("\n")}`);
         claves: ["titulo", "proveedor", "codigo", "avisos"],
         linea: (f, { nombreEstado }) => `- **${f.codigo}** \xB7 ${String(f.titulo).slice(0, 60)}${f.proveedor ? ` \xB7 ${f.proveedor}` : ""} \u2014 ${nombreEstado(f.estado)}${f.fechaPrevista ? ` \xB7 prevista ${f.fechaPrevista.split("-").reverse().join("/")}` : ""}${f.retrasado ? " \xB7 RETRASADO" : ""}${f.importe !== "" && f.importe !== void 0 ? ` \xB7 ${Number(f.importe).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} \u20AC` : ""}`,
         ordenar: (a, b) => (b.numero || 0) - (a.numero || 0),
+        /* 29-dic: «cuánto llevamos pedido»: la suma de los que se piden, solo a quien ve el importe. */
+        resumen: (filas, { veDinero }) => veDinero && filas.some((f) => typeof f.importe === "number") ? `Suman **${filas.reduce((s, f) => s + (Number(f.importe) || 0), 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} \u20AC**.` : "",
         leer
       };
     }
@@ -265012,7 +265804,7 @@ ${dudas.join("\n")}`);
         } catch {
         }
         for (const campo of ["jefeObraId", "jefeProduccionId", "jefeGrupoId"]) {
-          if (o[campo]) poner(nombreDe(repo, o[campo]), "CBRE");
+          if (o[campo]) poner(nombreDe(repo, o[campo]), require_papel().nombreEmpresaDeObra(o));
         }
         return out.slice(0, 400);
       }
@@ -266895,6 +267687,7 @@ ${dudas.join("\n")}`);
         inventario: () => require_inventario3(),
         medicion: () => require_medicion(),
         ncr: () => require_ncr2(),
+        partesTrabajo: () => require_partesTrabajo2(),
         pedidos: () => require_pedidos3(),
         personal: () => require_personal3(),
         planificacion: () => require_planificacion4(),
@@ -267221,7 +268014,20 @@ Aqu\xED tienes el ${nombreFormato}${recorte}.` : "\n\nNo he podido sacar el arch
         acciones.push(ir);
         return fila(pregunta, { respuesta, acciones });
       }
-      module.exports = { interpretar, consultar, responder, fuentes, fuentePorId, describir, hojasExcel, htmlPdf, pdfPlantilla, columnasVisibles, MAX_CHAT, MAX_ARCHIVO };
+      function seguimiento(pregunta, anterior, hoy = /* @__PURE__ */ new Date()) {
+        const IL = require_iarvisListados();
+        const de = (p) => IL.entender(p) || interpretar(p, hoy);
+        const t = L.sin(pregunta);
+        if (!anterior || t.split(/\s+/).length > 8 || de(pregunta)) return null;
+        const pideArchivo = /\b(pdf|excel|xlsx|formato|plantilla)\b/.test(t);
+        const base = /\b(pdf|excel|xlsx)\b/.test(t) ? String(anterior).replace(/\s*\b(?:en |a )?(?:pdf|excel|xlsx)\b/gi, "") : anterior;
+        const junta = `${base} ${pregunta}${/\b(formato|plantilla)\b/.test(t) && !/\b(excel|xlsx)\b/.test(t) ? " en pdf" : ""}`;
+        const antes = de(anterior);
+        const ahora = antes && de(junta);
+        if (!ahora || !pideArchivo && JSON.stringify(antes) === JSON.stringify(ahora)) return null;
+        return junta;
+      }
+      module.exports = { interpretar, seguimiento, consultar, responder, fuentes, fuentePorId, describir, hojasExcel, htmlPdf, pdfPlantilla, columnasVisibles, MAX_CHAT, MAX_ARCHIVO };
     }
   });
 
@@ -267247,6 +268053,23 @@ Aqu\xED tienes el ${nombreFormato}${recorte}.` : "\n\nNo he podido sacar el arch
         } catch {
         }
         return propias;
+      }
+      function nombraObraAjena(repo, yo, pregunta) {
+        const llano = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+        const t = llano(pregunta);
+        let todas = [];
+        try {
+          todas = repo.db.prepare("SELECT id, codigo, nombre FROM obras").all();
+        } catch {
+          return false;
+        }
+        const suyas = new Set(propiasDe(repo, yo).map((o) => o.id));
+        const nombra = (o) => {
+          const n = llano(o.nombre).split(/\s+[—–-]\s+/)[0].trim();
+          const c = llano(o.codigo);
+          return c.length >= 5 && t.includes(c) || n.length >= 10 && n.split(/\s+/).length >= 2 && t.includes(n);
+        };
+        return todas.some((o) => !suyas.has(o.id) && nombra(o)) && !todas.some((o) => suyas.has(o.id) && nombra(o));
       }
       function abrirPor(abrir, obraId) {
         return { tipo: "ir", destino: "commissioning", vista: "planificacion", obraId, texto: "Abrir la planificaci\xF3n", ...abrir || {} };
@@ -267576,6 +268399,15 @@ Lo otro, las cuentas de la empresa, solo lo ve Direcci\xF3n.` };
           if (e) return e;
         }
         if (repo) {
+          let mp = null;
+          try {
+            mp = require_iarvisMedidasParte().responder(repo, yo, { pregunta, obraId, equipoId: d.equipoId ? String(d.equipoId).slice(0, 80) : null }, { obraDe: require_iarvisPlanos().obraDe });
+          } catch {
+            mp = null;
+          }
+          if (mp) return mp;
+        }
+        if (repo) {
           let pq = null;
           try {
             pq = require_iarvisPlantaEquipos().responder(repo, yo, { pregunta, obraId });
@@ -267799,7 +268631,7 @@ ${p.respuesta}` } : { respuesta: `Hecho: **${r.creadas}** intervenciones creadas
         const contesta = CAT.partirVetado(String(pregunta || "").slice(0, 4e3), (s) => CAT.pideDineroEmpresa(s));
         return contesta ? { contesta, niega: "Lo otro, las cuentas de la empresa, solo lo ve Direcci\xF3n." } : null;
       }
-      module.exports = { planificacionDe, responderLocal, proponer, propiasDe, periodoRelativo, aparteDe, limiteAntesDia };
+      module.exports = { planificacionDe, responderLocal, proponer, propiasDe, nombraObraAjena, periodoRelativo, aparteDe, limiteAntesDia };
     }
   });
 
@@ -267813,7 +268645,7 @@ ${p.respuesta}` } : { respuesta: `Hecho: **${r.creadas}** intervenciones creadas
         const x = fabrica(R);
         if (typeof module === "object" && module.exports) module.exports = x;
         else raiz.IARVIS_REGISTRO = x;
-      })(typeof window !== "undefined" ? window : globalThis, function(ROLES) {
+      })(typeof window !== "undefined" ? window : globalThis, function(ROLES2) {
         const S = (props, req = []) => ({ type: "object", properties: props, required: req, additionalProperties: false });
         const txt = (d) => ({ type: "string", description: d });
         const num = (d) => ({ type: "number", description: d });
@@ -268412,11 +269244,11 @@ ${llano(nota)}` : llano(nota);
           notasTraspaso: "notas de traspaso"
         };
         const POR_ID = new Map(ACCIONES.map((a) => [a.id, a]));
-        const veDinero = (rol) => !(ROLES.campoVetado && ROLES.campoVetado(rol, "precioCoste"));
+        const veDinero = (rol) => !(ROLES2.campoVetado && ROLES2.campoVetado(rol, "precioCoste"));
         function permitidaPara(rol, id) {
           const a = POR_ID.get(id);
           if (!a || !rol) return false;
-          if (!ROLES.puede(rol, a.modulo, a.verbo)) return false;
+          if (!ROLES2.puede(rol, a.modulo, a.verbo)) return false;
           if (a.dinero && !veDinero(rol)) return false;
           return true;
         }
@@ -268479,6 +269311,18 @@ ${llano(nota)}` : llano(nota);
             const estado = /^valid/.test(dec[1]) ? "validado" : "descartado";
             return { id: "reclamaciones_decidirHecho", parametros: { ...clm ? { reclamacion: clm[1].toUpperCase().replace(/\s+/, "-").replace(/^CLM(\d)/, "CLM-$1") } : {}, hecho: dec[2], estado } };
           }
+          const orig = t.normalize("NFC");
+          const resto = (r) => {
+            const s = (orig.length === n.length ? orig : n).slice(n.length - r.length).replace(/^[\s:,.–-]+/, "").replace(/[\s.]+$/, "");
+            return s.length >= 3 ? s[0].toUpperCase() + s.slice(1) : "";
+          };
+          const PIDE = "^(?:\\W|por favor|iarvis|oye)*";
+          const inc = new RegExp(`${PIDE}(?:abre|abrir|abreme|crea|crear|creame|anade|anademe|mete|meteme|pon|ponme|registra)\\s+(?:una|otra)\\s+(?:nueva\\s+)?(?:incidencia|reparacion|averia)\\b(?:\\s+(?:en|para|sobre|de|del|al)\\s+(?:el\\s+|la\\s+)?([a-z]{1,6}(?:-[a-z0-9]{1,4}){1,3})\\b)?(.*)$`).exec(n);
+          if (inc && resto(inc[2])) return { id: "incidencias_crear", parametros: { titulo: resto(inc[2]), ...inc[1] ? { equipo: inc[1].toUpperCase() } : {} } };
+          const tar = new RegExp(`${PIDE}(?:crea|crear|creame|anade|anademe|apunta|apuntame|pon|ponme|mete|meteme|abre|abreme)\\s+(?:una|otra)\\s+(?:nueva\\s+)?tarea\\b(?:\\s+(?:para|de|que diga|que sea)\\b)?(.*)$`).exec(n);
+          if (tar && resto(tar[1])) return { id: "tareas_crear", parametros: { titulo: resto(tar[1]) } };
+          const nota = new RegExp(`${PIDE}(?:apunta|apuntame|anota|anotame|crea|creame|anade|anademe|guarda|guardame|pon|ponme)\\s+(?:una|esta|otra)\\s+nota\\b(?:\\s+(?:que diga|de que|que)\\b)?(.*)$`).exec(n);
+          if (nota && resto(nota[1])) return { id: "notas_crear", parametros: { texto: resto(nota[1]) } };
           return null;
         }
         const pareceAccion = (pregunta) => CREAR.test(sinTildes(pregunta).toLowerCase()) || /\b(cambia|cambiar|apunta|anota|guarda|marca|borra|valida|validar|descarta|descartar)\b/i.test(sinTildes(pregunta));
@@ -268493,7 +269337,7 @@ ${llano(nota)}` : llano(nota);
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var G = require_registroAcciones();
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var AUD = require_auditoria2();
       var uuid = () => globalThis.crypto && globalThis.crypto.randomUUID ? globalThis.crypto.randomUUID() : `l-${Date.now()}-${Math.random().toString(16).slice(2)}`;
       var llano = (v) => String(v ?? "").trim();
@@ -268707,7 +269551,7 @@ ${QUE_FALTA}` : "";
         return proponer(ctx, e, pregunta);
       }
       var cancelado = () => fila("Cancelar", { respuesta: "Vale, no hago nada." });
-      module.exports = { cancelado, proponer, ejecutar, deshacer, desdePregunta, siguienteNumero, buscar, NO_PUEDE, OBRA_ACTIVA, ROLES };
+      module.exports = { cancelado, proponer, ejecutar, deshacer, desdePregunta, siguienteNumero, buscar, NO_PUEDE, OBRA_ACTIVA, ROLES: ROLES2 };
     }
   });
 
@@ -278392,7 +279236,8 @@ ${r.texto}
         if (!m) return null;
         const mes = /^\d/.test(m[2]) ? Number(m[2]) : MESES[m[2]];
         if (!mes) return null;
-        const a\u00F1o = m[3] ? m[3].length === 2 ? 2e3 + Number(m[3]) : Number(m[3]) : hoy.getFullYear();
+        const futuro = mes > hoy.getMonth() + 1 || mes === hoy.getMonth() + 1 && Number(m[1]) > hoy.getDate();
+        const a\u00F1o = m[3] ? m[3].length === 2 ? 2e3 + Number(m[3]) : Number(m[3]) : hoy.getFullYear() - (futuro ? 1 : 0);
         return `${a\u00F1o}-${String(mes).padStart(2, "0")}-${String(Number(m[1])).padStart(2, "0")}`;
       }
       function firmasDelDiaEn(repo, ses, obraId, p) {
@@ -280240,11 +281085,11 @@ ${r.texto}
         if (typeof module !== "undefined" && module.exports) module.exports = API;
         if (typeof window !== "undefined") window.IarvisHabilidades = API;
       })(() => {
-        let ROLES = null;
+        let ROLES2 = null;
         try {
-          ROLES = typeof __require === "function" ? require_roles() : typeof window !== "undefined" ? window.Roles : null;
+          ROLES2 = typeof __require === "function" ? require_roles() : typeof window !== "undefined" ? window.Roles : null;
         } catch {
-          ROLES = null;
+          ROLES2 = null;
         }
         const HABILIDADES = {
           "compras.resumen": { nombre: "Ver c\xF3mo van las compras por grupos de compra", modulo: "compras", verbo: "ver", escribe: false, ejemplo: "\xAB\xBFc\xF3mo van las compras?\xBB" },
@@ -280258,8 +281103,8 @@ ${r.texto}
         const sinTildes = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
         function permitida(rol, id) {
           const h = HABILIDADES[id];
-          if (!h || !rol || !ROLES) return false;
-          return ROLES.puede(rol, h.modulo, h.verbo) && (h.tambien || []).every(([m, v]) => ROLES.puede(rol, m, v));
+          if (!h || !rol || !ROLES2) return false;
+          return ROLES2.puede(rol, h.modulo, h.verbo) && (h.tambien || []).every(([m, v]) => ROLES2.puede(rol, m, v));
         }
         function quePuedoHacer(rol) {
           const ids = Object.keys(HABILIDADES).filter((id) => permitida(rol, id));
@@ -284214,6 +285059,47 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
     }
   });
 
+  // electron/movil/rutasDocumentacion.js
+  var require_rutasDocumentacion = __commonJS({
+    "electron/movil/rutasDocumentacion.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var B = require_buzon();
+      var MAX_DOCUMENTO = 60 * 1024 * 1024;
+      var PERMISOS_DOCUMENTACION = {
+        "POST api/documentacion/subir": [["*", "ver"]]
+      };
+      function guardarEnElMac(repo) {
+        return (ses, entrada) => {
+          const pedir = __require;
+          return pedir("../data/buzonDocumentos").guardarDirecto(repo, ses, entrada, { deBase: true });
+        };
+      }
+      function crearRutasDocumentacion({ repo, guardarDocumento = null }) {
+        const guardar = guardarDocumento || guardarEnElMac(repo);
+        return {
+          "POST api/documentacion/subir": async ({ ses, cuerpo, query }) => {
+            const obraId = String(query.obra || "");
+            const nombre = String(query.nombre || "").slice(0, 200);
+            if (!obraId) return [400, { ok: false, error: "Elige la obra." }];
+            if (!repo.leer("obras", ses, obraId)) return [404, { ok: false, error: "No se encuentra la obra." }];
+            const c = B.comprobar(nombre, cuerpo.length);
+            if (!c.ok) return [400, { ok: false, error: c.error }];
+            let meta = {};
+            try {
+              meta = JSON.parse(String(query.meta || "{}")) || {};
+            } catch {
+              meta = {};
+            }
+            const r = await guardar(ses, { obraId, nombre, bytes: new Uint8Array(cuerpo), meta: { tipo: B.metaLimpia(meta).tipo } });
+            return r && r.ok ? r : [400, { ok: false, error: r && r.error || "No se ha podido subir." }];
+          }
+        };
+      }
+      module.exports = { crearRutasDocumentacion, PERMISOS_DOCUMENTACION, MAX_DOCUMENTO };
+    }
+  });
+
   // electron/movil/manejador.js
   var require_manejador = __commonJS({
     "electron/movil/manejador.js"(exports, module) {
@@ -284229,7 +285115,7 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
       var PE = require_pruebasEstanqueidad2();
       var acceso = require_acceso();
       var { contratoMovil: contratoDePersona } = require_unidadesNegocio();
-      var ROLES = require_roles();
+      var ROLES2 = require_roles();
       var AUD = require_auditoria2();
       var TD = require_trazaDirecta();
       var TC = require_trazaCanales();
@@ -284247,6 +285133,7 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
       var { crearRutasJornada, PERMISOS_JORNADA } = require_rutasJornada();
       var { crearRutasReportesQhse, PERMISOS_REPORTES_QHSE } = require_rutasReportesQhse();
       var { crearRutasRecorridosZona, PERMISOS_RECORRIDOS_ZONA } = require_rutasRecorridosZona();
+      var { crearRutasDocumentacion, PERMISOS_DOCUMENTACION, MAX_DOCUMENTO } = require_rutasDocumentacion();
       var PERMISOS = {
         "GET api/albaranes": [["pedidos", "ver"]],
         "POST api/formulario": [["pedidos", "ver"]],
@@ -284298,21 +285185,24 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
         /* Los reportes QHSE de 20 segundos (rutasReportesQhse.js). */
         ...PERMISOS_REPORTES_QHSE,
         /* 17-nov: el recorrido de zona (rutasRecorridosZona.js). */
-        ...PERMISOS_RECORRIDOS_ZONA
+        ...PERMISOS_RECORRIDOS_ZONA,
+        /* 23-nov: Documentación, base en el móvil (rutasDocumentacion.js). */
+        ...PERMISOS_DOCUMENTACION
       };
-      var RUTAS_BINARIAS = /* @__PURE__ */ new Set(["api/foto", "api/qr"]);
+      var RUTAS_BINARIAS = /* @__PURE__ */ new Set(["api/foto", "api/qr", "api/documentacion/subir"]);
       function permitida(rol, metodo, ruta, contrato = null) {
         const p = PERMISOS[`${metodo} ${ruta}`];
         if (!p) return null;
-        return p.some(([m, v]) => m === "*" && Boolean(rol) || ROLES.puede(rol, m, v) && ROLES.contratoPermite(contrato, m));
+        return p.some(([m, v]) => m === "*" && Boolean(rol) || ROLES2.puede(rol, m, v) && ROLES2.contratoPermite(contrato, m));
       }
       var MAX_FOTO = 15 * 1024 * 1024;
       var MAX_JSON = 1024 * 1024;
+      var maxCuerpo = (ruta) => ruta === "api/documentacion/subir" ? MAX_DOCUMENTO : RUTAS_BINARIAS.has(ruta) ? MAX_FOTO : MAX_JSON;
       var MAX_FOTOS_EN_ESPERA = 40;
       var MAX_SESIONES = 200;
       var TIPOS_FOTO = /* @__PURE__ */ new Set(["image/jpeg", "image/png", "image/heic", "image/heif", "image/webp", "application/pdf"]);
       var EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/heic": ".heic", "image/heif": ".heif", "image/webp": ".webp", "application/pdf": ".pdf" };
-      function crearManejador({ repo, leerArchivo = async () => ({ ok: false, error: "No hay lector de fotos." }), carpeta, carpetaPartes = null, carpetaDocumentos = null, alDarPrueba = null, leerQr = async () => ({ ok: false, error: "No hay lector de QR." }), sesionLocal = null }) {
+      function crearManejador({ repo, leerArchivo = async () => ({ ok: false, error: "No hay lector de fotos." }), carpeta, carpetaPartes = null, carpetaDocumentos = null, alDarPrueba = null, leerQr = async () => ({ ok: false, error: "No hay lector de QR." }), sesionLocal = null, guardarDocumento = null }) {
         const enEspera = /* @__PURE__ */ new Map();
         const sesiones = /* @__PURE__ */ new Map();
         const dirEspera = () => path.join(carpeta, "_en-espera");
@@ -284336,8 +285226,8 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
           enEspera.delete(id);
         }
         function yo(ses, nombre) {
-          const rol = ROLES.rol(ses.rol);
-          return { nombre, rol: ses.rol, rolNombre: rol ? rol.nombre : ses.rol, secciones: ROLES.seccionesMovil(ses.rol, contratoDePersona(repo.db, ses.personaId)) };
+          const rol = ROLES2.rol(ses.rol);
+          return { nombre, rol: ses.rol, rolNombre: rol ? rol.nombre : ses.rol, secciones: ROLES2.seccionesMovil(ses.rol, contratoDePersona(repo.db, ses.personaId)) };
         }
         function entrarMovil(e) {
           const r = acceso.entrar(repo.db, e.email, e.clave, { origen: "movil" });
@@ -284551,14 +285441,15 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
           ...crearRutasQhse({ repo }),
           ...crearRutasJornada({ repo }),
           ...crearRutasReportesQhse({ repo, carpeta: carpetaDocumentos || carpeta, fotosPedidas, soltar }),
-          ...crearRutasRecorridosZona({ repo, carpeta: carpetaDocumentos || carpeta, fotosPedidas, soltar })
+          ...crearRutasRecorridosZona({ repo, carpeta: carpetaDocumentos || carpeta, fotosPedidas, soltar }),
+          ...crearRutasDocumentacion({ repo, guardarDocumento })
         };
         let trazaLista = false;
         const vistos = /* @__PURE__ */ new Map();
         async function atender({ metodo, ruta, query = {}, cabeceras = {}, cuerpo = Buffer.alloc(0) }) {
           const res = (codigo, json2) => ({ codigo, json: json2 });
-          const max = RUTAS_BINARIAS.has(ruta) ? MAX_FOTO : MAX_JSON;
-          if (cuerpo.length > max) return res(413, { ok: false, error: "La foto pesa demasiado (m\xE1s de 15 MB)." });
+          const max = maxCuerpo(ruta);
+          if (cuerpo.length > max) return res(413, { ok: false, error: max === MAX_DOCUMENTO ? "El documento pesa demasiado (m\xE1s de 60 MB)." : "La foto pesa demasiado (m\xE1s de 15 MB)." });
           const json = () => JSON.parse(Buffer.from(cuerpo).toString("utf8") || "{}");
           try {
             if (metodo === "POST" && ruta === "api/entrar") {
@@ -284575,7 +285466,7 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
             if (metodo === "GET" && ruta === "api/yo") return res(200, { ok: true, local: Boolean(sesionLocal), ...yo(m, m.nombre) });
             const vale = permitida(m.rol, metodo, ruta, contratoDePersona(repo.db, m.personaId));
             if (vale === null) return res(404, { ok: false, error: "No existe." });
-            if (!vale) return res(403, { ok: false, error: permitida(m.rol, metodo, ruta) ? "Tu licencia no incluye este m\xF3dulo." : `Tu rol (${(ROLES.rol(m.rol) || {}).nombre || m.rol}) no puede hacer esto.` });
+            if (!vale) return res(403, { ok: false, error: permitida(m.rol, metodo, ruta) ? "Tu licencia no incluye este m\xF3dulo." : `Tu rol (${(ROLES2.rol(m.rol) || {}).nombre || m.rol}) no puede hacer esto.` });
             const fn = RUTAS[`${metodo} ${ruta}`];
             if (!fn) return res(404, { ok: false, error: "No existe." });
             const tipo = String(cabeceras["content-type"] || "").split(";")[0].trim().toLowerCase();
@@ -284634,7 +285525,7 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
         }
         return { atender, limpiar };
       }
-      module.exports = { crearManejador, PERMISOS, RUTAS_BINARIAS, permitida, MAX_FOTO, MAX_JSON };
+      module.exports = { crearManejador, PERMISOS, RUTAS_BINARIAS, permitida, MAX_FOTO, MAX_JSON, maxCuerpo };
     }
   });
 
@@ -285128,14 +286019,14 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
   };
   var apuntarOficina = (cambios) => ponerLS(CLAVE_OFICINA, JSON.stringify({ ...oficina(), ...cambios }));
   function elegirPersona(repo, base) {
-    const ROLES = require_roles();
+    const ROLES2 = require_roles();
     const activas = base.prepare("SELECT id, nombre, rol FROM personas WHERE activo = 1 ORDER BY nombre").all();
     const guardada = activas.find((p) => p.id === leerLS(CLAVE_PERSONA));
     if (guardada) return guardada;
     let mejor = null;
     let nota = -1;
     for (const p of activas) {
-      const secciones = ROLES.seccionesMovil(p.rol).length;
+      const secciones = ROLES2.seccionesMovil(p.rol).length;
       if (!secciones) continue;
       let obras = 0;
       try {
@@ -285365,6 +286256,19 @@ Lo otro no: ${negativa.charAt(0).toLowerCase()}${negativa.slice(1)}` };
         if (asignadas && JSON.stringify(asignadas) !== JSON.stringify(oficina().asignadas || null)) apuntarOficina({ asignadas });
         const solo = asignadas || oficina().asignadas || null;
         return { personaId: p.id, rol: p.rol, nombre: p.nombre, ...solo && !oficina().ejemplo ? { soloObras: solo } : {} };
+      },
+      /* 23-nov: «Documentación» del móvil (electron/movil/rutasDocumentacion.js). Aquí no hay Mac: el fichero va al cubo
+         de paso buzon-docs con la sesión de quien lleva el teléfono, como la web (shared/sync/buzonNube.js); el Mac lo
+         recoge y lo archiva. */
+      guardarDocumento: async (ses, { obraId, nombre, bytes, meta }) => {
+        if (oficina().ejemplo || !syncCx.nube) return { ok: false, error: "Sin nube: en la obra de ejemplo no se suben documentos." };
+        const B = require_buzon();
+        if (!B.rolMeteTipo(ROLES.puede, ses && ses.rol, B.metaLimpia(meta).tipo)) return { ok: false, error: "Tu rol no mete documentos en el buz\xF3n." };
+        const blob = new Blob([bytes]);
+        const fichero = { name: nombre, size: blob.size, slice: (a, z) => blob.slice(a, z) };
+        const r = await require_buzonNube().subir({ nube: syncCx.nube, obraId, fichero, meta, subidoPor: { personaId: ses && ses.personaId } });
+        if (r && r.ok) return { ok: true, estado: "nube", aviso: "En la nube: el Mac lo pasa al archivo de la obra." };
+        return { ok: false, error: r && (r.error || r.motivo) || "No se ha podido subir." };
       }
     });
     let cambiosVistos = base.cambiosTotales();

@@ -289,6 +289,8 @@
     if (!tipos.some((p) => p.id === tipo)) tipo = (tipos.find((p) => p.id === 'inspeccionObra') || tipos[0] || {}).id || null;
     const deTipo = suyos.filter((c) => c.plantilla === tipo);
     const actual = tipos.find((p) => p.id === tipo) || {};
+    /* De 40 en 40 con ‹ › (C.paginar): un tipo con muchos formularios ya no sale de golpe. */
+    const pag = CX().paginar(`qh-${tipo}`, deTipo, { repintar: pintarLista });
     const abiertos = suyos.filter((c) => c.estado !== 'hecho').length;
     const ncAbiertas = suyos.reduce((n, c) => n + (c.ncAbiertas || 0), 0);
     const cuenta = (id) => suyos.filter((c) => c.plantilla === id).length;
@@ -300,11 +302,11 @@
       <div class="qh-cabeza"><h2>${esc(actual.nombre || 'Formularios')} <span class="cuenta">${deTipo.length}</span></h2>
         ${puede && tipo ? `<button class="boton" data-qh="nuevo" data-p="${esc(tipo)}">Nuevo</button>` : ''}</div>
       ${deTipo.length ? `<table class="qh-lista"><thead><tr><th>Fecha</th><th>Contratista</th><th>Evalúa</th><th>NC</th><th>Estado</th></tr></thead><tbody>
-        ${deTipo.map((c) => `<tr data-qh="abrir" data-id="${esc(c.id)}" role="button" tabindex="0">
+        ${pag.trozo.map((c) => `<tr data-qh="abrir" data-id="${esc(c.id)}" role="button" tabindex="0">
           <td class="f">${esc(fechaEs(c.fecha))}</td><td>${esc(c.contratista || '—')}</td><td>${esc(c.evaluador || c.quien || '')}</td>
           <td class="n">${c.ncAbiertas ? `<span class="nc">${c.ncAbiertas}</span>` : (c.noCumplen ? `<small>${c.noCumplen}</small>` : '0')}</td>
           <td><span class="est ${c.estado === 'hecho' ? 'cerrado' : 'borrador'}">${c.estado === 'hecho' ? 'Cerrado' : 'Borrador'}</span></td></tr>`).join('')}
-      </tbody></table>` : `<p class="vacio">Todavía no hay ${esc((actual.nombre || 'formularios').toLowerCase())} en ${esc(o.codigo)}.</p>`}
+      </tbody></table>${pag.pie}` : `<p class="vacio">Todavía no hay ${esc((actual.nombre || 'formularios').toLowerCase())} en ${esc(o.codigo)}.</p>`}
       ${!puede ? '<p class="nota">Tu rol puede ver estos formularios, pero no rellenarlos.</p>' : ''}
       <h2>Esta semana <small class="nota">${esc(semana)}</small></h2>
       ${(o.plan || []).length ? `<table><thead><tr><th>Toca</th><th>Vence</th><th></th></tr></thead><tbody>
