@@ -25,12 +25,12 @@
 (function () {
   const ESPERA_SONDEO = 8000;
   const SONDEOS = 15;
-  /* 8-nov (JC): la conversación se borra sola tras 2 horas sin actividad (26-nov: 30 minutos): al abrir el chat pasado
+  /* 8-nov (JC): la conversación se borra sola tras 2 horas sin actividad (26-nov: 30 minutos; 28-nov: otra vez 2 horas): al abrir el chat pasado
      ese tiempo, empieza vacía. Lo anterior sigue en la nube (para que Iarvis aprenda), no se enseña. */
-  /* 26-nov (JC: «el chat con Iarvis puede ser infinito»): conversaciones por tema. 30 minutos sin escribir, otra obra
+  /* 26-nov (JC: «el chat con Iarvis puede ser infinito»): conversaciones por tema. 2 horas sin escribir (28-nov), otra obra
      u otro equipo → conversación nueva; las de antes quedan plegadas con su título («Conversaciones anteriores»). */
   const CHARLA = 'vidaire.iarvis.charla';
-  const CADUCA_MS = 30 * 60 * 1000;
+  const CADUCA_MS = 2 * 60 * 60 * 1000;
   const MAX_ANTERIORES = 8;
   const Ch = () => (typeof window !== 'undefined' && window.IarvisCharla) || null;
   const NOMBRES_PANTALLA = {
@@ -82,9 +82,9 @@
     if (tema) I.tema = tema;
     return cambia;
   }
-  /** Hay actividad: la conversación sigue viva 30 minutos más. */
+  /** Hay actividad: la conversación sigue viva 2 horas más. */
   function actividad() { I.ultima = Date.now(); guardarCharla(); }
-  /** Al abrir: pasados 30 minutos sin actividad, conversación vacía (la de antes, plegada en «Conversaciones anteriores»). */
+  /** Al abrir: pasados 2 horas sin actividad, conversación vacía (la de antes, plegada en «Conversaciones anteriores»). */
   function caducar() {
     if (I.ultima && Date.now() - I.ultima < CADUCA_MS) return;
     const c = leerCharla();
@@ -936,6 +936,10 @@
       }
       /* 12-nov: «Abrir la medición del modelo» (electron/data/iarvisMedicionIfc.js). */
       if (a.desglose && a.destino === 'desglosePresupuesto' && window.PANTALLA_DESGLOSE && window.PANTALLA_DESGLOSE.preparar) window.PANTALLA_DESGLOSE.preparar({ ...a.desglose, obraId: a.obraId });
+      /* 17-dic: «Abrir Certificaciones › Medición de Revit» (electron/data/iarvisMedicionRevit.js). */
+      if (a.vistaCert && a.destino === 'certificaciones' && window.PANTALLA_CERTIFICACIONES) Object.assign(window.PANTALLA_CERTIFICACIONES._estado, { vistaLista: a.vistaCert, certId: null });
+      /* 17-dic: «Abre las certificaciones de <industrial>»: además, su tabla mes a mes (electron/data/iarvisCertSub.js). */
+      if (a.certSub && a.destino === 'certificaciones' && window.CERT_SUB_PANTALLA) window.CERT_SUB_PANTALLA.abrirMesAMes(a.obraId, a.certSub.proveedorId, a.certSub.lote);
       /* 8-nov: «Abrir el estudio» del claim (electron/data/iarvisClaim.js). */
       if (a.destino === 'reclamaciones' && window.PANTALLA_RECLAMACIONES && window.PANTALLA_RECLAMACIONES.estado) {
         const E = window.PANTALLA_RECLAMACIONES.estado;
@@ -946,7 +950,7 @@
       if (a.destino === 'certificaciones' && a.mesAMes && typeof a.mesAMes === 'object' && window.MES_A_MES_CE && window.MES_A_MES_CE.preparar) {
         const CE = window.PANTALLA_CERTIFICACIONES && window.PANTALLA_CERTIFICACIONES._estado;
         if (CE) { CE.vistaLista = 'mesames'; CE.certId = null; }
-        window.MES_A_MES_CE.preparar({ vista: String(a.mesAMes.vista || 'desfase'), medVista: a.mesAMes.medVista ? String(a.mesAMes.medVista) : null });
+        window.MES_A_MES_CE.preparar({ vista: String(a.mesAMes.vista || 'desfase'), medVista: a.mesAMes.medVista ? String(a.mesAMes.medVista) : null, doc: a.mesAMes.doc ? String(a.mesAMes.doc) : null });
       }
       if (I.ir) I.ir(a.destino);
       /* Acoplado al lado (pantalla ancha) no tapa la ficha: se queda abierto para seguir repasando. */

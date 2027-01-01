@@ -24,10 +24,9 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   if (typeof window !== 'undefined') window.IarvisCharla = API;
 })(() => {
-  /* La misma regla que el panel (renderer/iarvis.js · CADUCA_MS). 26-nov (JC: «el chat con Iarvis puede ser infinito…
-     ¿cómo hacemos para que no consuma tantos tokens?»): conversaciones por tema; 30 minutos sin escribir, conversación
-     nueva (antes 2 horas). Cambiar de obra o de equipo también empieza otra (idConversacion · tema). */
-  const CADUCA_MS = 30 * 60 * 1000;
+  /* La misma regla que el panel (renderer/iarvis.js · CADUCA_MS): 2 horas sin escribir, conversación nueva (28-nov,
+     JC: vuelve a 2 horas, no 30 minutos). Cambiar de obra o de equipo también empieza otra (idConversacion · tema). */
+  const CADUCA_MS = 2 * 60 * 60 * 1000;
   const CLAVE = 'vidaire.iarvis.conversacion';
   const MAX_TURNOS = 12;
   const MAX_CARACTERES = 14000;
@@ -61,7 +60,7 @@ EL ALCANCE NO CAMBIA: hablar con naturalidad no amplía lo que puedes hacer ni c
 
   /**
    * El id de la conversación de esta sesión, guardado en `almacen` (localStorage o equivalente).
-   * Pasados 30 minutos sin hablar, con `nueva` o con otro `tema` (otra obra u otro equipo, temaDe), otra
+   * Pasados 2 horas sin hablar, con `nueva` o con otro `tema` (otra obra u otro equipo, temaDe), otra
    * conversación. Sin almacén, el que haya en memoria.
    */
   let enMemoria = null;
@@ -106,7 +105,7 @@ EL ALCANCE NO CAMBIA: hablar con naturalidad no amplía lo que puedes hacer ni c
    *   conversacion: el id de la conversación de la pregunta de ahora (o null: cliente de antes)
    *   ahora: la fecha de la pregunta de ahora (ms)
    *   limpiar(turno) → { pregunta, respuesta } | null   (el blindaje de la función: fuera lo vetado)
-   * Sin id de conversación (clientes de antes del 11-nov), cuenta lo de los últimos 30 minutos.
+   * Sin id de conversación (clientes de antes del 11-nov), cuenta lo de las últimas 2 horas.
    * Corta por turnos y por caracteres: lo más reciente es lo que se queda.
    *
    * cortePara devuelve además lo que NO cabe (26-nov): `cortados`, los turnos de esta conversación que se quedan
@@ -198,7 +197,7 @@ Nada que no esté en la conversación. Sin datos personales ni de otras empresas
   /* ── EL HISTORIAL PLEGADO (26-nov) ──
      Las conversaciones anteriores, cada una con su título (su primera pregunta), plegadas: nada de lista infinita
      (regla pantallas-sin-scroll). Agrupa por id de conversación y, sin él (respuestas locales, clientes de antes),
-     por silencios de más de 30 minutos. */
+     por silencios de más de 2 horas. */
   const MAX_TITULO = 60;
   function tituloDe(pregunta) {
     const t = String(pregunta || '').replace(/\s+/g, ' ').trim();

@@ -109,7 +109,11 @@
     bloc: { grupo: 'Mi espacio', nombre: 'Bloc', icono: '✎' },
     jornada: { grupo: 'Personal', nombre: 'Mi jornada', icono: '◴' },
     cuenta: { grupo: 'Ajustes', nombre: 'Perfil', icono: '◉' },
+    documentacion: { grupo: 'Documentación', nombre: 'Documentos del proyecto', icono: '▤' },
   };
+  /* 23-nov (JC): Documentación es base en el móvil: la ve todo rol que tenga alguna sección. */
+  const BASE_MOVIL = ['documentacion'];
+  const conBase = (secciones = []) => (secciones.length ? [...secciones, ...BASE_MOVIL.filter((s) => !secciones.includes(s))] : [...secciones]);
   /* Siempre se pueden abrir, tenga el rol las secciones que tenga. */
   const DE_TODOS = ['inicio', 'cuenta', 'mas'];
 
@@ -213,7 +217,7 @@
   /** «Más» del rol: [{ nombre, icono, items: [{ id, nombre, icono }] }], sin lo que ya va abajo. */
   function masDe(rol, secciones = []) {
     const abajo = new Set(pestanasDe(rol, secciones).flatMap((p) => p.secciones.map(([s]) => s)));
-    const ve = new Set([...secciones, 'cuenta']);
+    const ve = new Set([...conBase(secciones), 'cuenta']);
     const grupos = new Map();
     const sinJornada = fichaEnElMas(rol, secciones);
     for (const [id, m] of Object.entries(EN_MAS)) {
@@ -232,13 +236,13 @@
   function pestanaDeSeccion(rol, secciones, s) {
     const lista = pestanasDe(rol, secciones);
     return lista.find((p) => p.secciones.some(([id]) => id === s))
-      || (EN_MAS[s] && (s === 'cuenta' || secciones.includes(s)) ? lista.find((p) => p.id === 'mas') : null);
+      || (EN_MAS[s] && (s === 'cuenta' || conBase(secciones).includes(s)) ? lista.find((p) => p.id === 'mas') : null);
   }
 
   /** El nombre del ordenador de cada sección, para el título de arriba. */
   const nombreDe = (s) => (EN_MAS[s] ? EN_MAS[s].nombre : null);
 
-  const api = { PESTANAS, BARRA_POR_ROL, RELLENO, EN_MAS, ACCIONES_PLUS_POR_ROL, MAX_ACCIONES, SECCIONES_ACCION, accionesDe, enLaBarra, pestanasDe, masDe, pestanaDeSeccion, nombreDe };
+  const api = { PESTANAS, BARRA_POR_ROL, RELLENO, EN_MAS, ACCIONES_PLUS_POR_ROL, MAX_ACCIONES, SECCIONES_ACCION, accionesDe, enLaBarra, pestanasDe, masDe, pestanaDeSeccion, nombreDe, BASE_MOVIL, conBase };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (raiz) raiz.CXBarraRol = api;
 })(typeof window !== 'undefined' ? window : null);

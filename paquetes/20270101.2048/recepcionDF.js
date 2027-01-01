@@ -158,6 +158,8 @@
 
   const escR = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const diaR = (iso) => String(iso || '').slice(0, 10).split('-').reverse().join('/');
+  /* En el móvil no se carga fecha.js: ahí sale como venía. */
+  const momentoLocal = typeof require === 'function' ? require('../fecha').momentoLocal : ((window.FECHA || {}).momentoLocal || ((v) => String(v || '')));
 
   /** La pastilla de la fase (lista, plano y panel). Sin marca: nada (lo de hoy no cambia). */
   function pastilla(fase) {
@@ -193,7 +195,7 @@
       .sort((a, b) => String(b.en || '').localeCompare(String(a.en || '')));
     const hist = historial.length ? `<details class="historialRdf"><summary>Historial (${historial.length})</summary>
         <table class="hoja"><thead><tr><th>Fecha</th><th>Marca</th><th>Quién</th><th>Observación</th></tr></thead><tbody>${historial.map((h) => `<tr${h.deshecha ? ' style="text-decoration:line-through;opacity:.6"' : ''}>
-          <td>${escR(diaR(h.en))} ${escR(String(h.en || '').slice(11, 16))}</td>
+          <td>${escR(diaR(momentoLocal(h.en)))} ${escR(momentoLocal(h.en).slice(11, 16))}</td>
           <td>${h.accion === 'deshacer' ? `Deshace ${escR(TIPOS[h.tipo].nombre.toLowerCase())}` : escR(ETIQUETAS[h.valor] || h.valor)}</td>
           <td>${escR([h.personaNombre, h.perfil].filter(Boolean).join(' · '))}</td>
           <td>${escR(h.observacion || '')}</td></tr>`).join('')}</tbody></table></details>` : '';
