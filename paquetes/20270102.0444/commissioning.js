@@ -1743,6 +1743,7 @@ ${window.CX_PLANO_EQUIPOS && !lateral && !bajoCabecera ? '<button class="enlace"
         : pestFicha === 'firmas' ? checklist(f.checklist, f.medicion, puede, 'firmas')
         : `${htmlNotaConjunto(f.conjunto)}
       ${htmlMantenimientoEquipo(f)}
+      ${window.CX_MEDIDAS_PARTE ? window.CX_MEDIDAS_PARTE.html(f.equipo && f.equipo.id) : ''}
       ${htmlNumSerie(e, f.conjunto, puede)}
       ${htmlIncidenciaEquipo(f)}
       ${huecoMiniPlano(f)}
