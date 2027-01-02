@@ -8441,7 +8441,7 @@ globalThis.CX_VARIANTE="cxobra";
           externo: true,
           descripcion: "El mantenimiento del due\xF1o del edificio en el commissioning: toma datos y rellena las fichas de los equipos; todo lo suyo sale marcado \xABMANTENIMIENTO\xBB. Una sola obra, sin importes.",
           /* Lo único que escribe en la nube (shared/sync/frontera.js › permisosDeRol). */
-          escribeNube: ["notas", "fichasPM", "fotosEquipo", "firmasEquipo", "hojasBalanceo"],
+          escribeNube: ["notas", "fichasPM", "fotosEquipo", "firmasEquipo", "hojasBalanceo", "medidasParte"],
           alcance: "propio",
           permisos: {
             notas: BLOC,
@@ -8463,7 +8463,7 @@ globalThis.CX_VARIANTE="cxobra";
           externo: true,
           descripcion: "La DF/DEO en el commissioning: consulta equipos, plano, fichas y documentos, y valida (o no) cada equipo o conjunto. No edita nada m\xE1s.",
           /* Lo único que escribe en la nube (shared/sync/frontera.js › permisosDeRol). */
-          escribeNube: ["notas", "validacionesEquipo"],
+          escribeNube: ["notas", "validacionesEquipo", "medidasParte"],
           alcance: "propio",
           permisos: CONSULTA_CX(),
           camposVetados: VETADOS_EXTERNOS(),
@@ -11912,6 +11912,8 @@ globalThis.CX_VARIANTE="cxobra";
           /* 21-nov: la validación de la DF y la recepción de la propiedad (recepcionDF.js). */
           "validacionesEquipo",
           "recepcionesEquipo",
+          /* 25-nov: las medidas de cada parte (DF, Mantenimiento, Obra) con su firma. */
+          "medidasParte",
           /* 5-nov: el PDF con todas las hojas del equipo, preparado en el móvil (shared/commissioning/archivoPreparado.js). */
           "archivosPreparados",
           "segInstalaciones",
@@ -12028,6 +12030,7 @@ globalThis.CX_VARIANTE="cxobra";
         "fichasPM",
         "validacionesEquipo",
         "recepcionesEquipo",
+        "medidasParte",
         "registrosMant",
         "segHitos",
         "incidencias",
@@ -12464,7 +12467,7 @@ globalThis.CX_VARIANTE="cxobra";
       "use strict";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var CONFIG = require_ota();
-      var VERSION = true ? "20270101.2048" : "0";
+      var VERSION = true ? "20270102.0301" : "0";
       var URL_OTA = "" ? "" : CONFIG.url;
       var CANAL = "produccion" ? "produccion" : CONFIG.canal;
       var CLAVE = "cxobra.ota";
@@ -15231,6 +15234,7 @@ globalThis.CX_VARIANTE="cxobra";
         modelosEquipo: { porObra: "obraId" },
         configCommissioning: { porObra: "obraId" },
         hojasBalanceo: { porObra: "obraId" },
+        medidasParte: { porObra: "obraId" },
         redesAgua: { porObra: "obraId" },
         planosDifusores: { porObra: "obraId" },
         planosEquipos: { porObra: "obraId" },
@@ -19721,6 +19725,299 @@ globalThis.CX_VARIANTE="cxobra";
     }
   });
 
+  // shared/commissioning/medidasPorParte.js
+  var require_medidasPorParte = __commonJS({
+    "shared/commissioning/medidasPorParte.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      (function() {
+        const PARTES = [
+          { id: "df", nombre: "Direcci\xF3n Facultativa", corto: "DF" },
+          { id: "mantenimiento", nombre: "Mantenimiento", corto: "Mant." },
+          { id: "obra", nombre: "Obra", corto: "Obra" }
+        ];
+        const PARTE = Object.fromEntries(PARTES.map((p) => [p.id, p]));
+        const MAGNITUDES = {
+          caudal: { nombre: "Caudal", modo: "relativa", tolerancia: 10, unidad: "m\xB3/h" },
+          presion: { nombre: "Presi\xF3n", modo: "relativa", tolerancia: 10, unidad: "Pa" },
+          temperatura: { nombre: "Temperatura", modo: "absoluta", tolerancia: 1, unidad: "\xB0C" },
+          velocidad: { nombre: "Velocidad", modo: "relativa", tolerancia: 10, unidad: "m/s" },
+          intensidad: { nombre: "Intensidad", modo: "relativa", tolerancia: 10, unidad: "A" },
+          tension: { nombre: "Tensi\xF3n", modo: "relativa", tolerancia: 5, unidad: "V" },
+          humedad: { nombre: "Humedad", modo: "absoluta", tolerancia: 5, unidad: "%HR" },
+          otra: { nombre: "Otra", modo: null, tolerancia: null, unidad: "" }
+        };
+        const c = (campo, magnitud, unidad) => ({ campo, magnitud, unidad: unidad || MAGNITUDES[magnitud].unidad });
+        const CAMPOS_POR_TIPO = [
+          [/^(UTA|CL|CLI|AHU|RCU|RECUP)/, [c("Caudal de impulsi\xF3n", "caudal"), c("Caudal de retorno", "caudal"), c("Presi\xF3n est\xE1tica disponible", "presion"), c("Temperatura de impulsi\xF3n", "temperatura"), c("Temperatura de retorno", "temperatura")]],
+          [/^(VE|VI|VEX|VIM|EXT)/, [c("Caudal", "caudal")]],
+          [/^(FC|FAN)/, [c("Caudal de aire", "caudal"), c("Temperatura de impulsi\xF3n", "temperatura"), c("Temperatura de retorno", "temperatura")]],
+          [/^(B|BC|BOM)\b|^(B|BC)[-_.\d]/, [c("Caudal de agua", "caudal"), c("Presi\xF3n de aspiraci\xF3n", "presion", "bar"), c("Presi\xF3n de impulsi\xF3n", "presion", "bar"), c("Intensidad", "intensidad")]],
+          [/^(ENF|BDC|CH|EF)/, [c("Temperatura de entrada de agua", "temperatura"), c("Temperatura de salida de agua", "temperatura"), c("Caudal de agua", "caudal"), c("Intensidad", "intensidad")]],
+          [/^(U\.?E|UE|CD)/, [c("Presi\xF3n de alta", "presion", "bar"), c("Presi\xF3n de baja", "presion", "bar"), c("Intensidad", "intensidad")]],
+          [/^(U\.?I|UI|SP)/, [c("Temperatura de impulsi\xF3n", "temperatura"), c("Temperatura de retorno", "temperatura")]]
+        ];
+        const llano = (t) => String(t == null ? "" : t).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
+        const numero = (v) => {
+          if (v === null || v === void 0 || v === "") return null;
+          const n = typeof v === "number" ? v : Number(String(v).trim().replace(/\s/g, "").replace(",", "."));
+          return Number.isFinite(n) ? n : null;
+        };
+        const red = (n, d = 2) => n === null ? null : Math.round(n * 10 ** d) / 10 ** d;
+        const parteValida = (p) => PARTE[p] ? p : null;
+        function camposSugeridos(equipo) {
+          const tag = String(equipo && equipo.tag || "").trim().toUpperCase();
+          for (const [re, campos] of CAMPOS_POR_TIPO) if (re.test(tag)) return campos.map((x) => ({ ...x }));
+          return [];
+        }
+        function parteDeRol(rol) {
+          const r = String(rol || "");
+          if (/^df$|direccionFacultativa|portalDf/i.test(r)) return "df";
+          if (/mantenimiento/i.test(r)) return "mantenimiento";
+          return "obra";
+        }
+        function normalizar(entrada) {
+          const e = entrada || {};
+          const parte = parteValida(e.parte);
+          if (!parte) return { ok: false, error: "Falta la parte que mide: DF, Mantenimiento u Obra." };
+          if (!e.equipoId) return { ok: false, error: "Falta el equipo." };
+          const fecha = String(e.fecha || "").slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { ok: false, error: "Falta la fecha de la toma (aaaa-mm-dd)." };
+          const valores = [];
+          const vistos = /* @__PURE__ */ new Set();
+          for (const v of Array.isArray(e.valores) ? e.valores : []) {
+            const campo = String(v && v.campo || "").trim();
+            if (!campo || v.valor === "" || v.valor === null || v.valor === void 0) continue;
+            const n = numero(v.valor);
+            if (n === null) return { ok: false, error: `\xAB${campo}\xBB: el valor no es un n\xFAmero.` };
+            if (vistos.has(llano(campo))) return { ok: false, error: `\xAB${campo}\xBB est\xE1 dos veces en la misma toma.` };
+            vistos.add(llano(campo));
+            const magnitud = MAGNITUDES[v.magnitud] ? v.magnitud : "otra";
+            valores.push({ campo, magnitud, unidad: String(v.unidad || "").trim(), valor: n });
+          }
+          if (!valores.length) return { ok: false, error: "No hay ning\xFAn valor medido." };
+          return {
+            ok: true,
+            medicion: {
+              equipoId: e.equipoId,
+              parte,
+              fecha,
+              medidoPor: String(e.medidoPor || "").trim().slice(0, 120),
+              autorId: e.autorId || null,
+              autorNombre: String(e.autorNombre || "").trim().slice(0, 120),
+              notas: String(e.notas || "").trim().slice(0, 1e3),
+              valores
+            }
+          };
+        }
+        const orden = (a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")) || String(a.creadoEn || "").localeCompare(String(b.creadoEn || ""));
+        function versionesPorParte(mediciones) {
+          const por = Object.fromEntries(PARTES.map((p) => [p.id, []]));
+          for (const m of [...mediciones || []].sort(orden)) if (por[m.parte]) por[m.parte].push(m);
+          for (const id of Object.keys(por)) por[id] = por[id].map((m, i) => ({ ...m, version: i + 1 }));
+          return por;
+        }
+        const ROLES_FIRMA = Object.freeze({
+          df: Object.freeze(["direccionFacultativa"]),
+          mantenimiento: Object.freeze(["jefeMantenimiento", "encargadoMantenimiento", "operarioMantenimiento", "mantenimientoPropiedad"]),
+          obra: Object.freeze(["jefeObra", "jefeProduccion", "jefeCommissioning", "encargadoObra"])
+        });
+        function parteQueFirma(rol) {
+          for (const [parte, roles] of Object.entries(ROLES_FIRMA)) if (roles.includes(String(rol || ""))) return parte;
+          return null;
+        }
+        const puedeFirmar = (rol, parte) => Boolean(PARTE[parte] && ROLES_FIRMA[parte].includes(String(rol || "")));
+        function firmar(medicion, { personaId = null, nombre = "", rol = "", fecha = "" } = {}) {
+          const m = medicion || {};
+          if (!PARTE[m.parte]) return { ok: false, error: "La toma no tiene parte." };
+          if (m.firmadoEn) return { ok: false, error: `Esta toma ya la firm\xF3 ${m.firmaNombre || "otra persona"}: una firma no se cambia; si hay que medir otra vez, es una toma nueva.` };
+          if (!puedeFirmar(rol, m.parte)) return { ok: false, error: `La toma de ${PARTE[m.parte].nombre} solo la firma su parte: tu rol no puede.` };
+          const n = String(nombre || "").trim().slice(0, 120);
+          if (!n) return { ok: false, error: "Falta el nombre de quien firma." };
+          const f = String(fecha || "").trim();
+          if (!/^\d{4}-\d{2}-\d{2}/.test(f)) return { ok: false, error: "Falta la fecha de la firma." };
+          return { ok: true, firma: { firmaPersonaId: personaId || null, firmaNombre: n, firmaRol: String(rol), firmadoEn: f } };
+        }
+        function normalizarTolerancias(t) {
+          const fuera = {};
+          if (!t || typeof t !== "object") return fuera;
+          for (const [k, v] of Object.entries(t)) {
+            if (!MAGNITUDES[k] || !MAGNITUDES[k].modo) continue;
+            const n = numero(typeof v === "string" ? v.replace("%", "") : v);
+            if (n !== null && n >= 0 && n <= 1e3) fuera[k] = n;
+          }
+          return fuera;
+        }
+        function toleranciasDeObra({ perfil = null, obra = null } = {}) {
+          const p = normalizarTolerancias(perfil);
+          const o = normalizarTolerancias(obra);
+          const valores = {};
+          const fuente = {};
+          for (const [k, M] of Object.entries(MAGNITUDES)) {
+            if (!M.modo) continue;
+            if (k in o) {
+              valores[k] = o[k];
+              fuente[k] = "obra";
+            } else if (k in p) {
+              valores[k] = p[k];
+              fuente[k] = "perfil";
+            } else {
+              valores[k] = M.tolerancia;
+              fuente[k] = "app";
+            }
+          }
+          return { valores, fuente };
+        }
+        const MAGNITUD_DE_UNIDAD = [
+          [/^(m3\/h|m³\/h|l\/s|l\/h|m3\/s|m³\/s)$/i, "caudal"],
+          [/^(pa|kpa|bar|mbar|mca|m\.c\.a\.)$/i, "presion"],
+          [/^(°c|ºc|c)$/i, "temperatura"],
+          [/^m\/s$/i, "velocidad"],
+          [/^a$/i, "intensidad"],
+          [/^v$/i, "tension"],
+          [/^(%hr|% hr|hr)$/i, "humedad"]
+        ];
+        function magnitudDeUnidad(u) {
+          const t = String(u || "").trim();
+          for (const [re, m] of MAGNITUD_DE_UNIDAD) if (re.test(t)) return m;
+          return null;
+        }
+        const dia = (t) => /^\d{4}-\d{2}-\d{2}/.test(String(t || "")) ? String(t).slice(0, 10) : "";
+        const firmaClave = (valores) => JSON.stringify((valores || []).map((v) => [llano(v.campo), v.unidad, v.valor]).sort());
+        function tomaDeFicha(equipoId, f, puntosDe) {
+          const d = f.datos || {};
+          const cab = d.cabecera || {};
+          const val = d.valores || {};
+          const valores = [];
+          const vistos = /* @__PURE__ */ new Set();
+          for (const pt of puntosDe && puntosDe(f.plantilla) || []) {
+            const x = val[pt.codigo];
+            const n = x && typeof x === "object" ? numero(x.m) : null;
+            const magnitud = magnitudDeUnidad(pt.unidad);
+            if (n === null || !magnitud) continue;
+            const campo = String(pt.etiqueta || pt.codigo).trim();
+            if (vistos.has(llano(campo))) continue;
+            vistos.add(llano(campo));
+            valores.push({ campo, magnitud, unidad: String(pt.unidad).trim(), valor: n });
+          }
+          if (!valores.length) return null;
+          const fecha = dia(cab.fechaEnsayo) || dia(d.fechaMedicion) || dia(f.modificadoEn);
+          if (!fecha) return null;
+          return { id: `hoja:${f.id}`, equipoId, parte: f.marca ? "mantenimiento" : "obra", fecha, medidoPor: String(cab.realizadoPor || "").trim(), autorId: null, autorNombre: "", notas: "", valores, creadoEn: f.modificadoEn || "", automatica: true, origen: `fichaPM:${f.id}` };
+        }
+        const NOMBRE_CIRCUITO = { impulsion: "impulsi\xF3n", retorno: "retorno", extraccion: "extracci\xF3n", aireExterior: "aire exterior" };
+        const TEMPS_BALANCEO = [["tempImpulsion", "Temperatura de impulsi\xF3n"], ["tempRetorno", "Temperatura de retorno"], ["tempAguaEntrada", "Temperatura de entrada de agua"], ["tempAguaSalida", "Temperatura de salida de agua"]];
+        function tomaDeBalanceo(equipoId, h) {
+          const d = h.datos || {};
+          const valores = [];
+          for (const [k, campo] of TEMPS_BALANCEO) {
+            const n = numero((d.medido || {})[k]);
+            if (n !== null) valores.push({ campo, magnitud: "temperatura", unidad: "\xB0C", valor: n });
+          }
+          for (const [clave, c2] of Object.entries(d.circuitos || {})) {
+            const bocas = c2 && Array.isArray(c2.bocas) ? c2.bocas : [];
+            const medidas = bocas.map((b) => numero(b && b.caudalMedido));
+            const nombre = NOMBRE_CIRCUITO[clave] || clave;
+            if (medidas.length && medidas.every((n) => n !== null)) valores.push({ campo: `Caudal de ${nombre}`, magnitud: "caudal", unidad: "m\xB3/h", valor: red(medidas.reduce((s, n) => s + n, 0)) });
+            bocas.forEach((b, i) => {
+              if (medidas[i] !== null) valores.push({ campo: `Boca ${String(b && b.nombre || i + 1).trim()} (${nombre})`, magnitud: "caudal", unidad: "m\xB3/h", valor: medidas[i] });
+            });
+          }
+          if (!valores.length) return null;
+          const fecha = dia(d.fechaMedicion) || dia(h.modificadoEn);
+          if (!fecha) return null;
+          return { id: `hoja:${h.id}`, equipoId, parte: "obra", fecha, medidoPor: String(d.realizadoPor || "").trim(), autorId: null, autorNombre: "", notas: "", valores, creadoEn: h.modificadoEn || "", automatica: true, origen: `hojasBalanceo:${h.id}` };
+        }
+        function tomasDeHojas({ equipoId, fichas = [], hojaBalanceo = null, puntosDe = null, guardadas = [] } = {}) {
+          const tomas = [];
+          for (const f of fichas || []) {
+            if (!f || f.clase !== "fichaPM") continue;
+            const t = tomaDeFicha(equipoId, f, puntosDe);
+            if (t) tomas.push(t);
+          }
+          if (hojaBalanceo) {
+            const t = tomaDeBalanceo(equipoId, hojaBalanceo);
+            if (t) tomas.push(t);
+          }
+          const ya = new Set((guardadas || []).filter((g) => g.origen).map((g) => `${g.origen}|${firmaClave(g.valores)}`));
+          return tomas.filter((t) => !ya.has(`${t.origen}|${firmaClave(t.valores)}`));
+        }
+        const toleranciaDe = (magnitud, tolerancias) => {
+          const M = MAGNITUDES[magnitud] || MAGNITUDES.otra;
+          const t = tolerancias && Object.prototype.hasOwnProperty.call(tolerancias, magnitud) ? numero(tolerancias[magnitud]) : M.tolerancia;
+          return { modo: M.modo, tolerancia: t === null || t === void 0 || !M.modo ? null : t };
+        };
+        function contrastar(mediciones, { tolerancias = null, entre = null } = {}) {
+          const por = versionesPorParte(mediciones);
+          const usar = Array.isArray(entre) && entre.length ? entre.filter(parteValida) : PARTES.map((p) => p.id);
+          const partes = PARTES.map((p) => ({ ...p, versiones: por[p.id], vigente: por[p.id][por[p.id].length - 1] || null }));
+          const campos = /* @__PURE__ */ new Map();
+          for (const p of partes) {
+            for (const t of p.versiones) {
+              for (const v of t.valores || []) {
+                const k = llano(v.campo);
+                if (!campos.has(k)) campos.set(k, { campo: v.campo, magnitud: v.magnitud, unidad: v.unidad, valores: Object.fromEntries(PARTES.map((x) => [x.id, null])) });
+                campos.get(k).valores[p.id] = { valor: v.valor, unidad: v.unidad, fecha: t.fecha, medidoPor: t.medidoPor || "", autorNombre: t.autorNombre || "", version: t.version, firmada: Boolean(t.firmadoEn), automatica: Boolean(t.automatica), origen: t.origen || null };
+              }
+            }
+          }
+          const filas = [];
+          for (const f of campos.values()) {
+            const presentes = usar.map((id) => f.valores[id]).filter(Boolean);
+            const { modo, tolerancia } = toleranciaDe(f.magnitud, tolerancias);
+            const fila = { ...f, diferencia: null, diferenciaPct: null, tolerancia, modo, estado: "porConfirmar", motivo: "" };
+            if (presentes.length < 2) fila.motivo = "Solo lo ha medido una parte.";
+            else if (new Set(presentes.map((x) => llano(x.unidad))).size > 1) fila.motivo = "Las partes lo dan en unidades distintas.";
+            else {
+              const vs = presentes.map((x) => x.valor);
+              const max = Math.max(...vs);
+              const min = Math.min(...vs);
+              const media = vs.reduce((s, x) => s + x, 0) / vs.length;
+              fila.diferencia = red(max - min);
+              fila.diferenciaPct = media ? red((max - min) / Math.abs(media) * 100, 1) : null;
+              if (tolerancia === null) fila.motivo = "Esta magnitud no tiene tolerancia puesta.";
+              else if (modo === "relativa" && fila.diferenciaPct === null) fila.motivo = "La media es cero: no se puede dar en %.";
+              else {
+                const medida = modo === "relativa" ? fila.diferenciaPct : fila.diferencia;
+                fila.estado = medida > tolerancia + 1e-9 ? "fuera" : "dentro";
+              }
+            }
+            filas.push(fila);
+          }
+          const peso = { fuera: 0, porConfirmar: 1, dentro: 2 };
+          filas.sort((a, b) => peso[a.estado] - peso[b.estado] || a.campo.localeCompare(b.campo, "es"));
+          const cuenta = (e) => filas.filter((x) => x.estado === e).length;
+          return { partes, campos: filas, entre: usar, resumen: { campos: filas.length, fuera: cuenta("fuera"), dentro: cuenta("dentro"), porConfirmar: cuenta("porConfirmar") } };
+        }
+        const cifra = (v) => v === null || v === void 0 ? "\u2014" : Number(v).toLocaleString("es-ES", { maximumFractionDigits: 2, useGrouping: "always" });
+        const textoTol = (f) => f.tolerancia === null ? "sin tolerancia" : f.modo === "relativa" ? `\xB1${cifra(f.tolerancia)} %` : `\xB1${cifra(f.tolerancia)} ${f.unidad}`;
+        function textoDiferencias(mediciones, a, b, { tag = "", tolerancias = null, max = 12 } = {}) {
+          const A = PARTE[a];
+          const B = PARTE[b];
+          if (!A || !B || a === b) return "Dime qu\xE9 dos partes comparo: DF, Mantenimiento u Obra.";
+          const r = contrastar(mediciones, { tolerancias, entre: [a, b] });
+          const quien = tag ? ` en ${tag}` : "";
+          const faltan = [A, B].filter((p) => !r.partes.find((x) => x.id === p.id).vigente);
+          if (faltan.length) return `${faltan.map((p) => p.nombre).join(" ni ")} no ${faltan.length > 1 ? "han" : "ha"} apuntado ninguna medida${quien}: no hay contraste que dar.`;
+          const comunes = r.campos.filter((f) => f.valores[a] && f.valores[b]);
+          if (!comunes.length) return `${A.corto} y ${B.corto} no han medido ning\xFAn campo en com\xFAn${quien}.`;
+          const fuera = comunes.filter((f) => f.estado === "fuera").length;
+          const linea = (f) => `- ${f.campo}: ${A.corto} **${cifra(f.valores[a].valor)}** ${f.valores[a].unidad} \xB7 ${B.corto} **${cifra(f.valores[b].valor)}** ${f.valores[b].unidad}` + (f.diferencia === null ? ` \u2014 por confirmar (${f.motivo.replace(/\.$/, "").toLowerCase()})` : ` \u2014 diferencia ${cifra(f.diferencia)} ${f.unidad}${f.diferenciaPct === null ? "" : ` (${cifra(f.diferenciaPct)} %)`}, tolerancia ${textoTol(f)}: **${f.estado === "fuera" ? "FUERA" : f.estado === "dentro" ? "dentro" : "por confirmar"}**`);
+          const va = r.partes.find((x) => x.id === a).vigente;
+          const vb = r.partes.find((x) => x.id === b).vigente;
+          return `${A.nombre} frente a ${B.nombre}${quien}: **${comunes.length}** campos en com\xFAn, **${fuera}** fuera de tolerancia.
+${comunes.slice(0, max).map(linea).join("\n")}${comunes.length > max ? `
+- \u2026 y ${comunes.length - max} m\xE1s, en la ficha del equipo.` : ""}
+
+Versiones vigentes: ${A.corto} v${va.version} del ${va.fecha}${va.medidoPor ? ` (${va.medidoPor})` : ""} \xB7 ${B.corto} v${vb.version} del ${vb.fecha}${vb.medidoPor ? ` (${vb.medidoPor})` : ""}. Ninguna sobrescribe a otra.`;
+        }
+        const API = { PARTES, PARTE, MAGNITUDES, ROLES_FIRMA, camposSugeridos, parteDeRol, parteQueFirma, puedeFirmar, firmar, normalizarTolerancias, toleranciasDeObra, magnitudDeUnidad, tomasDeHojas, normalizar, versionesPorParte, contrastar, textoDiferencias };
+        if (typeof module !== "undefined" && module.exports) module.exports = API;
+        if (typeof window !== "undefined") window.MEDIDAS_POR_PARTE = API;
+      })();
+    }
+  });
+
   // electron/db/repositorio.js
   var require_repositorio = __commonJS({
     "electron/db/repositorio.js"(exports, module) {
@@ -19728,6 +20025,7 @@ globalThis.CX_VARIANTE="cxobra";
       var import_buffer_global10 = __toESM(require_buffer_global());
       var alcance = require_alcance();
       var { puede, planifica, tablasDeMarcas, MARCAS_EQUIPO, marcaDeFichas } = require_roles();
+      var { parteQueFirma } = require_medidasPorParte();
       var TABLAS_MARCAS = new Set(Object.values(MARCAS_EQUIPO).map((m) => m.tabla));
       var auditoria = require_auditoria2();
       var trazaDirecta = require_trazaDirecta();
@@ -19809,6 +20107,8 @@ globalThis.CX_VARIANTE="cxobra";
         modelosEquipo: "commissioning",
         configCommissioning: "commissioning",
         hojasBalanceo: "commissioning",
+        /* 25-nov: las medidas por parte (DF, Mantenimiento, Obra), una fila por toma. */
+        medidasParte: "commissioning",
         redesAgua: "commissioning",
         planosDifusores: "commissioning",
         planosEquipos: "planoEquipos",
@@ -20076,6 +20376,7 @@ globalThis.CX_VARIANTE="cxobra";
         if (TABLAS_MARCAS.has(entidad) && verbo !== "ver") return verbo === "crear" && tablasDeMarcas(idRol).includes(entidad);
         if (entidad === "pedidosCompra" && verbo === "crear") return puede(idRol, modulo, "crear") && puede(idRol, modulo, "editar");
         if (puede(idRol, modulo, v)) return true;
+        if (entidad === "medidasParte" && (verbo === "crear" || verbo === "editar") && parteQueFirma(idRol)) return true;
         if (ENTIDADES_DE_PLANOS.has(entidad) && puede(idRol, "planosDelineacion", v)) return true;
         return false;
       }
@@ -30433,6 +30734,34 @@ ${obsO}` : obsO).slice(0, 4e3);
      modificadoEn       TEXT NOT NULL
    )`,
         /*
+         * LAS MEDIDAS POR PARTE (25-nov-2026, JC): la DF, Mantenimiento y Obra miden
+         * cada uno el mismo equipo y cada toma es una fila NUEVA —nunca se edita ni
+         * se pisa la de otro—. La vigente de cada parte es la última por fecha; el
+         * contraste lo hace shared/commissioning/medidasPorParte.js. `valores` es el
+         * JSON [{ campo, magnitud, unidad, valor }] de esa toma.
+         */
+        `CREATE TABLE IF NOT EXISTS medidasParte (
+     id                 TEXT PRIMARY KEY,
+     obraId             TEXT NOT NULL REFERENCES obras(id) ON DELETE CASCADE,
+     equipoId           TEXT NOT NULL REFERENCES equiposObra(id) ON DELETE CASCADE,
+     parte              TEXT NOT NULL CHECK (parte IN ('df','mantenimiento','obra')),
+     fecha              TEXT NOT NULL,
+     medidoPor          TEXT,
+     autorId            TEXT,
+     autorNombre        TEXT,
+     valores            TEXT NOT NULL,
+     notas              TEXT,
+     /* De d\xF3nde sale una toma autom\xE1tica (fichaPM:<id>, hojasBalanceo:<id>); null, a mano. */
+     origen             TEXT,
+     /* La firma de la parte (qui\xE9n + rol + fecha), solo de su rol; firmada, no cambia. */
+     firmaPersonaId     TEXT,
+     firmaNombre        TEXT,
+     firmaRol           TEXT,
+     firmadoEn          TEXT,
+     creadoEn           TEXT NOT NULL,
+     modificadoEn       TEXT NOT NULL
+   )`,
+        /*
          * LOS PLANOS DE DIFUSORES DE UN EQUIPO DE AIRE (shared/commissioning/difusores.js):
          * la foto o imagen del plano y, encima, un punto por difusor con su tipo,
          * su factor (Ak o k), la velocidad leída con el anemómetro y el caudal de
@@ -35426,6 +35755,7 @@ ${obsO}` : obsO).slice(0, 4e3);
         `CREATE INDEX IF NOT EXISTS idx_ncr_externo        ON ncr (obraId, codExterno)`,
         `CREATE INDEX IF NOT EXISTS idx_ncrequipos_ncr     ON ncrEquipos (ncrId)`,
         `CREATE INDEX IF NOT EXISTS idx_ncrequipos_equipo  ON ncrEquipos (equipoId)`,
+        `CREATE INDEX IF NOT EXISTS idx_medidasparte_equipo ON medidasParte (equipoId, parte, fecha)`,
         `CREATE INDEX IF NOT EXISTS idx_ncraplaz_ncr       ON ncrAplazamientos (ncrId, fechaRegistro)`,
         `CREATE INDEX IF NOT EXISTS idx_seginst_obra       ON segInstalaciones (obraId, orden)`,
         `CREATE INDEX IF NOT EXISTS idx_seglineas_inst     ON segLineas (instalacionId, orden)`,
@@ -35860,6 +36190,13 @@ ${obsO}` : obsO).slice(0, 4e3);
         ["equiposObra", "revalidadoPor", "TEXT"],
         ["configCommissioning", "tolTotal", "REAL"],
         ["configCommissioning", "tolBoca", "REAL"],
+        /* 25-nov: las tolerancias del contraste DF/Mantenimiento/Obra de esta obra (JSON por magnitud; sin ellas, las del perfil). */
+        ["configCommissioning", "tolMedidasParte", "TEXT"],
+        ["medidasParte", "origen", "TEXT"],
+        ["medidasParte", "firmaPersonaId", "TEXT"],
+        ["medidasParte", "firmaNombre", "TEXT"],
+        ["medidasParte", "firmaRol", "TEXT"],
+        ["medidasParte", "firmadoEn", "TEXT"],
         /* La prueba del refrigerante: presión mínima y caída admisible (bar). Como
            las tolerancias, las pone el jefe de obra; sin ellas no se juzga. */
         ["configCommissioning", "psRefrigerante", "REAL"],
@@ -87182,6 +87519,23 @@ ${subtitulo}`, c[5]] : c.slice())]);
           { clave: "estanqueidad", tarea: "Estanqueidad", abrev: "Est", nombre: "Estanqueidad" }
         ];
         const POR_TAREA = new Map(ACTIVIDADES.map((a) => [a.tarea, a]));
+        const EXTRAS = {
+          "Incidencia": { clave: "inc", tarea: "Incidencia", abrev: "Inc", nombre: "Incidencia" },
+          "No conformidad": { clave: "ncr", tarea: "No conformidad", abrev: "NCR", nombre: "No conformidad" }
+        };
+        const extrasComoPendientes = (extras) => (extras || []).map((x) => ({
+          id: x.id,
+          equipo: [x.codigo, x.titulo].filter(Boolean).join(" \xB7 "),
+          denominacion: "",
+          planta: x.planta || null,
+          zona: x.zona || null,
+          sala: x.sala || null,
+          extra: x.clase,
+          estado: x.estado,
+          pendientesAbrev: [],
+          asociadas: [],
+          estadoPlan: "pte"
+        }));
         const HECHO = /* @__PURE__ */ new Set(["firmada", "apto", "apta", "aptoSinBocas"]);
         const TAREA_INTERVENCION = "Puesta en marcha";
         const CLAVES_INTERVENCION = ["pm", "balanceo", "estanqueidad"];
@@ -87344,7 +87698,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           const porId = new Map((pendientes || []).map((p) => [p.id, p]));
           const porDia = /* @__PURE__ */ new Map();
           for (const s of sesiones || []) {
-            const a = POR_TAREA.get(s.tarea);
+            const a = POR_TAREA.get(s.tarea) || EXTRAS[s.tarea];
             if (!a) continue;
             const interv = esTareaIntervencion(s.tarea);
             for (const id of s.items || []) {
@@ -87357,8 +87711,8 @@ ${subtitulo}`, c[5]] : c.slice())]);
                 sesionId: s.id,
                 itemId: id,
                 tag: p.equipo,
-                etiqueta: etiquetaCalendario(p),
-                rotulo: rotuloEvento(p),
+                etiqueta: p.extra ? p.equipo : etiquetaCalendario(p),
+                rotulo: p.extra ? { linea1: p.equipo, linea2: "" } : rotuloEvento(p),
                 clave: interv ? "pm" : a.clave,
                 abrev: interv ? siglasIntervencion(p).join("+") : a.abrev,
                 tarea: interv ? TAREA_INTERVENCION : a.tarea,
@@ -87408,7 +87762,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
         function encargoSoltar(o) {
           const items = [...new Set((o.items || []).map(String).filter(Boolean))];
           if (!items.length) return { error: "No hay equipos que programar." };
-          if (!POR_TAREA.has(o.tarea)) return { error: "Elige la actividad." };
+          if (!POR_TAREA.has(o.tarea) && !EXTRAS[o.tarea]) return { error: "Elige la actividad." };
           if (!/^\d{4}-\d{2}-\d{2}$/.test(String(o.fecha || ""))) return { error: "Falta el d\xEDa." };
           if (diaReservado(o.fecha)) return { error: AVISO_RESERVADO };
           const base = { items, tarea: tareaCanonica(o.tarea), fecha: o.fecha, encargadoId: o.encargadoId || null };
@@ -87789,7 +88143,7 @@ ${subtitulo}`, c[5]] : c.slice())]);
           resumen.diasQueFaltan = minutosDia ? Math.ceil(fuera.reduce((n, p) => n + costeDe(p), 0) / (minutosDia * tope)) : 0;
           return { crear, resumen };
         }
-        const API = { REGLAS_ORDEN_OBRA, reglaOrdenDe, limiteUltimos, MARGEN_MIN, rotuloEvento, etiquetaCalendario, AVISO_RESERVADO, diaReservado, PLANTAS_RELLENO, MARCA_RELLENO, DURACION_TIPO, duracionDe, planRelleno, tipoDe, topeTipo, MARCA_TARDE, TARDES_N00_ACTIVAS, TARDE_INICIO, TARDE_POR_DIA, planTardes, TAREA_INTERVENCION, TAREAS_INTERVENCION, CLAVES_INTERVENCION, esTareaIntervencion, tareaCanonica, siglasIntervencion, nombreIntervencion, conflictoEstado, planFusion, ATAJOS_TIPOS, tiposDeAtajo, atajoDeTipos, claveDeTarea, rangoDeAtajo, errorOpcionesPdf, sesionesDelPdf, semanasConTrabajo, resumenPdf, textoTipos, horaPropuesta, sesionesComoPrevias, jefesAElegir, etiquetaPersona, ACTIVIDADES, ESTADOS, actividadesDe, programables, estadoDe, estadoDeChecklist, listado, filtrar, mesCalendario, agruparDia, idsArrastre, encargoSoltar, horaFin, textoHoras };
+        const API = { REGLAS_ORDEN_OBRA, reglaOrdenDe, limiteUltimos, MARGEN_MIN, rotuloEvento, etiquetaCalendario, AVISO_RESERVADO, diaReservado, PLANTAS_RELLENO, MARCA_RELLENO, DURACION_TIPO, duracionDe, planRelleno, tipoDe, topeTipo, MARCA_TARDE, TARDES_N00_ACTIVAS, TARDE_INICIO, TARDE_POR_DIA, planTardes, TAREA_INTERVENCION, TAREAS_INTERVENCION, CLAVES_INTERVENCION, esTareaIntervencion, tareaCanonica, EXTRAS, extrasComoPendientes, siglasIntervencion, nombreIntervencion, conflictoEstado, planFusion, ATAJOS_TIPOS, tiposDeAtajo, atajoDeTipos, claveDeTarea, rangoDeAtajo, errorOpcionesPdf, sesionesDelPdf, semanasConTrabajo, resumenPdf, textoTipos, horaPropuesta, sesionesComoPrevias, jefesAElegir, etiquetaPersona, ACTIVIDADES, ESTADOS, actividadesDe, programables, estadoDe, estadoDeChecklist, listado, filtrar, mesCalendario, agruparDia, idsArrastre, encargoSoltar, horaFin, textoHoras };
         if (typeof module !== "undefined" && module.exports) module.exports = API;
         if (typeof window !== "undefined") window.PLAN_MES_LOGICA = API;
       })();
@@ -136514,8 +136868,20 @@ ${fallos.join("\r\n")}\r
         // «Sin planificar» y sus equipos
         textoVacio: "#6E8A86",
         // «sin intervenciones en este periodo»
-        fondoFila: "#FFFFFF"
+        fondoFila: "#FFFFFF",
         // fondo de la fila de planta (solo papel; en pantalla --vd-fondo)
+        barraInc: "#8A5300",
+        // barra de una incidencia con día, texto blanco encima — el ámbar de --vd-aviso
+        barraNcr: "#B3301A",
+        // barra de una no conformidad con día, texto blanco encima — el rojo de --vd-error
+        barraPm: "#0E7C66",
+        // barra de una puesta en marcha, texto blanco encima — --vd-acento-relleno
+        barraCau: "#435254",
+        // barra de una medición de caudales, texto blanco encima — el gris oscuro de marca
+        barraBal: "#1F2D4E",
+        // barra de un balanceo, texto blanco encima — el marino
+        barraEst: "#2A5C8F"
+        // barra de una estanqueidad, texto blanco encima — el azul de --vd-info
       };
       var CIRCUITOS_AIRE = {
         impulsion: { hex: "#2F6F73", nombre: "Impulsi\xF3n" },
@@ -183274,7 +183640,7 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
           const v = limpio(datos[campo]);
           if (v !== void 0) cambios[campo] = v;
         }
-        const tocaTolerancias = ["tolTotal", "tolBoca", "psRefrigerante", "caidaAdmisible", "estanqMinimoBar"].some((c) => datos[c] !== void 0);
+        const tocaTolerancias = ["tolTotal", "tolBoca", "psRefrigerante", "caidaAdmisible", "estanqMinimoBar", "tolMedidasParte"].some((c) => datos[c] !== void 0);
         if (tocaTolerancias) {
           const obra = obraVisible(repo, sesion, obraId);
           if (!require_jefesObra().esJefeDeObra(obra, sesion.personaId)) {
@@ -183291,6 +183657,16 @@ table.firmas { width: 100%; margin-top: 24pt; } table.firmas td { width: 50%; ve
           const n = Number(t);
           if (!Number.isFinite(n) || n <= 0 || n >= 100) return { ok: false, error: `\xAB${datos[campo]}\xBB no es una tolerancia v\xE1lida (en %, entre 0 y 100).` };
           cambios[campo] = n >= 1 ? n / 100 : n;
+        }
+        if (datos.tolMedidasParte !== void 0) {
+          const MPP = require_medidasPorParte();
+          const entrada = datos.tolMedidasParte && typeof datos.tolMedidasParte === "object" ? datos.tolMedidasParte : {};
+          for (const [k, v] of Object.entries(entrada)) {
+            if (String(v ?? "").trim() === "") continue;
+            if (!(k in MPP.normalizarTolerancias({ [k]: v }))) return { ok: false, error: `\xAB${v}\xBB no es una tolerancia v\xE1lida para ${(MPP.MAGNITUDES[k] || { nombre: k }).nombre.toLowerCase()}.` };
+          }
+          const t = MPP.normalizarTolerancias(entrada);
+          cambios.tolMedidasParte = Object.keys(t).length ? JSON.stringify(t) : null;
         }
         for (const campo of ["psRefrigerante", "caidaAdmisible", "estanqMinimoBar"]) {
           if (datos[campo] === void 0) continue;
@@ -194063,6 +194439,189 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
     }
   });
 
+  // electron/data/medidasPorParte.js
+  var require_medidasPorParte2 = __commonJS({
+    "electron/data/medidasPorParte.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var MP = require_medidasPorParte();
+      var { puede } = require_roles();
+      var { hoyLocal } = require_fecha();
+      var leerJson = (t, d) => {
+        try {
+          return t ? JSON.parse(t) : d;
+        } catch {
+          return d;
+        }
+      };
+      function nombreDe(repo, sesion) {
+        try {
+          return sesion.personaId && (repo.db.prepare("SELECT nombre FROM personas WHERE id = ?").get(sesion.personaId) || {}).nombre || "";
+        } catch {
+          return "";
+        }
+      }
+      function medicionesDe(repo, sesion, equipoId) {
+        return repo.listar("medidasParte", sesion, { condicion: "equipoId = ?", params: [equipoId], orden: "fecha, creadoEn" }).map((f) => ({ ...f, valores: leerJson(f.valores, []) }));
+      }
+      function puntosDe(repo, sesion, codigo) {
+        const fila = repo.listar("plantillasPM", sesion, { condicion: "codigo = ?", params: [codigo], orden: "version DESC", limite: 1 })[0];
+        const pl = fila ? leerJson(fila.definicion, null) : null;
+        if (!pl) return [];
+        return (pl.secciones || []).filter((s) => s.tipo === "parametros" || s.tipo === "prueba").flatMap((s) => s.puntos || []);
+      }
+      function automaticasDe(repo, sesion, equipoId, guardadas) {
+        let fichas = [];
+        let hoja = null;
+        try {
+          fichas = repo.listar("fichasPM", sesion, { condicion: "equipoId = ?", params: [equipoId] }).map((f) => ({ ...f, datos: leerJson(f.datos, {}) }));
+        } catch {
+          fichas = [];
+        }
+        try {
+          const h = repo.listar("hojasBalanceo", sesion, { condicion: "equipoId = ?", params: [equipoId], limite: 1 })[0];
+          hoja = h ? { ...h, datos: leerJson(h.datos, {}) } : null;
+        } catch {
+          hoja = null;
+        }
+        return MP.tomasDeHojas({ equipoId, fichas, hojaBalanceo: hoja, puntosDe: (codigo) => puntosDe(repo, sesion, codigo), guardadas });
+      }
+      function toleranciasDe(repo, sesion, obraId) {
+        const perfil = globalThis.PERFIL_EDICION && globalThis.PERFIL_EDICION.commissioning && globalThis.PERFIL_EDICION.commissioning.toleranciasMedidas || null;
+        let cfg = null;
+        try {
+          cfg = repo.listar("configCommissioning", sesion, { condicion: "obraId = ?", params: [obraId], limite: 1 })[0] || null;
+        } catch {
+          cfg = null;
+        }
+        return MP.toleranciasDeObra({ perfil, obra: leerJson(cfg && cfg.tolMedidasParte, null) });
+      }
+      var puedeApuntarParte = (rol, parte) => puede(rol, "commissioning", "editar") || MP.parteQueFirma(rol) === parte;
+      function contraste(repo, sesion, equipoId, { entre = null, tolerancias = null } = {}) {
+        const equipo = repo.leer("equiposObra", sesion, equipoId);
+        if (!equipo) return { ok: false, error: "No se encuentra el equipo." };
+        const guardadas = medicionesDe(repo, sesion, equipoId);
+        const mediciones = [...guardadas, ...automaticasDe(repo, sesion, equipoId, guardadas)];
+        const tol = toleranciasDe(repo, sesion, equipo.obraId);
+        const valen = tolerancias ? { ...tol.valores, ...MP.normalizarTolerancias(tolerancias) } : tol.valores;
+        const c = MP.contrastar(mediciones, { tolerancias: valen, entre });
+        const ya = new Set(c.campos.map((x) => x.campo.toLowerCase()));
+        const parteFirma = MP.parteQueFirma(sesion.rol);
+        return {
+          ok: true,
+          equipo: { id: equipo.id, tag: equipo.tag || "", obraId: equipo.obraId },
+          contraste: c,
+          mediciones,
+          tolerancias: valen,
+          fuenteTolerancias: tol.fuente,
+          magnitudes: MP.MAGNITUDES,
+          sugeridos: [
+            ...c.campos.filter((x) => !/^Boca /.test(x.campo)).map((x) => ({ campo: x.campo, magnitud: x.magnitud, unidad: x.unidad })),
+            ...MP.camposSugeridos(equipo).filter((x) => !ya.has(x.campo.toLowerCase()))
+          ],
+          parteSugerida: parteFirma || MP.parteDeRol(sesion.rol),
+          puedeApuntar: puede(sesion.rol, "commissioning", "editar") || Boolean(parteFirma),
+          /* Quien edita el commissioning apunta cualquier parte; el resto, solo la suya. */
+          puedeEditarTodo: puede(sesion.rol, "commissioning", "editar"),
+          parteFirma
+        };
+      }
+      function firmaDeSesion(repo, sesion, toma) {
+        return MP.firmar(toma, { personaId: sesion.personaId || null, nombre: nombreDe(repo, sesion) || sesion.nombre || "", rol: sesion.rol, fecha: hoyLocal() });
+      }
+      function apuntar(repo, sesion, equipoId, datos = {}) {
+        const equipo = repo.leer("equiposObra", sesion, equipoId);
+        if (!equipo) return { ok: false, error: "No se encuentra el equipo." };
+        if (!puede(sesion.rol, "commissioning", "editar") && !MP.parteQueFirma(sesion.rol)) return { ok: false, error: "Tu rol puede ver el commissioning de esta obra, pero no apuntar medidas." };
+        const n = MP.normalizar({ ...datos, equipoId, autorId: sesion.personaId || null, autorNombre: nombreDe(repo, sesion) });
+        if (!n.ok) return n;
+        const m = n.medicion;
+        if (!puedeApuntarParte(sesion.rol, m.parte)) return { ok: false, error: `Tu rol apunta las medidas de ${MP.PARTE[MP.parteQueFirma(sesion.rol)].nombre}, no las de ${MP.PARTE[m.parte].nombre}.` };
+        let firma = {};
+        if (datos.firmar) {
+          const f = firmaDeSesion(repo, sesion, m);
+          if (!f.ok) return f;
+          firma = f.firma;
+        }
+        const id = repo.crear("medidasParte", sesion, {
+          obraId: equipo.obraId,
+          equipoId,
+          parte: m.parte,
+          fecha: m.fecha,
+          medidoPor: m.medidoPor || null,
+          autorId: m.autorId,
+          autorNombre: m.autorNombre || null,
+          valores: JSON.stringify(m.valores),
+          notas: m.notas || null,
+          ...firma
+        });
+        return { ok: true, id, ...contraste(repo, sesion, equipoId) };
+      }
+      function firmar(repo, sesion, equipoId, medicionId) {
+        const equipo = repo.leer("equiposObra", sesion, equipoId);
+        if (!equipo) return { ok: false, error: "No se encuentra el equipo." };
+        const id = String(medicionId || "");
+        if (id.startsWith("hoja:")) {
+          const guardadas = medicionesDe(repo, sesion, equipoId);
+          const t = automaticasDe(repo, sesion, equipoId, guardadas).find((x) => x.id === id);
+          if (!t) return { ok: false, error: "Esa hoja ya no da esa toma (ha cambiado o ya est\xE1 firmada): vuelve a abrir el contraste." };
+          const f2 = firmaDeSesion(repo, sesion, t);
+          if (!f2.ok) return f2;
+          repo.crear("medidasParte", sesion, {
+            obraId: equipo.obraId,
+            equipoId,
+            parte: t.parte,
+            fecha: t.fecha,
+            medidoPor: t.medidoPor || null,
+            autorId: null,
+            autorNombre: null,
+            valores: JSON.stringify(t.valores),
+            notas: null,
+            origen: t.origen,
+            ...f2.firma
+          });
+          return { ok: true, ...contraste(repo, sesion, equipoId) };
+        }
+        const fila = repo.leer("medidasParte", sesion, id);
+        if (!fila || fila.equipoId !== equipoId) return { ok: false, error: "No se encuentra esa toma." };
+        const f = firmaDeSesion(repo, sesion, fila);
+        if (!f.ok) return f;
+        repo.modificar("medidasParte", sesion, fila.id, f.firma);
+        return { ok: true, ...contraste(repo, sesion, equipoId) };
+      }
+      module.exports = { contraste, apuntar, firmar, medicionesDe, toleranciasDe, puntosDe };
+    }
+  });
+
+  // electron/movil/rutasMedidasParte.js
+  var require_rutasMedidasParte = __commonJS({
+    "electron/movil/rutasMedidasParte.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var MD = require_medidasPorParte2();
+      var llano = (v) => (v == null ? "" : String(v)).trim();
+      var PERMISOS_MEDIDAS_PARTE = {
+        "GET api/medidas-parte": [["commissioning", "ver"]],
+        "POST api/medidas-parte": [["commissioning", "ver"]],
+        "POST api/medidas-parte/firmar": [["commissioning", "ver"]]
+      };
+      function crearRutasMedidasParte({ repo }) {
+        return {
+          "GET api/medidas-parte": ({ ses, query }) => MD.contraste(repo, ses, llano(query.equipo)),
+          "POST api/medidas-parte": ({ ses, json }) => {
+            const b = json() || {};
+            return MD.apuntar(repo, ses, llano(b.equipoId), b);
+          },
+          "POST api/medidas-parte/firmar": ({ ses, json }) => {
+            const b = json() || {};
+            return MD.firmar(repo, ses, llano(b.equipoId), llano(b.medicionId));
+          }
+        };
+      }
+      module.exports = { crearRutasMedidasParte, PERMISOS_MEDIDAS_PARTE };
+    }
+  });
+
   // electron/movil/rutasBocaManual.js
   var require_rutasBocaManual = __commonJS({
     "electron/movil/rutasBocaManual.js"(exports, module) {
@@ -196931,6 +197490,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
       var F = require_fichas();
       var { puede } = require_roles();
       var { crearRutasFichas, PERMISOS_FICHAS } = require_rutasFichas();
+      var { crearRutasMedidasParte, PERMISOS_MEDIDAS_PARTE } = require_rutasMedidasParte();
       var { crearRutasPlanoEquipos, PERMISOS_PLANO_EQUIPOS } = require_rutasPlanoEquipos();
       var { crearRutasBocaManual, PERMISOS_BOCA_MANUAL } = require_rutasBocaManual();
       var BMAK = require_bocaManual();
@@ -197002,6 +197562,7 @@ var w=parseFloat(l.style.width)||100;w=Math.max(100,Math.min(800,w*(b.dataset.z>
         "GET api/bloc/foto": [["notas", "ver"]],
         /* Las fichas de commissioning y los informes en PDF (rutasFichas.js). */
         ...PERMISOS_FICHAS,
+        ...PERMISOS_MEDIDAS_PARTE,
         /* El plano de equipos por plantas con sus colores (rutasPlanoEquipos.js, 28-oct). */
         ...PERMISOS_PLANO_EQUIPOS,
         /* Las bocas añadidas a mano en obra (rutasBocaManual.js, 30-oct). */
@@ -198353,6 +198914,7 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
           "POST api/bloc/borrar": blocBorrar,
           "GET api/bloc/foto": blocFoto,
           ...crearRutasFichas({ repo, carpeta, fotosPedidas, soltar }),
+          ...crearRutasMedidasParte({ repo }),
           ...crearRutasPlanoEquipos({ repo, carpeta, fotosPedidas, soltar }),
           ...crearRutasPosicionPlano({ repo }),
           ...crearRutasBocaManual({ repo, equipo, balanceoLigero })
@@ -200194,7 +200756,7 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
           const d = deIso(s);
           return `${d.getDate()} ${MESES[d.getMonth()]}`;
         };
-        const COL_COPIA = { barraPlanta: "#0E7C66", sobreBarra: "#FFFFFF", tinta: "#075747", linea: "#13957A", lineaSuave: "#D2EEE6", textoTenue: "#4A6A66", textoVacio: "#6E8A86", fondoFila: "#FFFFFF" };
+        const COL_COPIA = { barraPlanta: "#0E7C66", sobreBarra: "#FFFFFF", tinta: "#075747", linea: "#13957A", lineaSuave: "#D2EEE6", textoTenue: "#4A6A66", textoVacio: "#6E8A86", fondoFila: "#FFFFFF", barraInc: "#8A5300", barraNcr: "#B3301A", barraPm: "#0E7C66", barraCau: "#435254", barraBal: "#1F2D4E", barraEst: "#2A5C8F" };
         const COL = (() => {
           try {
             return typeof __require === "function" && require_colores().GANTT_CX || COL_COPIA;
@@ -200205,6 +200767,9 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
         const PM_HECHA = /* @__PURE__ */ new Set(["enMarcha", "hecha", "faltaHojaFabricante"]);
         const ESTADOS = { planificada: "Planificada", enCurso: "En curso", pteDoc: "Pte. entrega doc", enMarcha: "En marcha", pte: "Sin planificar" };
         const franjaDe = (s) => s.franja === "Tarde" ? "t" : s.franja === "Ma\xF1ana" ? "m" : "d";
+        const TAREA_EXTRA = { inc: "Incidencia", ncr: "No conformidad" };
+        const DIA_CORTO = ["Dom", "Lun", "Mar", "Mi\xE9", "Jue", "Vie", "S\xE1b"];
+        const CLASE_TAREA = { "Puesta en marcha": "t-pm", "Medici\xF3n de caudales": "t-cau", Balanceo: "t-bal", Estanqueidad: "t-est" };
         const planta = (v) => String(v || "").trim() || "\u2014";
         const porPlanta = (a, b) => (a === "\u2014") - (b === "\u2014") || a.localeCompare(b, "es", { numeric: true });
         const nombreFila = (e) => {
@@ -200241,8 +200806,8 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
         }
         function escala(fechas, zoom = "dia", hoy, rango) {
           const r = rango || RANGO;
-          const desde = zoom === "semana" ? lunesDe(r.desde) : r.desde;
-          const hasta = zoom === "semana" ? sumar(lunesDe(r.hasta), 6) : r.hasta;
+          const desde = zoom === "semana" || zoom === "7dias" ? lunesDe(r.desde) : r.desde;
+          const hasta = zoom === "semana" ? sumar(lunesDe(r.hasta), 6) : zoom === "7dias" ? sumar(desde, 6) : r.hasta;
           void fechas;
           void hoy;
           const cols = [];
@@ -200259,7 +200824,7 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
                 sup: lunesDe(f),
                 nl: nl ? nl.tipo : "",
                 motivo: nl ? nl.motivo : "",
-                etiqueta: `${LETRA[deIso(f).getDay()]}<span class="n"><br>${deIso(f).getDate()}</span>`
+                etiqueta: zoom === "7dias" ? `${DIA_CORTO[deIso(f).getDay()]} ${deIso(f).getDate()}` : `${LETRA[deIso(f).getDay()]}<span class="n"><br>${deIso(f).getDate()}</span>`
               });
             }
           }
@@ -200269,7 +200834,10 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
             if (u && u.clave === c.sup) u.n += 1;
             else grupos.push({ clave: c.sup, n: 1, etiqueta: zoom === "semana" ? `${MESES[deIso(`${c.sup}-01`).getMonth()]} ${c.sup.slice(0, 4)}` : corta(c.sup) });
           }
-          if (zoom !== "semana") grupos.forEach((g) => {
+          if (zoom === "7dias") grupos.forEach((g) => {
+            g.etiqueta = `Semana del ${corta(desde)} al ${corta(hasta)} ${hasta.slice(0, 4)}`;
+          });
+          else if (zoom !== "semana") grupos.forEach((g) => {
             if (g.n < 3) g.etiqueta = "";
           });
           cols.forEach((c, i) => {
@@ -200291,14 +200859,14 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
         }
         const textoTramo = (nombre, t, planificados, equipos) => `${nombre} \xB7 ${larga(t.inicio)} \u2013 ${larga(t.fin)} \xB7 ${t.dias} ${t.dias === 1 ? "d\xEDa" : "d\xEDas"} (${t.laborables} laborables) \xB7 ${planificados} de ${equipos} conjuntos planificados`;
         const colDe = (esc_, fecha) => esc_.cols.findIndex((c) => fecha >= c.desde && fecha <= c.hasta);
-        function modelo({ obra, datosObra, pendientes, sesiones, hoy, emitido, zoom = "dia", filtros = {}, plegadas = [], rango }) {
+        function modelo({ obra, datosObra, pendientes, extras, sesiones, hoy, emitido, zoom = "dia", filtros = {}, plegadas = [], rango }) {
           const ses = (sesiones || []).map((s) => ({ ...s, items: Array.isArray(s.items) ? s.items : JSON.parse(s.items || "[]") })).filter((s) => /^\d{4}-\d\d-\d\d/.test(String(s.fecha || "")));
           const hoyD = hoy || iso(/* @__PURE__ */ new Date());
           const filas = (pendientes || []).map((p) => {
             const suyas = ses.filter((s) => s.items.includes(p.id));
             const estado = PMES.estadoDe(p, ses, hoyD);
             const hecho = estado === "pteDoc" || estado === "enMarcha";
-            const ss = suyas.map((s) => ({ id: s.id, fecha: String(s.fecha).slice(0, 10), franja: franjaDe(s), horaInicio: s.horaInicio || null, duracionMin: s.duracionMin || null })).filter((s) => !hecho || s.fecha <= hoyD).sort((a, b) => a.fecha.localeCompare(b.fecha));
+            const ss = suyas.map((s) => ({ id: s.id, fecha: String(s.fecha).slice(0, 10), franja: franjaDe(s), horaInicio: s.horaInicio || null, duracionMin: s.duracionMin || null, tarea: s.tarea || "" })).filter((s) => !hecho || s.fecha <= hoyD).sort((a, b) => a.fecha.localeCompare(b.fecha));
             return {
               id: p.id,
               planta: planta(p.planta),
@@ -200315,6 +200883,7 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
           const hayBase = filas.some((r) => enPlantasBase(r.planta));
           const plantaOk = (r) => filtros.planta === "*" ? true : filtros.planta ? r.planta === filtros.planta : !hayBase || enPlantasBase(r.planta);
           const visibles = filas.filter((r) => plantaOk(r) && (!filtros.estado || (filtros.estado === "pte" ? r.estado === "pte" : r.estado === filtros.estado)));
+          const enVista = (r) => zoom !== "7dias" || r.sesiones.some((x) => x.fecha >= esc_.desde && x.fecha <= esc_.hasta);
           const plg = new Set(plegadas);
           const nombres = [...new Set(filas.map((r) => r.planta))].sort(porPlanta);
           const plantas = [...new Set(visibles.map((r) => r.planta))].sort(porPlanta).map((nombre) => {
@@ -200330,12 +200899,18 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
               planificados: conFecha.length,
               primera: conFecha.length ? conFecha.map((r) => r.primera).sort()[0] : null,
               ultima: conFecha.length ? conFecha.map((r) => r.ultima).sort().pop() : null,
-              filas: rs.filter((r) => r.estado !== "pte"),
-              sin: rs.filter((r) => r.estado === "pte")
+              filas: rs.filter((r) => r.estado !== "pte" && enVista(r)),
+              sin: zoom === "7dias" ? [] : rs.filter((r) => r.estado === "pte")
             };
-          }).map((p) => ({ ...p, tramo: tramoPlanta(p.primera, p.ultima) }));
+          }).filter((p) => zoom !== "7dias" || p.filas.length).map((p) => ({ ...p, tramo: tramoPlanta(p.primera, p.ultima) }));
           const ord = [...todas].sort();
+          const filasExtra = filtros.estado ? [] : (extras || []).map((x) => {
+            const cl = x.clase === "ncr" ? "ncr" : "inc";
+            const ss = ses.filter((s) => s.tarea === TAREA_EXTRA[cl] && s.items.includes(x.id)).map((s) => ({ id: s.id, fecha: String(s.fecha).slice(0, 10), franja: franjaDe(s), horaInicio: s.horaInicio || null, duracionMin: s.duracionMin || null, tarea: s.tarea })).sort((a, b) => a.fecha.localeCompare(b.fecha));
+            return { id: x.id, extra: cl, planta: planta(x.planta), nombre: [x.codigo, x.titulo].filter(Boolean).join(" \xB7 "), sesiones: ss, primera: ss.length ? ss[0].fecha : null };
+          }).filter((r) => r.primera && enVista(r) && (!filtros.planta || filtros.planta === "*" || r.planta === filtros.planta)).sort((a, b) => a.primera.localeCompare(b.primera) || a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
           return {
+            extras: filasExtra,
             obra: obra || "",
             datosObra: datosObra || null,
             emitido: emitido || hoyD,
@@ -200345,7 +200920,7 @@ ${nuevas.map((n2) => `[foto:${n2}]`).join("\n")}`.replace(/^\n/, "");
             plantas,
             plantasObra: nombres,
             escala: esc_,
-            equipos: visibles.length,
+            equipos: visibles.filter(enVista).length,
             totalEquipos: filas.length,
             sinPlanificar: filas.filter((r) => r.estado === "pte").length,
             desde: esc_.desde,
@@ -200390,6 +200965,7 @@ ${raiz} td.fin { background: #F2FAF8; }
 ${raiz} td.nl, ${raiz} th.nl { background: #ECEFEE; }
 ${raiz} th.nl { color: #7C8F8B; font-weight: 400; }
 ${raiz} th.dd { font-size: ${p ? "7pt" : "10px"}; padding-left: 0; padding-right: 0; }
+${raiz} th.dd.hoy { background: ${COL.tinta}; color: ${COL.sobreBarra}; font-weight: 700; }
 ${p ? `${raiz} .n { display: none; }
 ${raiz} th.fd { font-size: 0; }` : ""}
 ${raiz} tr.grupo td { height: ${u.hG}; color: ${c("tinta", "--vd-nivel-3-texto")}; font-weight: 700; background: ${c("fondoFila", "--vd-fondo")}; border-bottom: 1px solid ${c("linea", "--vd-acento")}; padding-left: ${u.pad}; }
@@ -200408,14 +200984,19 @@ ${raiz} .etqFuera { position: absolute; top: 50%; transform: translateY(-50%); w
 ${raiz} .etqFuera.der { left: calc(100% + ${p ? "1.5mm" : "5px"}); } ${raiz} .etqFuera.izq { right: calc(100% + ${p ? "1.5mm" : "5px"}); }
 ${raiz} .barraP { height: ${u.bp}; border-radius: ${p ? "2.1mm" : "8px"}; background: ${c("barraPlanta", "--vd-acento-relleno")}; color: ${c("sobreBarra", "--vd-sobre-acento")}; font-weight: 600; font-size: ${u.fsC}; line-height: ${u.bp}; padding: 0 ${p ? "2mm" : "8px"}; white-space: nowrap; overflow: hidden; }
 ${raiz} .barraP.vacia { background: transparent; color: ${c("textoVacio")}; font-weight: 400; padding-left: 0; }
-${raiz} .e-planificada { background: #2F6FA8; } ${raiz} .e-enCurso { background: #075747; }
-${raiz} .e-pteDoc { background: #13957A; } ${raiz} .e-enMarcha { background: #4C9A2A; } ${raiz} .e-pte { background: #A9B7B4; }
+${raiz} .t-pm { background: ${COL.barraPm}; } ${raiz} .t-cau { background: ${COL.barraCau}; }
+${raiz} .t-bal { background: ${COL.barraBal}; } ${raiz} .t-est { background: ${COL.barraEst}; }
+${raiz} .b-inc { background: ${COL.barraInc}; } ${raiz} .b-ncr { background: ${COL.barraNcr}; }
+${raiz} .barra.etq { line-height: ${p ? "3.8mm" : "15px"}; font-size: ${p ? "6.5pt" : "10px"}; white-space: nowrap; }
+${raiz} .barra.s7 { position: static; margin: ${p ? "0.5mm 0.6mm" : "2px 3px"}; padding: ${p ? "0.8mm 1.4mm" : "4px 6px"}; font-size: ${u.fsC}; line-height: 1.2; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
 ${raiz} .vacio { border: 1px dashed #A8DCCD; border-radius: ${p ? "3mm" : "6px"}; padding: ${p ? "4mm" : "12px"}; color: #075747; }
 ${raiz} .nota { color: #4A6A66; font-size: ${u.fsC}; margin: ${p ? "1mm 0 0" : "4px 0 0"}; }
 ${p ? "" : `
 ${raiz} thead th { position: sticky; top: 0; z-index: 3; }
 ${raiz} td.et, ${raiz} th.et { position: sticky; left: 0; z-index: 2; background: ${c("fondoFila", "--vd-fondo")}; } /* el nombre se queda a la izquierda al desplazar (25-nov) */
 ${raiz} thead th.et { z-index: 4; }
+@media (min-width: 1100px) { ${raiz} td.dt, ${raiz} th.dt { position: sticky; left: ${u.lab}; z-index: 2; background: ${c("fondoFila", "--vd-fondo")}; } ${raiz} thead th.dt { z-index: 4; } } /* el estado ya no va en el color de la barra: su columna se queda a la vista */
+${raiz} tr.grupo .fijo { position: sticky; left: ${u.pad}; display: inline-block; } /* el t\xEDtulo de planta o de grupo no se va al desplazar */
 ${raiz} thead tr:nth-child(2) th { top: 22px; }
 ${raiz} .plega { cursor: pointer; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; padding: 0; }
 ${raiz} .barra[draggable="true"] { cursor: grab; }
@@ -200428,12 +201009,31 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
         const pintarBarra = (r, c, esc_, interactivo) => {
           const ss = r.sesiones.filter((x2) => colDe(esc_, x2.fecha) === c);
           if (!ss.length) return "";
-          const dia = esc_.zoom !== "semana";
-          const tit = (x2) => `${r.nombre} \xB7 ${corta(x2.fecha)} ${x2.horaInicio ? x2.horaInicio : x2.franja === "m" ? "ma\xF1ana" : x2.franja === "t" ? "tarde" : "todo el d\xEDa"}`;
+          const dia = esc_.zoom === "dia";
+          const fin = (x2) => {
+            const [h, mi] = String(x2.horaInicio).split(":").map(Number);
+            const t = h * 60 + mi + Number(x2.duracionMin);
+            return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+          };
+          const tit = (x2) => [
+            r.nombre,
+            x2.tarea,
+            `${DIA_CORTO[deIso(x2.fecha).getDay()]} ${larga(x2.fecha)}`,
+            x2.franja === "m" ? "ma\xF1ana" : x2.franja === "t" ? "tarde" : "todo el d\xEDa",
+            x2.horaInicio ? x2.duracionMin ? `${x2.horaInicio}\u2013${fin(x2)} (${x2.duracionMin} min)` : x2.horaInicio : "",
+            r.extra ? "" : `Estado: ${ESTADOS[r.estado] || r.estado}`
+          ].filter(Boolean).join(" \xB7 ");
           const dr = (x2) => interactivo ? ` draggable="true" data-gc-ses="${esc(x2.id)}" data-gc-eq="${esc(r.id)}" title="${esc(tit(x2))}"` : "";
-          if (dia) return ss.map((x2) => `<div class="barra ${x2.franja === "d" ? "" : x2.franja} e-${r.estado}"${dr(x2)}></div>`).join("");
+          const color = (x2) => r.extra ? `b-${r.extra}` : CLASE_TAREA[x2.tarea] || "t-pm";
+          const pisan = ss.length > 1 && (ss.some((x2) => x2.franja === "d") || new Set(ss.map((x2) => x2.franja)).size < ss.length);
+          const alto = (i) => pisan ? ` style="top:${Math.round(10 + i * 80 / ss.length)}%;bottom:${Math.round(93 - (i + 1) * 80 / ss.length)}%"` : "";
+          if (dia) return ss.map((x2, i) => `<div class="barra ${x2.franja === "d" ? "" : x2.franja} ${color(x2)}"${alto(i)}${dr(x2)}></div>`).join("");
+          if (esc_.zoom === "7dias") {
+            return [...ss].sort((a, b) => String(a.horaInicio || (a.franja === "t" ? "14" : "00")).localeCompare(String(b.horaInicio || (b.franja === "t" ? "14" : "00")))).map((x2) => `<div class="barra s7 ${color(x2)}"${dr(x2)}>${DIA_CORTO[deIso(x2.fecha).getDay()]} ${deIso(x2.fecha).getDate()} \xB7 ${x2.horaInicio || (x2.franja === "m" ? "ma\xF1ana" : x2.franja === "t" ? "tarde" : "todo el d\xEDa")}</div>`).join("");
+          }
           const x = ss[0];
-          return `<div class="barra e-${r.estado}"${dr(x)}>${ss.length > 1 ? ss.length : ""}</div>`;
+          const etq = `${LETRA[deIso(x.fecha).getDay()]}${deIso(x.fecha).getDate()}${x.horaInicio ? ` ${x.horaInicio}` : x.franja === "m" ? " ma\xF1." : x.franja === "t" ? " tarde" : ""}`;
+          return `<div class="barra ${ss.length > 1 ? "" : "etq "}${color(x)}"${dr(x)}>${ss.length > 1 ? ss.length : etq}</div>`;
         };
         function barraPlanta(p, i0, i1, total, anchoCol) {
           const n = i1 - i0 + 1;
@@ -200449,9 +201049,9 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
           const p = interactivo ? null : true;
           void p;
           const wDia = (c) => e.zoom === "semana" ? 64 : (c.nl === "finde" || c.nl === "cierre" || c.nl === "festivo") && c.nl === "finde" ? 14 : 26;
-          const colgroup = `<colgroup><col class="cl"><col class="ce">${e.cols.map((c) => interactivo ? `<col style="width:${wDia(c)}px">` : e.zoom === "dia" ? `<col style="width:${c.nl === "finde" ? 1.6 : 3.2}mm">` : "<col>").join("")}</colgroup>`;
+          const colgroup = `<colgroup><col class="cl"><col class="ce">${e.cols.map((c) => e.zoom === "7dias" ? "<col>" : interactivo ? `<col style="width:${wDia(c)}px">` : e.zoom === "dia" ? `<col style="width:${c.nl === "finde" ? 1.6 : 3.2}mm">` : "<col>").join("")}</colgroup>`;
           const sem = e.grupos.map((g) => `<th class="ini" colspan="${g.n}">${esc(g.etiqueta)}</th>`).join("");
-          const dias = e.cols.map((c) => `<th class="dd${c.ini ? " ini" : ""}${c.nl ? " nl" : ""}${c.nl === "finde" ? " fd" : ""}"${c.motivo ? ` title="${esc(c.motivo)}"` : ""}>${e.zoom === "semana" ? esc(c.etiqueta) : c.etiqueta}</th>`).join("");
+          const dias = e.cols.map((c) => `<th class="dd${c.ini ? " ini" : ""}${c.nl ? " nl" : ""}${c.nl === "finde" && e.zoom !== "7dias" ? " fd" : ""}${m.hoy >= c.desde && m.hoy <= c.hasta ? " hoy" : ""}"${c.motivo ? ` title="${esc(c.motivo)}"` : ""}>${e.zoom === "semana" ? esc(c.etiqueta) : c.etiqueta}</th>`).join("");
           const cab = `<thead><tr class="sem"><th class="et">${tipo === "planta" ? "Planta" : "Conjunto"}</th><th class="dt">${tipo === "planta" ? "Conjuntos \xB7 % PM" : "Estado"}</th>${sem}</tr><tr><th class="et"></th><th class="dt"></th>${dias}</tr></thead>`;
           const celdas = (pintar) => e.cols.map((c, i) => `<td class="dia${c.ini ? " ini" : ""}${c.nl ? " nl" : ""}${m.hoy >= c.desde && m.hoy <= c.hasta ? " fin" : ""}"${interactivo ? ` data-gc-col="${esc(c.id)}"` : ""}>${pintar(i)}</td>`).join("");
           let cuerpo = "";
@@ -200469,7 +201069,7 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
             return `<table>${colgroup}${cab}<tbody>${cuerpo}</tbody></table>`;
           }
           for (const pl of m.plantas) {
-            const cabG = `<tr class="grupo"><td colspan="${2 + e.cols.length}">${interactivo ? `<button type="button" class="plega" data-gc-plegar="${esc(pl.nombre)}" aria-expanded="${pl.plegada ? "false" : "true"}">${pl.plegada ? "\u25B8" : "\u25BE"} ${esc(pl.nombre)}</button>` : esc(pl.nombre)} \xB7 ${pl.equipos} conjuntos \xB7 ${pl.pct == null ? "sin dato" : `${pl.pct} %`} con puesta en marcha${pl.sin.length ? ` \xB7 ${pl.sin.length} sin planificar` : ""}</td></tr>`;
+            const cabG = `<tr class="grupo"><td colspan="${2 + e.cols.length}"><span class="fijo">${interactivo ? `<button type="button" class="plega" data-gc-plegar="${esc(pl.nombre)}" aria-expanded="${pl.plegada ? "false" : "true"}">${pl.plegada ? "\u25B8" : "\u25BE"} ${esc(pl.nombre)}</button>` : esc(pl.nombre)} \xB7 ${pl.equipos} conjuntos \xB7 ${pl.pct == null ? "sin dato" : `${pl.pct} %`} con puesta en marcha${pl.sin.length ? ` \xB7 ${pl.sin.length} sin planificar` : ""}</span></td></tr>`;
             if (pl.plegada) {
               const t = pl.tramo;
               const dentro = t && t.fin >= e.desde && t.inicio <= e.hasta;
@@ -200491,9 +201091,21 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
             if (sin.length) todas.push(`<tr class="sinpl"><td class="cab" colspan="${2 + e.cols.length}">Sin planificar \xB7 ${sin.length}${interactivo ? " \xB7 arrastra cada equipo a su d\xEDa" : ""}</td></tr>`, ...sin);
             cuerpo += `<tbody class="g">${cabG}${todas[0] || ""}</tbody><tbody>${todas.slice(1).join("")}</tbody>`;
           }
-          return `<table${interactivo ? ` style="width:${278 + 0 + e.cols.reduce((a, c) => a + wDia(c), 0)}px"` : ""}>${colgroup}${cab}${cuerpo}</table>`;
+          const ex = (m.extras || []).map((r) => `<tr><td class="et" title="${esc(r.nombre)}">${esc(r.nombre)}</td><td class="dt">${TAREA_EXTRA[r.extra]}</td>${celdas((i) => pintarBarra(r, i, e, interactivo))}</tr>`);
+          if (ex.length) cuerpo += `<tbody class="g"><tr class="grupo"><td colspan="${2 + e.cols.length}"><span class="fijo">Incidencias y no conformidades \xB7 ${ex.length} con d\xEDa</span></td></tr>${ex[0]}</tbody><tbody>${ex.slice(1).join("")}</tbody>`;
+          return `<table${interactivo ? e.zoom === "7dias" ? ' style="min-width:1200px"' : ` style="width:${278 + 0 + e.cols.reduce((a, c) => a + wDia(c), 0)}px"` : ""}>${colgroup}${cab}${cuerpo}</table>`;
         }
-        const LEYENDA = '<div class="leyenda"><span><i class="e-planificada"></i>Planificada</span><span><i class="e-enCurso"></i>En curso (hoy)</span><span><i class="e-pteDoc"></i>Pte. entrega doc</span><span><i class="e-enMarcha"></i>En marcha</span><span><i class="e-pte"></i>Sin planificar</span><span>Mitad izquierda = ma\xF1ana \xB7 mitad derecha = tarde \xB7 barra entera = todo el d\xEDa</span></div>';
+        const ROTULOS = [["t-pm", "Puesta en marcha"], ["t-cau", "Medici\xF3n de caudales"], ["t-bal", "Balanceo"], ["t-est", "Estanqueidad"], ["b-inc", "Incidencia"], ["b-ncr", "No conformidad"]];
+        const leyenda = (m) => {
+          const hay = /* @__PURE__ */ new Set(["t-pm"]);
+          if (m) m.plantas.forEach((pl) => pl.filas.forEach((r) => r.sesiones.forEach((x) => hay.add(CLASE_TAREA[x.tarea] || "t-pm"))));
+          if (m && m.extras && m.extras.length) {
+            hay.add("b-inc");
+            hay.add("b-ncr");
+          }
+          return `<div class="leyenda">${ROTULOS.filter(([cl]) => hay.has(cl)).map(([cl, n]) => `<span><i class="${cl}"></i>${n}</span>`).join("")}<span>Mitad izquierda = ma\xF1ana \xB7 mitad derecha = tarde \xB7 barra entera = todo el d\xEDa</span><span>El estado de cada conjunto va en la columna \xABEstado\xBB</span></div>`;
+        };
+        const LEYENDA = leyenda(null);
         function logoGantt(obra) {
           let P = null;
           try {
@@ -200512,13 +201124,13 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
           if (!m.equipos) return `<style>${css("papel")}</style><div class="gantt">${titulo(m)}<div class="vacio">No hay equipos que ense\xF1ar con estos filtros.</div></div>`;
           return `<style>${css("papel")}</style><div class="gantt">${titulo(m)}
 <h2>1 \xB7 Por planta</h2>${tabla(m, "planta")}<p class="nota">% PM = conjuntos de la planta con la puesta en marcha hecha (estado de la ficha). Gris claro = fin de semana, festivo y cierre de Navidad (24-dic a 6-ene).</p>
-<h2>2 \xB7 Por conjuntos</h2>${LEYENDA}${tabla(m, "equipos")}</div>`;
+<h2>2 \xB7 Por conjuntos</h2>${leyenda(m)}${tabla(m, "equipos")}</div>`;
         }
         function desdePlanificacion(d, { hoy, emitido } = {}) {
           const h = hoy || iso(/* @__PURE__ */ new Date());
-          return modelo({ obra: d.obra ? d.obra.nombre || d.obra.codigo : "", datosObra: d.obra || null, pendientes: d.pendientes || [], sesiones: d.sesiones || [], hoy: h, emitido: emitido || h });
+          return modelo({ obra: d.obra ? d.obra.nombre || d.obra.codigo : "", datosObra: d.obra || null, pendientes: d.pendientes || [], extras: d.extras || [], sesiones: d.sesiones || [], hoy: h, emitido: emitido || h });
         }
-        const API = { modelo, tramoPlanta, desdePlanificacion, documentoHtml, tabla, css, escala, deFila, LEYENDA, ESTADOS, titulo, lunesDe, sumar, deIso, iso, corta };
+        const API = { modelo, tramoPlanta, desdePlanificacion, documentoHtml, tabla, css, escala, deFila, LEYENDA, leyenda, ESTADOS, titulo, lunesDe, sumar, deIso, iso, corta };
         if (typeof module !== "undefined" && module.exports) module.exports = API;
         else if (typeof window !== "undefined") window.GanttCx = API;
       })();
@@ -201904,6 +202516,10 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
         incidencias: ["Reparaci\xF3n", "Revisi\xF3n", "Prueba"]
       };
       var FRANJAS = ["Ma\xF1ana", "Tarde", "Todo el d\xEDa"];
+      var TAREAS_EXTRA = { "Incidencia": "incidencias", "No conformidad": "ncr" };
+      var veExtra = (rol, tarea) => puede(rol, TAREAS_EXTRA[tarea], "ver");
+      var programaExtra = (rol, tarea) => planifica(rol, "commissioning") && puede(rol, TAREAS_EXTRA[tarea], "editar");
+      var SIN_PERMISO_EXTRA = { "Incidencia": "Tu rol no puede programar incidencias.", "No conformidad": "Tu rol no puede programar no conformidades." };
       var COLUMNA_TAREA = { pm: "Puesta en marcha", balanceo: "Balanceo", estanqueidad: "Estanqueidad" };
       var ORDEN_FAMILIA = [
         ["UTAs", ["TROX_UTA"]],
@@ -202031,12 +202647,70 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
           empresa: i.empresa || null
         })).sort((a, b) => a.orden - b.orden);
       }
+      function extrasCx(repo, sesion, obraId) {
+        const res = [];
+        if (veExtra(sesion.rol, "Incidencia")) {
+          for (const i of pendientesInc(repo, sesion, obraId)) {
+            const [codigo, ...t] = String(i.equipo).split(" \xB7 ");
+            res.push({ id: i.id, clase: "incidencia", codigo, titulo: t.join(" \xB7 "), planta: i.planta || null, zona: i.zona || null, sala: i.sala || null, estado: i.estado, programable: programaExtra(sesion.rol, "Incidencia") });
+          }
+        }
+        if (veExtra(sesion.rol, "No conformidad")) {
+          const vivas = require_motor().ESTADOS;
+          for (const n of repo.listar("ncr", sesion, { condicion: "obraId = ?", params: [obraId], orden: "numero" })) {
+            if (!(vivas[n.estado] || {}).activa) continue;
+            res.push({ id: n.id, clase: "ncr", codigo: n.codigo, titulo: String(n.descripcion || "").replace(/\s+/g, " ").slice(0, 90), planta: n.planta || null, zona: n.zona || null, sala: n.sala || null, estado: n.estado, programable: programaExtra(sesion.rol, "No conformidad") });
+          }
+        }
+        return res;
+      }
+      function programarExtra(repo, sesion, obraId, o) {
+        if (!programaExtra(sesion.rol, o.tarea)) return { ok: false, error: SIN_PERMISO_EXTRA[o.tarea] };
+        if (o.fecha && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.fecha))) return { ok: false, error: "Fecha no v\xE1lida." };
+        try {
+          const obra = repo.leer("obras", sesion, obraId);
+          if (!obra) return { ok: false, error: "No ves esa obra." };
+          const clase = TAREAS_EXTRA[o.tarea] === "ncr" ? "ncr" : "incidencia";
+          const validos = new Set(extrasCx(repo, sesion, obraId).filter((x) => x.clase === clase).map((x) => x.id));
+          const ids = [...new Set((o.items || []).map(String))].filter((id2) => validos.has(id2));
+          if (!ids.length) return { ok: false, error: `No hay ${clase === "ncr" ? "no conformidades" : "incidencias"} que programar.` };
+          const mover = new Set(ids);
+          for (const s of repo.listar(TABLA.commissioning, sesion, { condicion: "obraId = ? AND tarea = ?", params: [obraId, o.tarea] })) {
+            const its = lista(s.items);
+            if (!its.some((i) => mover.has(i))) continue;
+            const resto = its.filter((i) => !mover.has(i));
+            if (resto.length) repo.modificar(TABLA.commissioning, sesion, s.id, { items: JSON.stringify(resto) });
+            else repo.borrar(TABLA.commissioning, sesion, s.id);
+          }
+          if (!o.fecha) return { ok: true, puestas: 0 };
+          const horaInicio = TIEMPOS.hora(o.horaInicio);
+          const franja = FRANJAS.includes(o.franja) ? o.franja : horaInicio ? Number(horaInicio.slice(0, 2)) < 14 ? "Ma\xF1ana" : "Tarde" : "Todo el d\xEDa";
+          const encargadoId = o.encargadoId || null;
+          const jefeId = o.jefeId === void 0 ? obra.jefeObraId || null : o.jefeId || null;
+          const id = repo.crear(TABLA.commissioning, sesion, {
+            obraId,
+            fecha: o.fecha,
+            franja,
+            tarea: o.tarea,
+            encargadoId,
+            horaInicio,
+            duracionMin: horaInicio ? TIEMPOS.minutos(o.duracionMin) : null,
+            operarios: String(o.operarios || "").trim().slice(0, 200) || null,
+            notas: String(o.notas || "").trim().slice(0, 2e3) || null,
+            items: JSON.stringify(ids),
+            asisten: JSON.stringify([...new Set([jefeId, encargadoId].filter(Boolean))])
+          });
+          return { ok: true, id, puestas: ids.length };
+        } catch (e) {
+          return { ok: false, error: e.message };
+        }
+      }
       function datos(repo, sesion, ambito, obraId) {
         const a = ambitoValido(ambito);
         if (!a || !puede(sesion.rol, a, "ver")) return null;
         const obra = repo.leer("obras", sesion, obraId);
         if (!obra) return null;
-        const sesiones = repo.listar(TABLA[a], sesion, { condicion: "obraId = ?", params: [obraId], orden: "fecha, franja" }).map((s) => ({ ...s, items: lista(s.items), asisten: asistentes(s, obra), operarios: s.operarios || "" }));
+        const sesiones = repo.listar(TABLA[a], sesion, { condicion: "obraId = ?", params: [obraId], orden: "fecha, franja" }).filter((s) => a !== "commissioning" || !TAREAS_EXTRA[s.tarea] || veExtra(sesion.rol, s.tarea)).map((s) => ({ ...s, items: lista(s.items), asisten: asistentes(s, obra), operarios: s.operarios || "" }));
         const pendientes = a === "commissioning" ? pendientesCx(repo, sesion, obraId) : pendientesInc(repo, sesion, obraId);
         const planificados = new Set(sesiones.flatMap((s) => s.items));
         const fechas = /* @__PURE__ */ new Map();
@@ -202053,6 +202727,7 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
           obra: { id: obra.id, codigo: obra.codigo, nombre: obra.nombre, jefeObraId: obra.jefeObraId || null, jefesObraIds: obra.jefesObraIds || null },
           pendientes: pendientes.map((p) => ({ ...p, planificado: planificados.has(p.id), fechas: fechas.get(p.id) || {} })),
           sesiones,
+          extras: a === "commissioning" ? extrasCx(repo, sesion, obraId) : [],
           totalesDia: TIEMPOS.totalesPorDia(sesiones),
           precision: TIEMPOS.precision(sesiones),
           encargados: encargadosDe(repo, obra, sesion),
@@ -202061,7 +202736,7 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
           operariosObra: operariosDe(repo, obra.id),
           tareas: TAREAS[a],
           franjas: FRANJAS,
-          puede: { editar: planifica(sesion.rol, a) },
+          puede: { editar: planifica(sesion.rol, a), extras: a === "commissioning" && Object.keys(TAREAS_EXTRA).some((t) => programaExtra(sesion.rol, t)) },
           yo: sesion.personaId || null
         };
       }
@@ -202103,6 +202778,10 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
         const a = ambitoValido(ambito);
         if (!a) return { ok: false, error: "Planificaci\xF3n desconocida." };
         if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(String(s.fecha || ""))) return { ok: false, error: "Falta la fecha." };
+        if (a === "commissioning") {
+          const era = s.id ? (repo.db.prepare(`SELECT tarea FROM ${TABLA[a]} WHERE id = ?`).get(s.id) || {}).tarea : null;
+          for (const t of [s.tarea, era]) if (TAREAS_EXTRA[t] && !programaExtra(sesion.rol, t)) return { ok: false, error: SIN_PERMISO_EXTRA[t] };
+        }
         const fila = {};
         for (const c of CAMPOS) if (c in s) fila[c] = s[c] === "" ? null : s[c];
         for (const c of ["socotec", "socotecProcede", "descontratadaConvocada"]) if (c in fila) fila[c] = fila[c] ? 1 : 0;
@@ -202293,6 +202972,7 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
       }
       function programar(repo, sesion, obraId, o = {}) {
         if (!planifica(sesion.rol, "commissioning")) return { ok: false, error: "No tienes permiso para planificar." };
+        if (TAREAS_EXTRA[o.tarea]) return programarExtra(repo, sesion, obraId, o);
         if (!TAREAS.commissioning.includes(o.tarea)) return { ok: false, error: "Actividad desconocida." };
         if (o.fecha && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.fecha))) return { ok: false, error: "Fecha no v\xE1lida." };
         o = { ...o, tarea: PMES.tareaCanonica(o.tarea) };
@@ -202375,6 +203055,10 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
       function borrarSesion(repo, sesion, ambito, id) {
         const a = ambitoValido(ambito);
         if (!a) return { ok: false, error: "Planificaci\xF3n desconocida." };
+        if (a === "commissioning") {
+          const t = (repo.db.prepare(`SELECT tarea FROM ${TABLA[a]} WHERE id = ?`).get(id) || {}).tarea;
+          if (TAREAS_EXTRA[t] && !programaExtra(sesion.rol, t)) return { ok: false, error: SIN_PERMISO_EXTRA[t] };
+        }
         try {
           repo.borrar(TABLA[a], sesion, id);
           return { ok: true };
@@ -202433,11 +203117,12 @@ ${raiz} tr.sinpl td.et[draggable="true"]::before { content: "\u22EE\u22EE "; col
             throw e;
           }
           for (const s of filas) {
+            if (a === "commissioning" && TAREAS_EXTRA[s.tarea] && !veExtra(sesion.rol, s.tarea)) continue;
             const o = obraDe(s.obraId);
             const items = lista(s.items);
             const asisten = lista(s.asisten);
             const vas = Boolean(personaId) && (s.encargadoId === personaId || asisten.includes(personaId) || !asisten.length && Boolean(o) && require_jefesObra().esJefeDeObra(o, personaId));
-            const unidad = a === "commissioning" ? items.length === 1 ? "equipo" : "equipos" : items.length === 1 ? "incidencia" : "incidencias";
+            const unidad = a === "commissioning" && TAREAS_EXTRA[s.tarea] ? items.length === 1 ? "programada" : "programadas" : a === "commissioning" ? items.length === 1 ? "equipo" : "equipos" : items.length === 1 ? "incidencia" : "incidencias";
             const nombres = asisten.filter((p) => p !== personaId).map((p) => quien.get(p)).filter(Boolean);
             fuera.push({
               tipo: "sesion",
@@ -229135,7 +229820,7 @@ ${LEYENDA}`;
           const cob = /* @__PURE__ */ new Map();
           for (const mes of Object.keys(h.meses)) cob.set(mes, { q: h.meses[mes], v: r2(h.meses[mes] * (h.precio || 0)), docs: docsHist(h, mes, ud) });
           const lCob = { tipo: "cobrado", rotulo: "Cobrado al cliente", precio: h.precio || 0, celdas: celdas(meses, cob, modo, L.cliente.hasta, X.huecosCliente) };
-          const lDif = { tipo: "diferencia", rotulo: "Diferencia", celdas: meses.map(() => ({ q: 0, v: 0, docs: [], hueco: true })) };
+          const lDif = { tipo: "diferencia", rotulo: "Diferencia", celdas: lCob.celdas.map((c) => ({ q: c.q, v: c.v, docs: [], ...c.hueco ? { hueco: true } : {} })) };
           return {
             clave: h.clave || `hist|${h.ambito || ""}|${h.claveDesc}`,
             codigo: h.codigo || "",
@@ -229576,7 +230261,7 @@ ${LEYENDA}`;
               return { cobrado: r2(o.cobrado), subcontratas: r2(o.subcontratas), porConfirmar: r2(o.porConfirmar), hueco: o.hueco };
             };
             const ant = kAnt >= 0 ? enMes(kAnt) : null;
-            const casadas = filas.filter((f) => !f.soloCliente);
+            const casadas = filas;
             const kAmbos = (M.meses || []).findIndex((m) => m.subParcial);
             const cobSolo = (k) => casadas.reduce((a, f) => a + f.cob[k].q, 0);
             const antiguo = (M.meses || []).reduce((sm, m, k) => sm + (m.soloCliente && (kAmbos < 0 || k < kAmbos) ? cobSolo(k) : 0), 0);
@@ -246348,6 +247033,65 @@ ${tipos}${textoCasi(c.casi)}`,
         });
       }
       module.exports = { entender, cuenta, responder };
+    }
+  });
+
+  // electron/data/iarvisMedidasParte.js
+  var require_iarvisMedidasParte = __commonJS({
+    "electron/data/iarvisMedidasParte.js"(exports, module) {
+      "use strict";
+      var import_buffer_global10 = __toESM(require_buffer_global());
+      var { puede } = require_roles();
+      var MP = require_medidasPorParte();
+      var MD = require_medidasPorParte2();
+      var uuid = () => globalThis.crypto && globalThis.crypto.randomUUID ? globalThis.crypto.randomUUID() : `i-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      var fila = (pregunta, extra) => ({ id: uuid(), pregunta, estado: "respondida", local: true, creado: (/* @__PURE__ */ new Date()).toISOString(), acciones: [], herramienta: "medidasParte", ...extra });
+      var llano = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+      var tagLlano = (t) => String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      var PIDE_PARTE = [
+        ["df", /\bdf\b|direccion facultativa|\bla direccion\b/],
+        ["mantenimiento", /mantenimiento|\bmant\b/],
+        ["obra", /\bobra\b|\bla constructora\b|\bnosotros\b/]
+      ];
+      function entender(pregunta) {
+        const t = ` ${llano(pregunta).replace(/[¿?¡!.,;:]+/g, " ").replace(/\s+/g, " ")} `;
+        if (!/diferencia|contrast|compar|frente a|\bvs\b|discrepa|no cuadra|coincid/.test(t)) return null;
+        const partes = PIDE_PARTE.filter(([, re]) => re.test(t)).map(([id]) => id);
+        if (partes.length < 2 || !(partes.includes("df") || partes.includes("mantenimiento"))) return null;
+        if (!/medid|medicion|medida|equipo|caudal|presion|temperatura|\b[a-z]{1,4}[-.]?\d/.test(t)) return null;
+        return { partes: partes.slice(0, 2) };
+      }
+      function equipoNombrado(repo, yo, obraId, pregunta) {
+        const t = tagLlano(pregunta);
+        const equipos = repo.listar("equiposObra", yo, { condicion: "obraId = ?", params: [obraId] });
+        let mejor = null;
+        for (const e of equipos) {
+          const k = tagLlano(e.tag);
+          if (k.length >= 3 && t.includes(k) && (!mejor || k.length > tagLlano(mejor.tag).length)) mejor = e;
+        }
+        return mejor;
+      }
+      function responder(repo, yo, { pregunta, obraId, equipoId = null }, opciones = {}) {
+        const q = entender(pregunta);
+        if (!q) return null;
+        if (!yo || !puede(yo.rol, "commissioning", "ver")) return fila(pregunta, { respuesta: "Tu rol no ve el commissioning, as\xED que no puedo contrastar las medidas de las partes." });
+        let id = equipoId;
+        if (!id) {
+          const obra = obraId || (opciones.obraDe ? opciones.obraDe(repo, yo, pregunta, obraId) : null);
+          if (!obra) return fila(pregunta, { respuesta: "Elige primero la obra (o dime de cu\xE1l) y el TAG del equipo, y te digo en qu\xE9 difieren las partes." });
+          const e = equipoNombrado(repo, yo, obra, pregunta);
+          if (!e) return fila(pregunta, { respuesta: "Dime el TAG del equipo (p. ej. \xABUTA-01\xBB) y te digo en qu\xE9 difieren las partes." });
+          id = e.id;
+        }
+        const r = MD.contraste(repo, yo, id);
+        if (!r.ok) return fila(pregunta, { respuesta: r.error });
+        const [a, b] = q.partes;
+        return fila(pregunta, {
+          respuesta: MP.textoDiferencias(r.mediciones, a, b, { tag: r.equipo.tag }),
+          acciones: [{ tipo: "ir", destino: "commissioning", obraId: r.equipo.obraId, texto: `Abrir la ficha de ${r.equipo.tag}`, equipoId: id, pestana: "puesta" }]
+        });
+      }
+      module.exports = { entender, responder, equipoNombrado };
     }
   });
 
@@ -267807,6 +268551,15 @@ Lo otro, las cuentas de la empresa, solo lo ve Direcci\xF3n.` };
           if (e) return e;
         }
         if (repo) {
+          let mp = null;
+          try {
+            mp = require_iarvisMedidasParte().responder(repo, yo, { pregunta, obraId, equipoId: d.equipoId ? String(d.equipoId).slice(0, 80) : null }, { obraDe: require_iarvisPlanos().obraDe });
+          } catch {
+            mp = null;
+          }
+          if (mp) return mp;
+        }
+        if (repo) {
           let pq = null;
           try {
             pq = require_iarvisPlantaEquipos().responder(repo, yo, { pregunta, obraId });
@@ -271504,6 +272257,14 @@ En el claim, esta l\xEDnea suma su venta: ${eur(venta)}. El plazo (coste indirec
           return null;
         }
       }
+      function ncrDe(repo, ses, obraId) {
+        try {
+          const d = NCR.obra(repo, ses, obraId);
+          return d ? new Map(d.filas.map((f) => [f.id, f])) : null;
+        } catch {
+          return null;
+        }
+      }
       function miPlanificacion(repo, ses, obraId, { hoy = /* @__PURE__ */ new Date(), atras = 7, adelante = 14 } = {}) {
         const desde = dia(new Date(hoy.getTime() - atras * 864e5));
         const hasta = dia(new Date(hoy.getTime() + adelante * 864e5));
@@ -271511,12 +272272,26 @@ En el claim, esta l\xEDnea suma su venta: ${eur(venta)}. El plazo (coste indirec
         const mias = PLAN.sesionesDe(repo, ses, { desde, hasta }).filter((s) => s.obraId === obraId);
         let cx = null;
         let inc = null;
+        let ncr = null;
         const sesiones = [];
         for (const s of mias) {
           const fila = repo.db.prepare(`SELECT * FROM ${PLAN.TABLA[s.ambito]} WHERE id = ?`).get(s.sesionId);
           if (!fila) continue;
           const items = lista(fila.items).map((id) => {
-            if (s.ambito === "commissioning") {
+            if (fila.tarea === "No conformidad") {
+              if (!ncr) ncr = ncrDe(repo, ses, obraId) || /* @__PURE__ */ new Map();
+              const n = ncr.get(id);
+              if (!n) return { id, texto: "No conformidad que ya no est\xE1", hecho: false, abrir: null };
+              return {
+                id,
+                abrir: { seccion: "ncr", id: n.id },
+                texto: `${n.codigo} \xB7 ${n.descripcion || "No conformidad"}`,
+                sub: [n.planta, n.zona].filter(Boolean).join(" \xB7 "),
+                hecho: !(MNCR.ESTADOS[n.estado] || {}).activa,
+                estado: n.estado
+              };
+            }
+            if (s.ambito === "commissioning" && fila.tarea !== "Incidencia") {
               if (!cx) cx = lineasCx(repo, ses, obraId) || /* @__PURE__ */ new Map();
               const l = cx.get(id);
               if (!l) return { id, texto: "Equipo que ya no est\xE1", hecho: false, abrir: null, borrado: true };

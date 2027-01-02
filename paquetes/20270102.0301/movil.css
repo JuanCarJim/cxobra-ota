@@ -2396,3 +2396,12 @@ body.cx-actualizando::before { content: ''; position: fixed; top: 0; left: 0; ri
 
 /* 1-ene: Documentación del móvil: el destino y el aviso de cada fichero, a lo ancho de la fila. */
 .dc-fila > .dc-destino, .dc-fila > .dc-aviso { grid-column: 1 / -1; text-align: left; }
+
+/* 25-nov: medidas por parte (renderer/movil/medidasParte.js). */
+.mp-medidas .mp-cuerpo { padding: 0 0 6px; }
+.mp-medidas .mp-cuerpo > .nota { margin: 0 10px 8px; }
+.mp-tabla tr.mp-fuera td:last-child { color: var(--mal); font-weight: 600; }
+.mp-form { display: grid; gap: 8px; padding: 0 10px 10px; font-size: 13px; }
+.mp-form label { display: grid; gap: 3px; }
+.mp-form label.mp-firmar { display: flex; align-items: center; gap: 6px; }
+.mp-medidas .plegado-bal { margin: 0 10px 8px; }
